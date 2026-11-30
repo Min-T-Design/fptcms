@@ -5076,17 +5076,29 @@ class Component extends DCLogic {
         // không đi qua publishLdpDirect/submitLdpForApproval nên tự thêm fallback để test xóa chiến dịch #901 vẫn giữ
         // hiển thị đúng (Fallback Retention, 2026-11-30).
         campaignFallback: { name: 'Chiến dịch tái tiếp thị khách hàng thân thiết đăng ký mới gói Internet tốc độ cao kèm thiết bị Wi-Fi 6 và camera an ninh thông minh áp dụng toàn quốc dịp cuối năm 2026', utmSource: 'omisellretargetingkhachhangthanthietinternettocdocaowifi6cameraanninhtoanquoc2026', utmMedium: 'retargetingdisplaysocialemailtoanquoccuoinam2026chuongtrinhdacbiet', utmCampaign: 'campcuoinam2026internetwifi6cameratoanquoc', utmTerm: '', utmContent: '' } },
-      { id: 1, name: 'Khuyến mãi Internet Tháng 5', tplId: 'internet', tplLabel: 'LDP Internet',         goal: 'Lead Gen',           lv1: 'khuyen-mai',           l2: 'internet-thang-5', url: '/khuyen-mai/internet-thang-5',           startDate: '01/05/26', endDate: '31/05/26', createdBy: 'Hà Linh', createdAt: '28/04/26', lastEdit: '18/05/26', lastEditBy: 'Hà Linh', status: 'publish', bcLv1: 'Lắp mạng internet', bcLv2: 'Internet gia đình' },
-      { id: 2, name: 'Sự kiện FPT Play 2026',       tplId: 'sa',       tplLabel: 'LDP SA',               goal: 'Sự kiện / Branding', lv1: 'su-kien',               l2: 'fpt-play-2026',    url: '/su-kien/fpt-play-2026',                  startDate: '01/01/26', endDate: '31/01/26', createdBy: 'Minh Tú', createdAt: '18/12/25', lastEdit: '28/01/26', lastEditBy: 'Minh Tú', status: 'expired', bcLv1: 'Sự kiện', bcLv2: 'FPT Play 2026' },
-      { id: 3, name: 'Camera AI Tháng 6',           tplId: 'camera',   tplLabel: 'LDP Camera AI',        goal: 'Bán gói cước',       lv1: 'thiet-bi-thong-minh',   l2: 'camera-ai-thang-6', url: '/thiet-bi-thong-minh/camera-ai-thang-6', startDate: '01/06/26', endDate: '30/06/26', createdBy: 'Admin User', createdAt: '19/05/26', lastEdit: '02/06/26', lastEditBy: 'Admin',   status: 'publish', bcLv1: 'Camera an ninh', bcLv2: 'Camera AI' },
+      // campaignId/campaignFallback bên dưới (id 1,2,3,9,5,6,7): Chiến dịch là trường bắt buộc ở Bước 2 nên MỌI bản ghi
+      // demo phải có sẵn 1 giá trị hợp lệ (không để trống) — tái dùng chung 1 trong 4 chiến dịch active (901/2/3/4) cho
+      // nhiều LDP để minh hoạ "1 Chiến dịch có thể gắn cho nhiều LDP"; campaignFallback snapshot thủ công khớp dữ liệu
+      // hiện tại của từng chiến dịch trong OMISELL_CAMPAIGNS() vì các bản ghi demo này không đi qua publishLdpDirect/
+      // submitLdpForApproval (2026-11-30).
+      { id: 1, name: 'Khuyến mãi Internet Tháng 5', tplId: 'internet', tplLabel: 'LDP Internet',         goal: 'Lead Gen',           lv1: 'khuyen-mai',           l2: 'internet-thang-5', url: '/khuyen-mai/internet-thang-5',           startDate: '01/05/26', endDate: '31/05/26', createdBy: 'Hà Linh', createdAt: '28/04/26', lastEdit: '18/05/26', lastEditBy: 'Hà Linh', status: 'publish', bcLv1: 'Lắp mạng internet', bcLv2: 'Internet gia đình', campaignId: 3,
+        campaignFallback: { name: 'Chiến dịch tri ân khách hàng cũ', utmSource: 'emailcrm', utmMedium: 'email', utmCampaign: 'triankhcu', utmTerm: '', utmContent: '' } },
+      { id: 2, name: 'Sự kiện FPT Play 2026',       tplId: 'sa',       tplLabel: 'LDP SA',               goal: 'Sự kiện / Branding', lv1: 'su-kien',               l2: 'fpt-play-2026',    url: '/su-kien/fpt-play-2026',                  startDate: '01/01/26', endDate: '31/01/26', createdBy: 'Minh Tú', createdAt: '18/12/25', lastEdit: '28/01/26', lastEditBy: 'Minh Tú', status: 'expired', bcLv1: 'Sự kiện', bcLv2: 'FPT Play 2026', campaignId: 3,
+        campaignFallback: { name: 'Chiến dịch tri ân khách hàng cũ', utmSource: 'emailcrm', utmMedium: 'email', utmCampaign: 'triankhcu', utmTerm: '', utmContent: '' } },
+      { id: 3, name: 'Camera AI Tháng 6',           tplId: 'camera',   tplLabel: 'LDP Camera AI',        goal: 'Bán gói cước',       lv1: 'thiet-bi-thong-minh',   l2: 'camera-ai-thang-6', url: '/thiet-bi-thong-minh/camera-ai-thang-6', startDate: '01/06/26', endDate: '30/06/26', createdBy: 'Admin User', createdAt: '19/05/26', lastEdit: '02/06/26', lastEditBy: 'Admin',   status: 'publish', bcLv1: 'Camera an ninh', bcLv2: 'Camera AI', campaignId: 2,
+        campaignFallback: { name: 'Chiến dịch Camera AI tháng 11', utmSource: 'zalooa', utmMedium: 'social', utmCampaign: 'cameraait11', utmTerm: 'cameraai', utmContent: 'bannerzalo' } },
       { id: 4, name: 'Wi-Fi 7 Launch',              tplId: 'campaign', tplLabel: 'LDP Campaign Wi-Fi 7', goal: 'Lead Gen',           lv1: 'khuyen-mai',            l2: 'wifi-7-launch',    url: '/khuyen-mai/wifi-7-launch',               startDate: '15/06/26', endDate: '15/07/26', createdBy: 'Minh Tú', createdAt: '30/05/26', lastEdit: '14/06/26', lastEditBy: 'Minh Tú', status: 'draft', bcLv1: 'Lắp mạng internet', bcLv2: 'Wi-Fi 7', campaignId: 4,
         // campaignFallback: snapshot thủ công khớp OMISELL_CAMPAIGNS#4 (xem campaignId: 901 ở trên để biết lý do).
         campaignFallback: { name: 'Chiến dịch Internet Wi-Fi 7 Lux', utmSource: 'tiktokads', utmMedium: 'video', utmCampaign: 'wifi7luxearlyaccess', utmTerm: 'wifi7', utmContent: 'video15s' } },
-      { id: 9, name: 'Charm Camera Play 4 - Ra mắt phiên bản mới', tplId: 'charmcam', tplLabel: 'LDP Charm Camera', goal: 'Bán gói cước', lv1: 'thiet-bi-thong-minh', l2: 'charm-camera-play-4', url: '/thiet-bi-thong-minh/charm-camera-play-4', startDate: '01/12/26', endDate: '31/12/26', createdBy: 'Minh Tú', createdAt: '20/11/26', lastEdit: '24/11/26', lastEditBy: 'Minh Tú', status: 'publish', bcLv1: 'Camera an ninh', bcLv2: 'Charm Camera Play 4' },
+      { id: 9, name: 'Charm Camera Play 4 - Ra mắt phiên bản mới', tplId: 'charmcam', tplLabel: 'LDP Charm Camera', goal: 'Bán gói cước', lv1: 'thiet-bi-thong-minh', l2: 'charm-camera-play-4', url: '/thiet-bi-thong-minh/charm-camera-play-4', startDate: '01/12/26', endDate: '31/12/26', createdBy: 'Minh Tú', createdAt: '20/11/26', lastEdit: '24/11/26', lastEditBy: 'Minh Tú', status: 'publish', bcLv1: 'Camera an ninh', bcLv2: 'Charm Camera Play 4', campaignId: 2,
+        campaignFallback: { name: 'Chiến dịch Camera AI tháng 11', utmSource: 'zalooa', utmMedium: 'social', utmCampaign: 'cameraait11', utmTerm: 'cameraai', utmContent: 'bannerzalo' } },
       // LDP Khu vực (ldpType: 'region'): chỉ áp dụng cho khách hàng thuộc Tỉnh/Thành phố + Phường/Xã đã chọn. Bản ghi không có ldpType = LDP thường.
-      { id: 5, name: 'Ưu đãi Internet Phường Bến Thành', tplId: 'internet', tplLabel: 'LDP Internet',     goal: 'Lead Gen',           lv1: 'khuyen-mai',            l2: 'internet-ben-thanh', url: '/khuyen-mai/internet-ben-thanh',        startDate: '01/10/26', endDate: '31/10/26', createdBy: 'Hà Linh', createdAt: '28/09/26', lastEdit: '15/10/26', lastEditBy: 'Hà Linh', status: 'publish', ldpType: 'region', province: 'TP. Hồ Chí Minh', ward: 'Phường Bến Thành' },
-      { id: 6, name: 'Camera AI Phường Hoàn Kiếm',  tplId: 'camera',   tplLabel: 'LDP Camera AI',        goal: 'Bán gói cước',       lv1: 'thiet-bi-thong-minh',   l2: 'camera-ai-hoan-kiem', url: '/thiet-bi-thong-minh/camera-ai-hoan-kiem', startDate: '15/11/26', endDate: '15/12/26', createdBy: 'Minh Tú', createdAt: '12/10/26', lastEdit: '16/10/26', lastEditBy: 'Minh Tú', status: 'draft', ldpType: 'region', province: 'Hà Nội', ward: 'Phường Hoàn Kiếm' },
-      { id: 7, name: 'Wi-Fi 7 Phường Hải Châu',     tplId: 'campaign', tplLabel: 'LDP Campaign Wi-Fi 7', goal: 'Lead Gen',           lv1: 'khuyen-mai',            l2: 'wifi-7-hai-chau',  url: '/khuyen-mai/wifi-7-hai-chau',             startDate: '01/09/26', endDate: '30/11/26', createdBy: 'Hà Linh', createdAt: '25/08/26', lastEdit: '30/09/26', lastEditBy: 'Hà Linh', status: 'hidden', ldpType: 'region', province: 'TP. Đà Nẵng', ward: 'Phường Hải Châu' },
+      { id: 5, name: 'Ưu đãi Internet Phường Bến Thành', tplId: 'internet', tplLabel: 'LDP Internet',     goal: 'Lead Gen',           lv1: 'khuyen-mai',            l2: 'internet-ben-thanh', url: '/khuyen-mai/internet-ben-thanh',        startDate: '01/10/26', endDate: '31/10/26', createdBy: 'Hà Linh', createdAt: '28/09/26', lastEdit: '15/10/26', lastEditBy: 'Hà Linh', status: 'publish', ldpType: 'region', province: 'TP. Hồ Chí Minh', ward: 'Phường Bến Thành', campaignId: 901,
+        campaignFallback: { name: 'Chiến dịch tái tiếp thị khách hàng thân thiết đăng ký mới gói Internet tốc độ cao kèm thiết bị Wi-Fi 6 và camera an ninh thông minh áp dụng toàn quốc dịp cuối năm 2026', utmSource: 'omisellretargetingkhachhangthanthietinternettocdocaowifi6cameraanninhtoanquoc2026', utmMedium: 'retargetingdisplaysocialemailtoanquoccuoinam2026chuongtrinhdacbiet', utmCampaign: 'campcuoinam2026internetwifi6cameratoanquoc', utmTerm: '', utmContent: '' } },
+      { id: 6, name: 'Camera AI Phường Hoàn Kiếm',  tplId: 'camera',   tplLabel: 'LDP Camera AI',        goal: 'Bán gói cước',       lv1: 'thiet-bi-thong-minh',   l2: 'camera-ai-hoan-kiem', url: '/thiet-bi-thong-minh/camera-ai-hoan-kiem', startDate: '15/11/26', endDate: '15/12/26', createdBy: 'Minh Tú', createdAt: '12/10/26', lastEdit: '16/10/26', lastEditBy: 'Minh Tú', status: 'draft', ldpType: 'region', province: 'Hà Nội', ward: 'Phường Hoàn Kiếm', campaignId: 2,
+        campaignFallback: { name: 'Chiến dịch Camera AI tháng 11', utmSource: 'zalooa', utmMedium: 'social', utmCampaign: 'cameraait11', utmTerm: 'cameraai', utmContent: 'bannerzalo' } },
+      { id: 7, name: 'Wi-Fi 7 Phường Hải Châu',     tplId: 'campaign', tplLabel: 'LDP Campaign Wi-Fi 7', goal: 'Lead Gen',           lv1: 'khuyen-mai',            l2: 'wifi-7-hai-chau',  url: '/khuyen-mai/wifi-7-hai-chau',             startDate: '01/09/26', endDate: '30/11/26', createdBy: 'Hà Linh', createdAt: '25/08/26', lastEdit: '30/09/26', lastEditBy: 'Hà Linh', status: 'hidden', ldpType: 'region', province: 'TP. Đà Nẵng', ward: 'Phường Hải Châu', campaignId: 4,
+        campaignFallback: { name: 'Chiến dịch Internet Wi-Fi 7 Lux', utmSource: 'tiktokads', utmMedium: 'video', utmCampaign: 'wifi7luxearlyaccess', utmTerm: 'wifi7', utmContent: 'video15s' } },
     ];
   }
   // Nội dung demo cho phần SEO + chuyển hướng khi mở sửa một LDP có sẵn (bản ghi chưa có thì dùng giá trị suy ra từ tên trang).
@@ -9530,7 +9542,6 @@ class Component extends DCLogic {
           )
         ),
         section(4, 'marker-pin-01-line', 'Cấu hình trang hiển thị áp dụng',
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -8 } }, 'Chọn các trang trên website FPT sẽ hiển thị Cài đặt ứng dụng này. Không chọn trang nào = chưa áp dụng trang nào.'),
           h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
             h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng'),
             h(DS.Badge, { theme: selectedPages.length ? 'info' : 'neutral' }, selectedPages.length ? selectedPages.length + ' trang' : 'Chưa áp dụng trang nào')
@@ -11338,6 +11349,10 @@ class Component extends DCLogic {
       const campaignInfo = this.ldpCampaignInfo({ campaignId, campaignFallback: editRow && editRow.campaignFallback });
       campaignOptions.push({ value: campaignId, label: campaignInfo ? campaignInfo.name : ('Chiến dịch #' + campaignId) });
     }
+    // Live Preview kèm UTM (2026-11-30) — tính 1 lần, dùng chung cho cả nhánh URL Slug khoá (đã publish, slugLocked)
+    // lẫn nhánh còn sửa được bên dưới, để dòng "Xem trước" luôn hiện UTM của Chiến dịch đang gắn ở cả 2 trường hợp
+    // (trước đó nhánh khoá không có dòng "Xem trước" nào nên bị thiếu UTM khi vào sửa 1 LDP đã publish).
+    const campaignUtmQuery = this.ldpCampaignUtmQuery(this.ldpCampaignInfo({ campaignId, campaignFallback: editRow && editRow.campaignFallback }));
     // ── Nhóm Breadcrumb: Level 1 chọn từ danh sách (nguồn: Breadcrumb trang hiện tại của các trang + LDP khác — xem breadcrumbPrevOptions, có tag Page/LDP), Level 2 tự nhập.
     // Cả hai không bắt buộc. Bản ghi cũ có giá trị Level 1 không còn trong danh sách vẫn giữ lại 1 lựa chọn để ô không bị trống.
     const bcLv1 = sv.bcLv1, bcLv2 = sv.bcLv2, bcShow = !!sv.bcShow;
@@ -11378,6 +11393,10 @@ class Component extends DCLogic {
                   h('span', null, 'fpt.vn/'),
                   h('strong', { style: { color: 'var(--color-text)' } }, slug1 || '—'),
                   slug2 ? h('span', null, '/', h('strong', { style: { color: 'var(--color-text)' } }, slug2)) : null
+                ),
+                h('div', { style: { marginTop: 5, fontSize: 11, color: 'var(--color-text-subtle)', overflowWrap: 'anywhere' } },
+                  'Xem trước: fpt.vn/', h('strong', null, slug1 || 'level-1'), slug2 ? h('span', null, '/', h('strong', null, slug2)) : null,
+                  campaignUtmQuery ? h('strong', { style: { color: 'var(--color-text-muted)' } }, campaignUtmQuery) : null
                 )
               )
             : h('div', null,
@@ -11416,10 +11435,7 @@ class Component extends DCLogic {
                   'Xem trước: fpt.vn/', h('strong', null, slug1 || 'level-1'), slug2 ? h('span', null, '/', h('strong', null, slug2)) : null,
                   // Live Preview kèm UTM (2026-11-30): nối thêm chuỗi query UTM của Chiến dịch đang chọn (nếu có giá trị);
                   // không chọn chiến dịch hoặc chiến dịch không có UTM nào thì chỉ hiện link chính như trước.
-                  (() => {
-                    const q = this.ldpCampaignUtmQuery(this.ldpCampaignInfo({ campaignId, campaignFallback: editRow && editRow.campaignFallback }));
-                    return q ? h('strong', { style: { color: 'var(--color-text-muted)' } }, q) : null;
-                  })()
+                  campaignUtmQuery ? h('strong', { style: { color: 'var(--color-text-muted)' } }, campaignUtmQuery) : null
                 )
               )
         ),
