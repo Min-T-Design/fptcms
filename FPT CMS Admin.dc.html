@@ -5279,8 +5279,9 @@ class Component extends DCLogic {
   LDP_FIXED_LV1() {
     return this.URLS().filter(u => u.level === 1 && u.type === 'ldp').map(u => u.slug);
   }
-  // Nhánh Level 1 loại "Trang thường" cũng chọn được cho LDP (ô URL Slug ở renderLdpStep2) — khác nhánh Landing Page ở chỗ
-  // Level 2 LUÔN bắt buộc (xem isPageBranch trong ldpSlugValidate) để LDP không ghi đè thẳng lên URL gốc của trang thường đó.
+  // Nhánh Level 1 loại "Trang thường" — KHÔNG còn hiện trong ô URL Slug ở renderLdpStep2 (user chốt 2026-11-27: ô này
+  // chỉ gồm URL loại Landing Page). Hàm vẫn giữ lại để ldpApprovedLv1Set() không chặn nhầm bản ghi LDP cũ (nếu có)
+  // từng gán slug Cấp 1 thuộc loại này.
   LDP_PAGE_LV1() {
     return this.URLS().filter(u => u.level === 1 && u.type === 'page').map(u => u.slug);
   }
@@ -5330,13 +5331,6 @@ class Component extends DCLogic {
         msg: 'Vui lòng chọn một nhánh Level 1 có sẵn.' };
     }
     const isFixedCategory = this.LDP_FIXED_LV1().includes(slug1);
-    // Nhánh Cấp 1 loại "Trang thường" (LDP_PAGE_LV1) — URL gốc của nhánh này thuộc về trang thường đó, không phải LDP,
-    // nên LDP KHÔNG được ghi đè thẳng lên fpt.vn/{slug1}: Slug Cấp 2 luôn bắt buộc để LDP chỉ là 1 trang con riêng.
-    const isPageBranch = this.LDP_PAGE_LV1().includes(slug1);
-    if (isPageBranch && !slug2) {
-      return { ok: false, block: true, kind: 'needL2Page', bad1: false, bad2: true,
-        msg: 'Nhánh fpt.vn/' + slug1 + ' là URL của một trang thường — vui lòng chọn thêm Slug Cấp 2 để LDP không ghi đè lên URL gốc của trang đó.' };
-    }
     if (isFixedCategory && !slug2) {
       const liveAtLv1 = this.ldpLv1LiveLdp(slug1, currentId);
       if (liveAtLv1) {
@@ -5433,8 +5427,8 @@ class Component extends DCLogic {
   // Liên kết với các module khác:
   //  • Trang thường ⇄ "Mã code (Slug)" của Quản lý Trang, nhập theo định dạng lv1/lv2 (VD truyen-hinh-fpt-play/detail → cấp 1 + cấp 2).
   //    Đồng bộ 2 chiều: lưu trang → tự tạo/đổi tên URL (urlSyncFromPage); sửa URL → tự cập nhật slug các trang đang dùng (urlCommit).
-  //  • Landing Page → ô "URL Slug" nhánh Level 1 / Level 2 của Quản lý LDP cho chọn URL cấp 1 loại Landing Page (LDP_FIXED_LV1) lẫn Trang thường
-  //    (LDP_PAGE_LV1); chọn nhánh Trang thường thì Level 2 bắt buộc để không ghi đè URL gốc của trang đó (renderLdpStep2, ldpSlugValidate).
+  //  • Landing Page → ô "URL Slug" của Quản lý LDP chỉ cho chọn URL loại Landing Page (LDP_FIXED_LV1), không còn gộp
+  //    Trang thường vào ô này nữa (user chốt 2026-11-27 — renderLdpStep2, ldpSlugValidate).
   // Dữ liệu ở state.urlData (null = dùng URL_SEED). Cấp 2 lưu pid = id của URL cấp 1. Chỉnh sửa cần quyền "Thay đổi" (urlCanEdit → rbacPerm).
   // Mỗi URL có cờ active (thiếu = bật). URL ngừng hoạt động không còn hiện trong ô chọn URL Slug Level 1/2 khi tạo Landing Page mới (renderLdpStep2).
   // URL loại Trang thường (cấp 1 + toàn bộ cấp 2 con) do Quản lý Trang đồng bộ sang → slug / trạng thái CHỈ ĐỌC ở module này (urlIsLocked).
@@ -5684,9 +5678,9 @@ class Component extends DCLogic {
       render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
         h(DS.Alert, { theme: 'danger', title: 'Người truy cập sẽ gặp lỗi 404', style: { borderRadius: 10 } },
           (branch ? 'Các Landing Page bên dưới đang chạy trong nhánh này. ' : 'Landing Page bên dưới đang chạy trên URL này. ')
-          + 'Nếu tắt, người truy cập đường dẫn sẽ nhận lỗi 404 (không tìm thấy trang) và các Landing Page này sẽ được chuyển sang trạng thái Tạm ẩn (vẫn giữ nguyên URL Slug trong cấu hình). '
+          + 'Nếu tắt, người truy cập đường dẫn sẽ nhận lỗi 404 (không tìm thấy trang) và Landing Page này sẽ được chuyển sang trạng thái Tạm ẩn (vẫn giữ nguyên URL Slug trong cấu hình). '
           + 'Khi bật lại URL, Landing Page không tự bật lại — bạn cần bật lại thủ công.'),
-        h('div', { style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' } }, 'Landing Page đang chạy (' + live.length + ')'),
+        h('div', { style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' } }, 'Landing Page đang chạy'),
         h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
           live.slice(0, MAXROW).map((u, i, arr) => h('div', { key: i, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: (i < arr.length - 1 || live.length > MAXROW) ? '1px solid var(--color-border-pale)' : 'none', fontSize: 13 } },
             h(DS.Badge, { theme: 'neutral', style: { flexShrink: 0 } }, 'LDP'),
@@ -11273,12 +11267,6 @@ class Component extends DCLogic {
     const slugCheck = slugLocked ? { ok: true } : this.ldpSlugValidate(slug1, slug2, editRow ? editRow.id : null);
     const slug1Err = !!(slugCheck.block && slugCheck.bad1);
     const slug2Err = !!(slugCheck.block && slugCheck.bad2);
-    // Lỗi chỉ nói riêng về nhánh Cấp 1 (bad1 mà không phải bad2, VD "đang có chiến dịch chạy" / "chưa chọn nhánh hợp
-    // lệ") thì giới hạn chiều rộng dòng thông báo trong khoảng ~ thanh Lv1 (badge fpt.vn/ + Select) thay vì tràn hết
-    // cả dòng URL Slug — tránh nhìn như đang lấn sang phần Level 2. Riêng 'needL2Page' (nhánh Trang thường yêu cầu
-    // thêm Level 2) tuy đánh dấu đỏ ở ô Level 2 (bad2) nhưng câu chữ dài (chứa slug Cấp 1) nên cũng giới hạn cùng
-    // chiều rộng này, tránh tràn xuống ngay dưới ô Level 2 nhìn như đang che lấp nó.
-    const scopeL1Only = !!(slugCheck.block && (slugCheck.kind === 'needL2Page' || (slugCheck.bad1 && !slugCheck.bad2)));
     // URL lấy từ module Quản lý URL, gộp Level 1 + Level 2 thành 1 ô chọn duy nhất (yêu cầu người dùng 2026-11-26 —
     // trước đó là 2 ô Level 1/Level 2 cascading riêng): mỗi lựa chọn là 1 URL hoàn chỉnh (cấp 1 độc lập, hoặc
     // cấp 1/cấp 2), value là path đầy đủ ("level-1" hoặc "level-1/level-2"); onChange tách path ra urlSlug1/urlSlug2,
@@ -11286,19 +11274,16 @@ class Component extends DCLogic {
     // (cờ active ở Quản lý URL) không đưa vào danh sách; riêng path đang chọn của bản ghi vẫn được giữ lại dù không
     // còn active/tồn tại, để ô không bị trống.
     const urlAll = this.URLS();
-    const lv1Nodes = urlAll.filter(n => n.level === 1 && (n.type === 'ldp' || n.type === 'page'))
-      .sort((a, b) => ((a.type === 'ldp' ? 0 : 1) - (b.type === 'ldp' ? 0 : 1)) || a.slug.localeCompare(b.slug));
-    // Mỗi lựa chọn gắn badge LDP (cam) / Trang thường (xanh) — cùng kiểu tag với dropdown "Breadcrumb trang trước"
-    // của Quản lý URL (breadcrumbKindTag) để phân biệt nhánh ngay trong danh sách đã gộp.
-    const urlOptLabel = (full, type) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-      h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, full),
-      this.breadcrumbKindTag(type));
+    // Ô này 100% là URL của Landing Page (Trang thường chỉ được đồng bộ từ Quản lý Trang, không gán cho LDP được) —
+    // chỉ lấy nhánh loại 'ldp' ở cả Cấp 1 lẫn Cấp 2, và bỏ hẳn badge phân loại vì không còn 2 loại để phân biệt
+    // (user chốt 2026-11-27).
+    const lv1Nodes = urlAll.filter(n => n.level === 1 && n.type === 'ldp').sort((a, b) => a.slug.localeCompare(b.slug));
     const urlFlatOptions = [];
     lv1Nodes.forEach(n1 => {
-      if (this.urlIsActive(n1) || (n1.slug === slug1 && !slug2)) urlFlatOptions.push({ value: n1.slug, searchText: n1.slug, label: urlOptLabel(n1.slug, n1.type) });
-      urlAll.filter(n => n.level === 2 && n.pid === n1.id).sort((a, b) => a.slug.localeCompare(b.slug)).forEach(n2 => {
+      if (this.urlIsActive(n1) || (n1.slug === slug1 && !slug2)) urlFlatOptions.push({ value: n1.slug, searchText: n1.slug, label: n1.slug });
+      urlAll.filter(n => n.level === 2 && n.pid === n1.id && this.urlTypeOf(n, urlAll) === 'ldp').sort((a, b) => a.slug.localeCompare(b.slug)).forEach(n2 => {
         const full = n1.slug + '/' + n2.slug;
-        if (this.urlIsActive(n2) || (n1.slug === slug1 && n2.slug === slug2)) urlFlatOptions.push({ value: full, searchText: full, label: urlOptLabel(full, this.urlTypeOf(n2, urlAll)) });
+        if (this.urlIsActive(n2) || (n1.slug === slug1 && n2.slug === slug2)) urlFlatOptions.push({ value: full, searchText: full, label: full });
       });
     });
     const slugFull = [slug1, slug2].filter(Boolean).join('/');
@@ -11375,7 +11360,7 @@ class Component extends DCLogic {
                 ),
                 (() => {
                   const tone = slugCheck.block ? 'var(--color-danger-text)' : slugCheck.warn ? 'var(--color-warning-text)' : (!slug1 ? 'var(--color-text-subtle)' : 'var(--color-success-text)');
-                  return h('div', { style: { marginTop: 8, fontSize: 11.5, display: 'flex', alignItems: 'flex-start', gap: 5, color: tone, fontWeight: (slugCheck.block || slugCheck.warn) ? 600 : 400, maxWidth: scopeL1Only ? '50%' : undefined } },
+                  return h('div', { style: { marginTop: 8, fontSize: 11.5, display: 'flex', alignItems: 'flex-start', gap: 5, color: tone, fontWeight: (slugCheck.block || slugCheck.warn) ? 600 : 400 } },
                     !slug1
                       ? h('span', null, 'Chọn một URL có sẵn trong Quản lý URL.')
                       : slugCheck.block
@@ -16738,7 +16723,7 @@ class Component extends DCLogic {
     { id: 1, title: 'Lắp đặt mạng FPT khuyến mãi hè 2026 cực sốc', slug: 'lap-dat-mang-fpt-khuyen-mai-he-2026', cats: ['Khuyến mại'], catPrimary: 'Khuyến mại', tags: ['khuyen-mai'], type: 'article', author: 'Admin', channel: 'fpt-telecom', lang: 'vi', status: 'published', featured: false, showHome: true, showInCat: true, priorityHome: 1, priorityCat: 1, chatEnabled: true, leadsPopupEnabled: true, views: 342, date: '22/05/2026', img: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&h=260&fit=crop', sapo: 'FPT Telecom triển khai chương trình khuyến mãi lắp đặt internet hè 2026 với nhiều ưu đãi hấp dẫn.' },
     { id: 2, title: 'FPT Camera ra mắt tính năng nhận diện AI thông minh mới', slug: 'fpt-camera-ra-mat-nhan-dien-ai', cats: ['Viễn thông công nghệ'], catPrimary: 'Viễn thông công nghệ', tags: ['camera'], type: 'video', author: 'Phương Nam', channel: 'fpt-camera', lang: 'vi', status: 'published', featured: true, showHome: true, showInCat: true, priorityHome: 2, priorityCat: 2, chatEnabled: false, leadsPopupEnabled: true, views: 1205, date: '20/05/2026', img: 'https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=400&h=260&fit=crop', sapo: 'Camera IQ4S mới nhất của FPT tích hợp AI nhận diện khuôn mặt và cảnh báo thông minh.' },
     { id: 3, title: 'ASTON VILLA CHÍNH THỨC ĐĂNG QUANG CHAMPION UEFA EUROPA LEAGUE', slug: 'aston-villa-dang-quang-europa-league', cats: ['Tin nổi bật'], catPrimary: 'Tin nổi bật', tags: [], type: 'article', author: 'Đức Nguyễn', channel: 'fpt-play', lang: 'vi', status: 'draft', featured: false, showHome: false, showInCat: true, priorityHome: 0, priorityCat: 0, chatEnabled: true, leadsPopupEnabled: false, views: 0, date: '21/05/2026', img: '', sapo: 'Aston Villa lần đầu tiên vô địch UEFA Europa League sau màn trình diễn xuất sắc.' },
-    { id: 4, title: 'Hướng dẫn thanh toán cước FPT online qua ứng dụng HiFPT', slug: 'huong-dan-thanh-toan-cuoc-online', cats: ['Tin tổng hợp'], catPrimary: 'Tin tổng hợp', tags: [], type: 'guide', author: 'Admin', channel: 'fpt-telecom', lang: 'vi', status: 'expired', featured: false, showHome: false, showInCat: true, priorityHome: 0, priorityCat: 0, chatEnabled: true, leadsPopupEnabled: true, views: 0, date: '25/06/2026', img: 'https://images.unsplash.com/photo-1567443024551-f3e3cc2be870?w=400&h=260&fit=crop', sapo: 'Hướng dẫn chi tiết từng bước thanh toán cước internet FPT qua ứng dụng HiFPT trên điện thoại.' },
+    { id: 4, title: 'Hướng dẫn thanh toán cước FPT online qua ứng dụng HiFPT', slug: 'huong-dan-thanh-toan-cuoc-online', cats: ['Tin tổng hợp'], catPrimary: 'Tin tổng hợp', tags: [], type: 'guide', author: 'Admin', channel: 'fpt-telecom', lang: 'vi', status: 'published', featured: false, showHome: false, showInCat: true, priorityHome: 0, priorityCat: 0, chatEnabled: true, leadsPopupEnabled: true, views: 128, date: '25/06/2026', img: 'https://images.unsplash.com/photo-1567443024551-f3e3cc2be870?w=400&h=260&fit=crop', sapo: 'Hướng dẫn chi tiết từng bước thanh toán cước internet FPT qua ứng dụng HiFPT trên điện thoại.' },
     { id: 5, title: 'Ra mắt công nghệ Wi-Fi 7 — Tốc độ vượt trội cho ngôi nhà thông minh', slug: 'ra-mat-wifi-7-fpt', cats: ['Viễn thông công nghệ', 'Sản phẩm hot'], catPrimary: 'Viễn thông công nghệ', tags: ['wifi7', 'internet'], type: 'article', author: 'Trần Minh Khoa', channel: 'fpt-telecom', lang: 'vi', status: 'published', featured: true, showHome: true, showInCat: true, priorityHome: 3, priorityCat: 3, chatEnabled: true, leadsPopupEnabled: true, views: 876, date: '12/06/2026', img: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=400&h=260&fit=crop', sapo: 'Wi-Fi 7 mang lại tốc độ lên đến 46 Gbps với độ trễ siêu thấp, chuẩn bị ra mắt tại FPT Telecom.' },
     { id: 6, title: 'Hướng dẫn cài đặt FPT Camera IQ3 tại nhà chỉ trong 5 phút', slug: 'huong-dan-cai-dat-camera-iq3', cats: ['Tin tổng hợp'], catPrimary: 'Tin tổng hợp', tags: ['camera'], type: 'guide', author: 'Phương Nam', channel: 'fpt-camera', lang: 'vi', status: 'hidden', featured: false, showHome: false, showInCat: true, priorityHome: 0, priorityCat: 0, chatEnabled: true, leadsPopupEnabled: true, views: 198, date: '01/05/2026', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=260&fit=crop', sapo: 'Video hướng dẫn đơn giản giúp bạn tự lắp đặt FPT Camera IQ3 tại nhà mà không cần kỹ thuật viên.' },
     { id: 7, title: 'Ưu đãi lắp đặt Internet LUX dịp cuối năm 2026', slug: 'uu-dai-lap-dat-internet-lux-cuoi-nam-2026', cats: ['Khuyến mại'], catPrimary: 'Khuyến mại', tags: ['khuyen-mai', 'internet'], type: 'promotion', author: 'Admin', channel: 'fpt-telecom', lang: 'vi', status: 'scheduled', featured: false, showHome: true, showInCat: true, priorityHome: 1, priorityCat: 1, chatEnabled: true, leadsPopupEnabled: true, views: 0, date: '', scheduledAt: '20/12/2026 08:00', img: '', sapo: 'Ưu đãi lắp đặt Internet LUX tốc độ cao dành riêng cho khách hàng đăng ký mới dịp cuối năm, sẽ công bố chính thức vào ngày khởi chạy.' },
@@ -16879,7 +16864,7 @@ class Component extends DCLogic {
     ) : null;
     // Filters
     const catOpts = [{ value: 'all', label: 'Tất cả danh mục' }, ...this.NEWS_CATS().map(c => ({ value: c.name, label: c.name }))];
-    const stOpts  = [{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'published', label: 'Đã đăng' }, { value: 'scheduled', label: 'Đặt lịch' }, { value: 'draft', label: 'Nháp' }, { value: 'expired', label: 'Hết hạn' }, { value: 'hidden', label: 'Tạm ẩn' }];
+    const stOpts  = [{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'published', label: 'Đã đăng' }, { value: 'scheduled', label: 'Đặt lịch' }, { value: 'draft', label: 'Nháp' }, { value: 'hidden', label: 'Tạm ẩn' }];
     const ftOpts  = [{ value: 'all', label: 'Tất cả bài' }, { value: 'featured', label: 'Chỉ bài nổi bật' }];
     const typeOpts = [{ value: 'all', label: 'Tất cả loại nội dung' }, ...this.NEWS_CONTENT_TYPES()];
     const allSel  = data.length > 0 && data.every(a => selRows[a.id]);
@@ -16920,7 +16905,7 @@ class Component extends DCLogic {
         render: (_, r) => this.statusBadge(this.effStatus(this.state.newsArtActiveMap, r, 'published')) },
       ...this.auditCols({ postedKey: 'date', byKey: 'author' }),
       { key: 'active', header: 'Hoạt động', width: 64, align: 'center', render: (_, r) => {
-          if (r.status === 'expired' || r.status === 'scheduled') return h('div', { style: { display: 'flex', justifyContent: 'center', color: 'var(--color-text-subtle)' } }, '—');
+          if (r.status === 'scheduled') return h('div', { style: { display: 'flex', justifyContent: 'center', color: 'var(--color-text-subtle)' } }, '—');
           const isOn = this.effStatus(this.state.newsArtActiveMap, r, 'published') !== 'hidden';
           return h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
             h(DS.Switch, { key: 'sw-news-act-' + r.id + '-' + (isOn ? 1 : 0), defaultChecked: isOn, size: 'sm', onChange: v => {
@@ -17052,10 +17037,10 @@ class Component extends DCLogic {
       isNew ? 'Tin bài / Bài viết mới' : ('/tin-tuc/' + (r.slug || '')),
       closeEditor,
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-        // Standing status toggle (§10) — đồng bộ với cột "Hoạt động" của bảng; bài hết hạn/đang lên lịch không bật/tắt được (bảng hiển thị "—")
+        // Standing status toggle (§10) — đồng bộ với cột "Hoạt động" của bảng; bài đang lên lịch không bật/tắt được (bảng hiển thị "—")
         h('div', { key: 'art-status-bar', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 12, background: 'var(--color-surface-alt)', borderRadius: 10 } },
           h('span', { style: { fontWeight: 600, fontSize: 13.5 } }, 'Trạng thái hoạt động'),
-          h(DS.Switch, { disabled: !isNew && (r.status === 'expired' || r.status === 'scheduled'), defaultChecked: isNew ? true : this.effStatus(this.state.newsArtActiveMap, r, 'published') !== 'hidden' && r.status !== 'expired' })
+          h(DS.Switch, { disabled: !isNew && r.status === 'scheduled', defaultChecked: isNew ? true : this.effStatus(this.state.newsArtActiveMap, r, 'published') !== 'hidden' })
         ),
         // 1. Thông tin cơ bản — định danh & phân loại bài viết, luôn đứng đầu
         section(1, 'file-doc-line', 'Thông tin cơ bản',
