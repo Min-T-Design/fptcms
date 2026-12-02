@@ -8523,16 +8523,18 @@ class Component extends DCLogic {
     const showCtaChoice = type === 'menu-page';
     const imgMode = this.state.popupEditorImgMode !== undefined ? this.state.popupEditorImgMode : ((r && r.imgMode) || 'image');
     const isCta = showCtaChoice && imgMode === 'cta';
-    const ctaButtons = this.state.popupEditorCta || (r && r.ctaButtons) || [{ id: 1, label: '', url: '' }];
+    const ctaButtons = this.state.popupEditorCta || (r && r.ctaButtons) || [{ id: 1, label: '', url: '', target: '_self' }];
     // Nút 1 luôn hiện (bắt buộc, không xóa được). Nút 2 là tùy chọn — bật/tắt bằng Switch ở header của chính nó
     // (bật = mở rộng ô nhập, tắt = thu gọn) thay vì nút "+ Thêm/Xóa" riêng.
     const ctaBtn2On = this.state.popupEditorCtaBtn2On !== undefined ? this.state.popupEditorCtaBtn2On : ctaButtons.length > 1;
     const updateCta = (i, key, val) => this.setState(sv => {
       const cur = (sv.popupEditorCta || ctaButtons).slice();
-      while (cur.length <= i) cur.push({ id: Date.now() + cur.length, label: '', url: '' });
+      while (cur.length <= i) cur.push({ id: Date.now() + cur.length, label: '', url: '', target: '_self' });
       cur[i] = { ...cur[i], [key]: val };
       return { popupEditorCta: cur };
     });
+    // Loại target khi bấm CTA có link điều hướng: cùng tab (_self) hoặc tab mới (_blank) — áp dụng riêng cho từng nút.
+    const CTA_TARGETS = [{ value: '_self', label: '_self (Cùng tab)' }, { value: '_blank', label: '_blank (Tab mới)' }];
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'sec' + num },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
         h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
@@ -8645,17 +8647,19 @@ class Component extends DCLogic {
             // Nút 1: bắt buộc, luôn hiện, không có cách xóa.
             h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
               ctaHead('Nút 1 (CTA chính)', null, true),
-              h('div', { style: { padding: 14, borderTop: '1px solid var(--color-border)', display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) minmax(0, 1fr)', gap: 12 } },
+              h('div', { style: { padding: 14, borderTop: '1px solid var(--color-border)', display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) minmax(0, 1fr) 180px', gap: 12 } },
                 this.field('Nội dung', h(DS.Input, { value: ctaButtons[0] ? ctaButtons[0].label : '', placeholder: 'VD: Mua ngay', onChange: e => updateCta(0, 'label', e && e.target ? e.target.value : e) }), true),
-                this.field('Link điều hướng', h(FptUrlInput, { value: ctaButtons[0] ? ctaButtons[0].url : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai', onChange: e => updateCta(0, 'url', e && e.target ? e.target.value : e) }), true)
+                this.field('Link điều hướng', h(FptUrlInput, { value: ctaButtons[0] ? ctaButtons[0].url : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai', onChange: e => updateCta(0, 'url', e && e.target ? e.target.value : e) })),
+                this.field('Target', h(DS.Select, { options: CTA_TARGETS, value: (ctaButtons[0] && ctaButtons[0].target) || '_self', onChange: v => updateCta(0, 'target', v) }))
               )
             ),
             // Nút 2: tùy chọn — Switch ngay trên header tự mở rộng/thu gọn khối nhập liệu, thay cho nút thêm/xóa riêng.
             h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
               ctaHead('Nút 2 (CTA phụ)', h(DS.Switch, { checked: ctaBtn2On, onChange: v => this.setState({ popupEditorCtaBtn2On: v }) }), ctaBtn2On),
-              ctaBtn2On && h('div', { style: { padding: 14, borderTop: '1px solid var(--color-border)', display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) minmax(0, 1fr)', gap: 12 } },
+              ctaBtn2On && h('div', { style: { padding: 14, borderTop: '1px solid var(--color-border)', display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) minmax(0, 1fr) 180px', gap: 12 } },
                 this.field('Nội dung', h(DS.Input, { value: ctaButtons[1] ? ctaButtons[1].label : '', placeholder: 'VD: Mua ngay', onChange: e => updateCta(1, 'label', e && e.target ? e.target.value : e) }), true),
-                this.field('Link điều hướng', h(FptUrlInput, { value: ctaButtons[1] ? ctaButtons[1].url : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai', onChange: e => updateCta(1, 'url', e && e.target ? e.target.value : e) }), true)
+                this.field('Link điều hướng', h(FptUrlInput, { value: ctaButtons[1] ? ctaButtons[1].url : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai', onChange: e => updateCta(1, 'url', e && e.target ? e.target.value : e) })),
+                this.field('Target', h(DS.Select, { options: CTA_TARGETS, value: (ctaButtons[1] && ctaButtons[1].target) || '_self', onChange: v => updateCta(1, 'target', v) }))
               )
             )
           ),
