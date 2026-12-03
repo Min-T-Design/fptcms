@@ -759,21 +759,21 @@ function FptUploadSlot({ label, hint, required, ratio, maxKB, accept, value, onC
 }
 
 // Bộ chọn đánh giá sao dùng cho tab Cài đặt ứng dụng — 5 sao, mốc chọn nhỏ nhất 0,5 (bấm nửa trái ngôi sao = x,5 | nửa phải = x,0).
-function FptStarRating({ value, onChange, size = 26 }) {
+function FptStarRating({ value, onChange, size = 26, readOnly = false }) {
   const h = React.createElement;
   const DS = window.ZENKaizenDesignSystem_4069b4;
   const [hover, setHover] = React.useState(null);
-  const v = hover != null ? hover : (value || 0);
+  const v = !readOnly && hover != null ? hover : (value || 0);
   const stars = [1, 2, 3, 4, 5].map(n => {
-    const fillPct = v >= n ? 100 : v >= n - 0.5 ? 50 : 0;
+    const fillPct = Math.max(0, Math.min(100, (v - (n - 1)) * 100));
     const pick = half => { onChange(half); setHover(null); };
     return h('div', { key: 'star' + n, style: { position: 'relative', width: size, height: size, flexShrink: 0 } },
       h(DS.Icon, { name: 'star-01-line', size, color: 'var(--color-border-strong)', style: { position: 'absolute', top: 0, left: 0, pointerEvents: 'none' } }),
       fillPct > 0 && h('div', { key: 'fill', style: { position: 'absolute', top: 0, left: 0, width: fillPct + '%', height: size, overflow: 'hidden', pointerEvents: 'none' } },
         h(DS.Icon, { name: 'star-01-solid', size, color: 'var(--color-warning)' })
       ),
-      h('div', { key: 'half-l', onMouseEnter: () => setHover(n - 0.5), onMouseLeave: () => setHover(null), onClick: () => pick(n - 0.5), title: (n - 0.5) + ' sao', style: { position: 'absolute', top: 0, left: 0, width: '50%', height: '100%', cursor: 'pointer' } }),
-      h('div', { key: 'half-r', onMouseEnter: () => setHover(n), onMouseLeave: () => setHover(null), onClick: () => pick(n), title: n + ' sao', style: { position: 'absolute', top: 0, right: 0, width: '50%', height: '100%', cursor: 'pointer' } })
+      !readOnly && h('div', { key: 'half-l', onMouseEnter: () => setHover(n - 0.5), onMouseLeave: () => setHover(null), onClick: () => pick(n - 0.5), title: (n - 0.5) + ' sao', style: { position: 'absolute', top: 0, left: 0, width: '50%', height: '100%', cursor: 'pointer' } }),
+      !readOnly && h('div', { key: 'half-r', onMouseEnter: () => setHover(n), onMouseLeave: () => setHover(null), onClick: () => pick(n), title: n + ' sao', style: { position: 'absolute', top: 0, right: 0, width: '50%', height: '100%', cursor: 'pointer' } })
     );
   });
   return h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
@@ -9371,8 +9371,8 @@ class Component extends DCLogic {
     this.setState({
       appBannerEditor: r, appBannerRatingErr: false, appBannerLogoErr: false, appBannerFreqErr: false,
       appBannerDraft: Object.assign(r
-        ? { title: r.title, rating: r.rating || 0, shortDesc: r.shortDesc || '', ctaText: r.ctaText || '', ctaUrlAppStore: r.ctaUrlAppStore || '', ctaUrlGooglePlay: r.ctaUrlGooglePlay || '', pages: r.pages || [], autoClose: r.autoCloseSec ? String(r.autoCloseSec) : '', frequency: r.frequency || '', active: r.status !== 'inactive' }
-        : { title: '', rating: 0, shortDesc: '', ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true })
+        ? { title: r.title, rating: r.rating || 0, shortDesc: r.shortDesc || '', ctaOn: r.ctaEnabled !== false, ctaText: r.ctaText || '', ctaUrlAppStore: r.ctaUrlAppStore || '', ctaUrlGooglePlay: r.ctaUrlGooglePlay || '', pages: r.pages || [], autoClose: r.autoCloseSec ? String(r.autoCloseSec) : '', frequency: r.frequency || '', active: r.status !== 'inactive' }
+        : { title: '', rating: 0, shortDesc: '', ctaOn: true, ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true })
     });
   }
   closeAppBannerEditor() {
@@ -9498,13 +9498,15 @@ class Component extends DCLogic {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r; const back = () => this.closeAppBannerEditor();
     const setD = patch => this.setState(s => ({ appBannerDraft: Object.assign({}, s.appBannerDraft, patch) }));
-    const d = this.state.appBannerDraft || { title: '', rating: 0, shortDesc: '', ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true };
+    const d = this.state.appBannerDraft || { title: '', rating: 0, shortDesc: '', ctaOn: true, ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true };
     const selectedPages = d.pages || [];
     const pageConflict = d.active ? this.appBannerPageConflict(selectedPages, r ? r.id : undefined) : null;
     const ratingErr = !!this.state.appBannerRatingErr;
     const logoErr = !!this.state.appBannerLogoErr;
     const freqErr = !!this.state.appBannerFreqErr;
     const autoCloseErr = d.autoClose !== '' && !/^\d+$/.test(d.autoClose) ? 'Chỉ nhập số nguyên từ 0 trở lên.' : undefined;
+    const ratingVal = d.rating === '' || d.rating == null ? null : parseFloat(d.rating);
+    const ratingFormatErr = ratingVal != null && (isNaN(ratingVal) || ratingVal < 0 || ratingVal > 5) ? 'Vui lòng nhập số từ 0 đến 5 (bước 0.1).' : undefined;
     const TITLE_MAX = 35, SHORTDESC_MAX = 35, CTA_TEXT_MAX = 35;
     // Trùng Tên ứng dụng với cấu hình khác (không phân biệt hoa/thường, bỏ khoảng trắng đầu-cuối) — chặn tại onSave, không disable nút (CLAUDE.md §14), theo đúng pattern "Tên danh mục" của Danh mục FAQ.
     const titleDupWith = (() => {
@@ -9559,23 +9561,43 @@ class Component extends DCLogic {
           ),
           h('div', null,
             h('div', { style: { fontSize: 13, fontWeight: 600, marginBottom: 6 } }, 'Đánh giá', h('span', { style: { color: 'var(--color-danger)' } }, ' *')),
-            h('div', { className: ratingErr ? 'fpt-req-box-err' : undefined, style: { padding: ratingErr ? 8 : '6px 0', borderRadius: 8 } },
-              h(FptStarRating, { value: d.rating, onChange: v => { setD({ rating: v }); if (this.state.appBannerRatingErr) this.setState({ appBannerRatingErr: false }); } })
+            h('div', { className: ratingErr ? 'fpt-req-box-err' : undefined, style: { display: 'flex', alignItems: 'center', gap: 16, padding: ratingErr ? 8 : '6px 0', borderRadius: 8 } },
+              h(DS.Input, {
+                type: 'number', min: 0, max: 5, step: 0.1, placeholder: 'VD: 4.5', style: { width: 110, flex: 'none' },
+                value: d.rating === 0 || d.rating === '' || d.rating == null ? '' : d.rating,
+                error: !ratingErr ? ratingFormatErr : undefined,
+                onChange: e => {
+                  const raw = (e && e.target ? e.target.value : e) || '';
+                  setD({ rating: raw });
+                  if (raw && this.state.appBannerRatingErr) this.setState({ appBannerRatingErr: false });
+                }
+              }),
+              h(FptStarRating, { value: ratingVal || 0, readOnly: true, size: 22 })
             ),
-            ratingErr && h('div', { className: 'fpt-req-err-msg' }, 'Vui lòng chọn mức đánh giá (nhỏ nhất 0,5 sao).')
+            ratingErr && h('div', { className: 'fpt-req-err-msg' }, 'Vui lòng nhập mức đánh giá (0 - 5, bước 0.1).'),
+            !ratingErr && ratingFormatErr && h('div', { className: 'fpt-req-err-msg' }, ratingFormatErr)
           )
         ),
-        section(2, 'share-01-line', 'Nút CTA',
-          limField('Tiêu đề nút', 'ctaText', CTA_TEXT_MAX, true, 'VD: Mở App ngay'),
-          h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } },
-            this.field('Link App Store', h(FptUrlInput, {
-              value: d.ctaUrlAppStore, placeholder: 'https://apps.apple.com/...',
-              onChange: e => setD({ ctaUrlAppStore: e && e.target ? e.target.value : e })
-            }), true),
-            this.field('Link Google Play', h(FptUrlInput, {
-              value: d.ctaUrlGooglePlay, placeholder: 'https://play.google.com/...',
-              onChange: e => setD({ ctaUrlGooglePlay: e && e.target ? e.target.value : e })
-            }), true)
+        h(DS.Card, { key: 'sec2' },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: d.ctaOn !== false ? 16 : 0 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+              h(DS.Icon, { name: 'share-01-line', size: 18, color: 'var(--color-accent)' }),
+              h('span', { style: { fontWeight: 700, fontSize: 14.5, color: 'var(--color-accent-text)' } }, '2. Nút CTA')
+            ),
+            h(DS.Switch, { checked: d.ctaOn !== false, onChange: v => setD({ ctaOn: !!v }) })
+          ),
+          d.ctaOn !== false && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+            limField('Tiêu đề nút', 'ctaText', CTA_TEXT_MAX, true, 'VD: Mở App ngay'),
+            h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } },
+              this.field('Link App Store', h(FptUrlInput, {
+                value: d.ctaUrlAppStore, placeholder: 'https://apps.apple.com/...',
+                onChange: e => setD({ ctaUrlAppStore: e && e.target ? e.target.value : e })
+              }), true),
+              this.field('Link Google Play', h(FptUrlInput, {
+                value: d.ctaUrlGooglePlay, placeholder: 'https://play.google.com/...',
+                onChange: e => setD({ ctaUrlGooglePlay: e && e.target ? e.target.value : e })
+              }), true)
+            )
           )
         ),
         section(3, 'image-line', 'Hình ảnh & tài nguyên',
@@ -9620,21 +9642,47 @@ class Component extends DCLogic {
           return;
         }
         if (autoCloseErr) { this.toast('danger', 'Thời gian tự đóng không hợp lệ', autoCloseErr); return; }
+        if (ratingFormatErr) { this.toast('danger', 'Đánh giá không hợp lệ', ratingFormatErr); return; }
         if (iconVal && iconVal.status === 'uploading') { this.toast('warning', 'Ảnh đang tải lên', 'Vui lòng đợi ảnh tải xong rồi lưu.'); return; }
         if (pageConflict) { this.toast('danger', 'Trùng phạm vi trang', this.appBannerPageConflictMsg(pageConflict)); return; }
         if (titleDupErr) { this.toast('danger', 'Trùng tên ứng dụng', titleDupErr); return; }
         if (this.state.appBannerRatingErr || this.state.appBannerLogoErr || this.state.appBannerFreqErr) this.setState({ appBannerRatingErr: false, appBannerLogoErr: false, appBannerFreqErr: false });
-        const list = this.getAppBannersList();
-        const rec = {
-          title: d.title, logoImg: iconVal && iconVal.status === 'done' ? iconVal.src : '', logoImgLink: iconVal && iconVal.status === 'done' ? iconVal.url : '',
-          rating: d.rating, shortDesc: d.shortDesc, ctaText: d.ctaText, ctaUrlAppStore: d.ctaUrlAppStore, ctaUrlGooglePlay: d.ctaUrlGooglePlay, pages: d.pages || [],
-          autoCloseSec: d.autoClose ? +d.autoClose : 0, frequency: d.frequency,
-          status: d.active ? 'active' : 'inactive', updatedAt: this.nowStr(), updatedBy: 'Admin User'
+        // Vị trí hiển thị của Cài đặt ứng dụng luôn ở header mobile — nếu đang bật (active) mà có
+        // Khung quảng cáo "Trên header" đang hoạt động, cảnh báo ghi đè (CLAUDE.md §17: nghiêm trọng vì
+        // tắt thứ đang chạy → nút chính đứng trái, đỏ) trước khi tắt khung quảng cáo đó.
+        const doSave = extraNote => {
+          const list = this.getAppBannersList();
+          const rec = {
+            title: d.title, logoImg: iconVal && iconVal.status === 'done' ? iconVal.src : '', logoImgLink: iconVal && iconVal.status === 'done' ? iconVal.url : '',
+            rating: ratingVal || 0, shortDesc: d.shortDesc, ctaEnabled: d.ctaOn !== false,
+            ctaText: d.ctaOn !== false ? d.ctaText : '', ctaUrlAppStore: d.ctaOn !== false ? d.ctaUrlAppStore : '', ctaUrlGooglePlay: d.ctaOn !== false ? d.ctaUrlGooglePlay : '', pages: d.pages || [],
+            autoCloseSec: d.autoClose ? +d.autoClose : 0, frequency: d.frequency,
+            status: d.active ? 'active' : 'inactive', updatedAt: this.nowStr(), updatedBy: 'Admin User'
+          };
+          if (r) this.setState({ appBannersListData: list.map(a => a.id === r.id ? Object.assign({}, a, rec) : a) });
+          else { const newId = Math.max(0, ...list.map(a => a.id)) + 1; this.setState({ appBannersListData: list.concat([Object.assign({ id: newId, createdAt: this.nowStr(), createdBy: 'Admin User' }, rec)]) }); }
+          back();
+          this.toast(extraNote ? 'warning' : 'success', extraNote ? 'Đã lưu & tắt khung quảng cáo' : 'Đã lưu',
+            (isNew ? 'Cài đặt ứng dụng mới đã được tạo.' : 'Cài đặt ứng dụng đã được cập nhật.') + (extraNote ? ' ' + extraNote : ''));
         };
-        if (r) this.setState({ appBannersListData: list.map(a => a.id === r.id ? Object.assign({}, a, rec) : a) });
-        else { const newId = Math.max(0, ...list.map(a => a.id)) + 1; this.setState({ appBannersListData: list.concat([Object.assign({ id: newId, createdAt: this.nowStr(), createdBy: 'Admin User' }, rec)]) }); }
-        back();
-        this.toast('success', 'Đã lưu', isNew ? 'Cài đặt ứng dụng mới đã được tạo.' : 'Cài đặt ứng dụng đã được cập nhật.');
+        const headerAdConflicts = d.active ? this.getAdCatsList().filter(c => c.type === 'above_header' && c.status !== 'inactive') : [];
+        if (headerAdConflicts.length) {
+          this.confirm(
+            'Trùng vị trí hiển thị trên header',
+            'Cài đặt ứng dụng luôn hiển thị ở vị trí trên header của app. Hiện đang có ' + headerAdConflicts.length +
+              ' khung quảng cáo cũng ở vị trí này đang hoạt động (' + headerAdConflicts.map(c => '"' + c.name + '"').join(', ') +
+              '). Nếu tiếp tục, các khung quảng cáo này sẽ bị tắt.',
+            () => {
+              this.closeModal();
+              this.setState({ adCatsListData: this.getAdCatsList().map(c => headerAdConflicts.some(cc => cc.id === c.id)
+                ? Object.assign({}, c, { status: 'inactive', updatedAt: this.nowStr(), updatedBy: 'Admin User' }) : c) });
+              doSave('Đã tắt ' + headerAdConflicts.length + ' khung quảng cáo đang hiển thị trên header.');
+            },
+            true
+          );
+          return;
+        }
+        doSave();
       },
       isNew ? 'Tạo mới' : 'Lưu chỉnh sửa',
       undefined, undefined, !!pageConflict
