@@ -4543,11 +4543,12 @@ class Component extends DCLogic {
     opts = opts || {};
     return h(FptCategoryTreePicker, { cats, selected, onChange, placeholder: opts.placeholder, searchPlaceholder: opts.searchPlaceholder });
   }
-  editorShell(title, subtitle, onBack, content, onSave, saveLabel, headerExtra, shellKey) {
+  editorShell(title, subtitle, onBack, content, onSave, saveLabel, headerExtra, shellKey, saveDisabled) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     // CLAUDE.md §14 — block Save until every this.field(..., true)-marked field (wrapped via
     // this.reqFieldWrap above) is filled; show the error on the field itself, not just a toast.
     const wrappedSave = onSave ? () => {
+      if (saveDisabled) return;
       const { count, firstInvalid } = this.validateReqFields(this._editorShellRoot);
       const urlCheck = this.validateUrlFields(this._editorShellRoot);
       if (count || urlCheck.count) {
@@ -4570,7 +4571,7 @@ class Component extends DCLogic {
         h('div', { style: { flex: 1 } }),
         headerExtra,
         h(DS.Button, { level: 'tertiary', size: 'sm', onClick: onBack }, onSave ? 'Hủy' : 'Đóng'),
-        onSave && h(DS.Button, { level: 'primary', size: 'sm', leadingIcon: 'check-line', onClick: wrappedSave }, saveLabel || 'Lưu')
+        onSave && h(DS.Button, { level: 'primary', size: 'sm', leadingIcon: 'check-line', disabled: !!saveDisabled, onClick: wrappedSave }, saveLabel || 'Lưu')
       ),
       content
     );
@@ -9379,6 +9380,26 @@ class Component extends DCLogic {
     if (status !== 'inactive') return this.statusBadge(status);
     return h('div', { style: { display: 'flex' } }, h(DS.Badge, { theme: 'warning', dot: true, style: { whiteSpace: 'nowrap' } }, 'Tạm ẩn'));
   }
+  // Một trang không được áp dụng đồng thời 2 cấu hình Hoạt động (kể cả khi cấu hình cũ áp dụng Tất cả trang —
+  // tức đã chọn đủ mọi trang trong BANNER_PAGES()). Chỉ so với các cấu hình khác đang Hoạt động, bỏ qua bản ghi đang sửa.
+  appBannerPageConflict(pages, excludeId) {
+    const sel = (pages || []).filter(Boolean);
+    if (!sel.length) return null;
+    const all = this.BANNER_PAGES();
+    const others = this.getAppBannersList().filter(x => x.status !== 'inactive' && x.id !== excludeId);
+    for (const o of others) {
+      const op = o.pages || [];
+      const dup = sel.find(p => op.includes(p));
+      if (dup) return { title: o.title, dupPage: dup, allPages: op.length === all.length && all.every(p => op.includes(p)) };
+    }
+    return null;
+  }
+  appBannerPageConflictMsg(conflict) {
+    if (!conflict) return '';
+    return conflict.allPages
+      ? 'Cấu hình "' + conflict.title + '" hiện đang áp dụng cho Tất cả trang. Vui lòng tạm ẩn cấu hình cũ trước khi kích hoạt.'
+      : 'Trang ' + conflict.dupPage + ' đã được áp dụng cho cấu hình "' + conflict.title + '". Vui lòng bỏ chọn trang bị trùng hoặc tạm ẩn cấu hình cũ.';
+  }
   renderAppBanners() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const q = (this.state.appBannerSearch || '').toLowerCase();
@@ -9407,7 +9428,15 @@ class Component extends DCLogic {
       { key: 'active', header: 'Hoạt động', width: 64, align: 'center', render: (_, r) => {
           const isOn = r.status !== 'inactive';
           return h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
-            h(DS.Switch, { key: 'sw-appbanner-act-' + r.id + '-' + (isOn ? 1 : 0), defaultChecked: isOn, size: 'sm', title: 'Bật/Tắt Cài đặt ứng dụng', onChange: v => {
+            h(DS.Switch, { key: 'sw-appbanner-act-' + r.id + '-' + (isOn ? 1 : 0) + '-' + ((this.state.appBannerSwitchReset || {})[r.id] || 0), defaultChecked: isOn, size: 'sm', title: 'Bật/Tắt Cài đặt ứng dụng', onChange: v => {
+              if (v) {
+                const conflict = this.appBannerPageConflict(r.pages || [], r.id);
+                if (conflict) {
+                  this.setState(s => ({ appBannerSwitchReset: Object.assign({}, s.appBannerSwitchReset, { [r.id]: ((s.appBannerSwitchReset || {})[r.id] || 0) + 1 }) }));
+                  this.toast('danger', 'Trùng phạm vi trang', this.appBannerPageConflictMsg(conflict));
+                  return;
+                }
+              }
               this.setState({ appBannersListData: this.getAppBannersList().map(x => x.id === r.id ? Object.assign({}, x, { status: v ? 'active' : 'inactive' }) : x) });
               this.toast(v ? 'success' : 'neutral', v ? 'Đã bật' : 'Đã tắt', 'Cài đặt ứng dụng "' + r.title.slice(0, 60) + '".');
             } })
@@ -9468,6 +9497,7 @@ class Component extends DCLogic {
     const setD = patch => this.setState(s => ({ appBannerDraft: Object.assign({}, s.appBannerDraft, patch) }));
     const d = this.state.appBannerDraft || { title: '', rating: 0, shortDesc: '', ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true };
     const selectedPages = d.pages || [];
+    const pageConflict = d.active ? this.appBannerPageConflict(selectedPages, r ? r.id : undefined) : null;
     const ratingErr = !!this.state.appBannerRatingErr;
     const logoErr = !!this.state.appBannerLogoErr;
     const freqErr = !!this.state.appBannerFreqErr;
@@ -9546,11 +9576,14 @@ class Component extends DCLogic {
           )
         ),
         section(4, 'marker-pin-01-line', 'Cấu hình trang hiển thị áp dụng',
-          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-            h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng'),
-            h(DS.Badge, { theme: selectedPages.length ? 'info' : 'neutral' }, selectedPages.length ? selectedPages.length + ' trang' : 'Chưa áp dụng trang nào')
+          h('div', { className: pageConflict ? 'fpt-req-box-err' : undefined },
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng'),
+              h(DS.Badge, { theme: selectedPages.length ? 'info' : 'neutral' }, selectedPages.length ? selectedPages.length + ' trang' : 'Chưa áp dụng trang nào')
+            ),
+            h('div', { style: { marginTop: 14 } }, this.tagPicker(this.BANNER_PAGES(), selectedPages, v => setD({ pages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...' }))
           ),
-          this.tagPicker(this.BANNER_PAGES(), selectedPages, v => setD({ pages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...' })
+          pageConflict && h('div', { className: 'fpt-req-err-msg' }, this.appBannerPageConflictMsg(pageConflict))
         ),
         section(5, 'zap-line', 'Hành vi hiển thị',
           h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } },
@@ -9577,6 +9610,7 @@ class Component extends DCLogic {
         }
         if (autoCloseErr) { this.toast('danger', 'Thời gian tự đóng không hợp lệ', autoCloseErr); return; }
         if (iconVal && iconVal.status === 'uploading') { this.toast('warning', 'Ảnh đang tải lên', 'Vui lòng đợi ảnh tải xong rồi lưu.'); return; }
+        if (pageConflict) { this.toast('danger', 'Trùng phạm vi trang', this.appBannerPageConflictMsg(pageConflict)); return; }
         if (this.state.appBannerRatingErr || this.state.appBannerLogoErr || this.state.appBannerFreqErr) this.setState({ appBannerRatingErr: false, appBannerLogoErr: false, appBannerFreqErr: false });
         const list = this.getAppBannersList();
         const rec = {
@@ -9590,7 +9624,8 @@ class Component extends DCLogic {
         back();
         this.toast('success', 'Đã lưu', isNew ? 'Cài đặt ứng dụng mới đã được tạo.' : 'Cài đặt ứng dụng đã được cập nhật.');
       },
-      isNew ? 'Tạo mới' : 'Lưu chỉnh sửa'
+      isNew ? 'Tạo mới' : 'Lưu chỉnh sửa',
+      undefined, undefined, !!pageConflict
     );
   }
 
