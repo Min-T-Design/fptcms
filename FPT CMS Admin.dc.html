@@ -9407,11 +9407,8 @@ class Component extends DCLogic {
   headerAdConflictMsg(list) {
     const h = React.createElement;
     return h('div', null,
-      h('div', null, 'Vị trí Trên header hiện có ' + list.length + ' khung quảng cáo đang hoạt động:'),
-      h('ul', { style: { margin: '8px 0', paddingLeft: 20 } },
-        list.map(c => h('li', { key: c.id, style: { fontWeight: 700 } }, c.name))
-      ),
-      h('div', null, 'Nếu tiếp tục, các khung quảng cáo trên sẽ tự động chuyển sang Tạm ẩn.')
+      h('div', null, 'Vị trí Trên header hiện có khung quảng cáo đang hoạt động'),
+      h('div', null, 'Nếu tiếp tục, các khung quảng cáo này sẽ tự động chuyển sang Tạm ẩn.')
     );
   }
   renderAppBanners() {
