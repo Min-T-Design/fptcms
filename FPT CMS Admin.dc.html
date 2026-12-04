@@ -9404,6 +9404,16 @@ class Component extends DCLogic {
       ? 'Cấu hình "' + conflict.title + '" hiện đang áp dụng cho Tất cả trang. Vui lòng tạm ẩn cấu hình cũ trước khi kích hoạt.'
       : 'Trang ' + conflict.dupPage + ' đã được áp dụng cho cấu hình "' + conflict.title + '". Vui lòng bỏ chọn trang bị trùng hoặc tạm ẩn cấu hình cũ.';
   }
+  headerAdConflictMsg(list) {
+    const h = React.createElement;
+    return h('div', null,
+      h('div', null, 'Vị trí Trên header hiện có ' + list.length + ' khung quảng cáo đang hoạt động:'),
+      h('ul', { style: { margin: '8px 0', paddingLeft: 20 } },
+        list.map(c => h('li', { key: c.id, style: { fontWeight: 700 } }, c.name))
+      ),
+      h('div', null, 'Nếu tiếp tục, các khung quảng cáo trên sẽ tự động chuyển sang Tạm ẩn.')
+    );
+  }
   renderAppBanners() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const q = (this.state.appBannerSearch || '').toLowerCase();
@@ -9445,9 +9455,7 @@ class Component extends DCLogic {
                   this.setState(s => ({ appBannerSwitchReset: Object.assign({}, s.appBannerSwitchReset, { [r.id]: ((s.appBannerSwitchReset || {})[r.id] || 0) + 1 }) }));
                   this.confirm(
                     'Trùng vị trí hiển thị trên header',
-                    'Cài đặt ứng dụng luôn hiển thị ở vị trí trên header của app. Hiện đang có ' + headerAdConflicts.length +
-                      ' khung quảng cáo cũng ở vị trí này đang hoạt động (' + headerAdConflicts.map(c => '"' + c.name + '"').join(', ') +
-                      '). Nếu tiếp tục, các khung quảng cáo này sẽ bị tắt.',
+                    this.headerAdConflictMsg(headerAdConflicts),
                     () => {
                       this.closeModal();
                       this.setState({
@@ -9691,9 +9699,7 @@ class Component extends DCLogic {
         if (headerAdConflicts.length) {
           this.confirm(
             'Trùng vị trí hiển thị trên header',
-            'Cài đặt ứng dụng luôn hiển thị ở vị trí trên header của app. Hiện đang có ' + headerAdConflicts.length +
-              ' khung quảng cáo cũng ở vị trí này đang hoạt động (' + headerAdConflicts.map(c => '"' + c.name + '"').join(', ') +
-              '). Nếu tiếp tục, các khung quảng cáo này sẽ bị tắt.',
+            this.headerAdConflictMsg(headerAdConflicts),
             () => {
               this.closeModal();
               this.setState({ adCatsListData: this.getAdCatsList().map(c => headerAdConflicts.some(cc => cc.id === c.id)
