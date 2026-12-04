@@ -1617,6 +1617,27 @@ class Component extends DCLogic {
     const ch = this.PKG_CHANNELS().find(c => c.id === x.channel);
     return (x.displayName || x.skuCode) + ' (' + x.skuCode + (ch ? ' · ' + ch.name : '') + ')';
   }
+  // Trả về danh sách vị trí bị ảnh hưởng khi route name bị ghi đè: blocks, ldps, checkout, payment.
+  // Checkout và payment dùng dữ liệu thực; blocks/ldps là mô phỏng theo datasource type của SKU.
+  PKG_ROUTE_AFFECTED(val, currentId) {
+    if (!val || !val.trim()) return { blocks: [], ldps: [], checkoutDisplay: [], checkoutPromo: [], payment: [] };
+    const owners = this.PKG_ROUTE_OWNERS(val, currentId);
+    if (!owners.length) return { blocks: [], ldps: [], checkoutDisplay: [], checkoutPromo: [], payment: [] };
+    const ownerSkus = new Set(owners.map(o => o.skuCode));
+    const owner = owners[0];
+    const skuObj = this.SKUS().find(s => s.code === owner.skuCode);
+    const allRules = this.CHECKOUT_RULES();
+    const rulesWithSku = allRules.filter(r => r.skus && r.skus.some(s => ownerSkus.has(s)));
+    const checkoutDisplay = rulesWithSku.map(r => r.name);
+    const checkoutPromo = rulesWithSku.filter(r => r.popupCheckout && !r.popupCheckout.includes('Không')).map(r => r.name);
+    const payment = this.getPayConfigList().filter(c => c.applyAll || (c.skus && c.skus.some(s => ownerSkus.has(s)))).map(c => c.name);
+    const grp = skuObj ? skuObj.group : null;
+    const dsKey = grp === 'Internet' ? 'internet' : (grp === 'Camera' || grp === 'Cloud') ? 'camera' : grp === 'Truyền hình' ? 'goi-sa' : null;
+    const tplKey = grp === 'Internet' ? 'internet' : (grp === 'Camera' || grp === 'Cloud') ? 'camera' : grp === 'Truyền hình' ? 'sa' : null;
+    const blocks = dsKey ? this.BLOCKS().filter(b => b.datasourceKey === dsKey).slice(0, 2).map(b => ({ page: 'Website fpt.vn', section: b.section, block: b.name })) : [];
+    const ldps = tplKey ? this.LDP_LIST().filter(r => r.tplId === tplKey).slice(0, 2).map(r => r.name) : [];
+    return { blocks, ldps, checkoutDisplay, checkoutPromo, payment };
+  }
   // Nhãn hiển thị cho picker chọn gói: dòng chính = Tên hiển thị, dòng phụ = Route name — lấy từ dòng nội dung sản phẩm đầu tiên của SKU (thiếu → '—').
   PKG_SKU_PICKER_LABELS() {
     const map = new Map();
@@ -1925,7 +1946,7 @@ class Component extends DCLogic {
     };
   }
   openSkuEditor(r) {
-    this.setState({ skuEditor: r, skuEditorTab: 'attrs', pkgForm: this.seedPkgForm(r), pkgTagEnabled: undefined, pkgTagBadgeId: undefined, pkgPriceFromEnabled: undefined, pkgPriceFromPages: undefined, pkgRouteErr: false, pkgDisplayErr: false, pkgRouteConfirmed: undefined, pkgRouteInput: this.PKG_ROUTE_OF(r) });
+    this.setState({ skuEditor: r, skuEditorTab: 'attrs', pkgForm: this.seedPkgForm(r), pkgTagEnabled: undefined, pkgTagBadgeId: undefined, pkgPriceFromEnabled: undefined, pkgPriceFromPages: undefined, pkgRouteErr: false, pkgDisplayErr: false, pkgRouteConfirmed: undefined, pkgRouteInput: this.PKG_ROUTE_OF(r), pkgRouteDetailOpen: false });
   }
 
   renderSku() {
@@ -2235,7 +2256,7 @@ class Component extends DCLogic {
             m[r.id] = val;
             return { pkgRouteSaved: m, modal: null };
           });
-          if (owners.length) this.toast('info', 'Đã chuyển route name', 'Route name "' + val + '" đã được chuyển từ ' + owners.map(o => this.PKG_ROUTE_LABEL(o)).join(', ') + ' sang gói này.');
+          if (owners.length) this.toast('success', 'Cập nhật Route-name thành công', 'Route name "' + val + '" đã được chuyển từ ' + owners.map(o => this.PKG_ROUTE_LABEL(o)).join(', ') + ' sang gói này.');
           finishSave();
         };
         this.askRouteSave(r, val, commit);
@@ -2300,38 +2321,118 @@ class Component extends DCLogic {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const owners = this.PKG_ROUTE_OWNERS(val, r.id);
     if (!owners.length) return;
-    const chName = x => { const ch = this.PKG_CHANNELS().find(c => c.id === x.channel); return ch ? ch.name : ''; };
-    const pkgName = x => x.displayName || x.skuCode;
-    const pkgSub = x => x.skuCode + (chName(x) ? ' · ' + chName(x) : '');
+    const owner = owners[0];
+    const ownerSkuObj = this.SKUS().find(s => s.code === owner.skuCode);
+    const ownerChan = ownerSkuObj ? ownerSkuObj.source : (owner.displayName ? '' : owner.skuCode);
+    const ownerName = owner.displayName || owner.skuCode;
+    const aff = this.PKG_ROUTE_AFFECTED(val, r.id);
+    const { blocks, ldps, checkoutDisplay, checkoutPromo, payment } = aff;
+    const checkoutCount = checkoutDisplay.length + checkoutPromo.length;
+    const totalAff = blocks.length + ldps.length + checkoutCount + payment.length;
     const strong = t => h('strong', { style: { fontWeight: 700, color: 'var(--color-text)' } }, t);
-    // Hàng "nhãn — giá trị" trong khối thông tin: nhãn cố định bên trái, giá trị bên phải.
-    const row = (k, v) => h('div', { style: { display: 'flex', gap: 12, alignItems: 'baseline' } },
-      h('div', { style: { width: 100, flexShrink: 0, fontSize: 13, color: 'var(--color-text-subtle)' } }, k),
-      h('div', { style: { flex: 1, minWidth: 0 } }, v));
-    const step = (icon, color, content) => h('div', { style: { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-muted)' } },
-      h(DS.Icon, { name: icon, size: 16, color, style: { flexShrink: 0, marginTop: 2 } }), h('div', null, content));
+    const groupHdr = label => h('div', { style: { fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-text-subtle)', marginTop: 10, marginBottom: 3, paddingBottom: 3, borderBottom: '1px solid var(--color-border-pale)' } }, label);
+    const detailLine = (key, text) => h('div', { key, style: { fontSize: 13, color: 'var(--color-text)', padding: '2px 0', lineHeight: 1.5 } }, text);
     this.openModal({
       title: h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
-        h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)', style: { flexShrink: 0 } }), 'Đã tồn tại route name'),
-      description: 'Route name này đang được gán cho một gói khác.',
-      render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--color-surface-alt)', border: '1px solid var(--color-border-pale)' } },
-          row('Route name', h('span', { style: { fontSize: 15, fontWeight: 700, color: 'var(--color-danger-text)', wordBreak: 'break-all' } }, '"' + val + '"')),
-          row('Gói đang dùng', h('div', null,
-            owners.map((o, i) => h('div', { key: i, style: { marginTop: i ? 6 : 0 } },
-              h('div', { style: { fontSize: 14, fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.4 } }, pkgName(o)),
-              h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)' } }, pkgSub(o))))))
-        ),
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
-          h('div', { style: { fontSize: 13, fontWeight: 700, color: 'var(--color-text)' } }, 'Nếu tiếp tục:'),
-          step('x-circle-line', 'var(--color-danger-text)', ['Route name sẽ bị ', strong('xóa khỏi gói cũ'), ' (gói cũ để trống).']),
-          step('check-circle-line', 'var(--color-success-text)', ['Route name được ', strong('gán cho gói hiện tại'), ' — ', strong(pkgName(r)), '.'])
-        ),
-        h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
-          h(DS.Button, { level: 'primary', onClick: () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase() }) }, 'Xác nhận'),
-          h(DS.Button, { level: 'tertiary', onClick: () => this.closeModal() }, 'Hủy')
-        )
-      )
+        h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)', style: { flexShrink: 0 } }),
+        'Route-name đang được sử dụng'),
+      render: () => {
+        const detailOpen = !!this.state.pkgRouteDetailOpen;
+        // Xây dựng danh sách mục chi tiết vị trí ảnh hưởng
+        const detailItems = [];
+        if (blocks.length > 0) {
+          detailItems.push(groupHdr('Block'));
+          blocks.forEach((b, i) => detailItems.push(detailLine('b' + i, b.page + ' › ' + b.section + ' › ' + b.block)));
+        }
+        if (ldps.length > 0) {
+          detailItems.push(groupHdr('Landing Page (LDP)'));
+          ldps.forEach((n, i) => detailItems.push(detailLine('l' + i, n)));
+        }
+        if (checkoutDisplay.length > 0) {
+          detailItems.push(groupHdr('Thông tin Checkout — Cấu hình hiển thị (Loại sản phẩm)'));
+          checkoutDisplay.forEach((n, i) => detailItems.push(detailLine('cd' + i, n)));
+        }
+        if (checkoutPromo.length > 0) {
+          detailItems.push(groupHdr('Thông tin Checkout — Banner & Popup (Tên chương trình)'));
+          checkoutPromo.forEach((n, i) => detailItems.push(detailLine('cp' + i, n)));
+        }
+        if (payment.length > 0) {
+          detailItems.push(groupHdr('Phương thức Thanh toán'));
+          payment.forEach((n, i) => detailItems.push(detailLine('p' + i, n)));
+        }
+        const copyList = () => {
+          const lines = [];
+          if (blocks.length) { lines.push('--- Block ---'); blocks.forEach(b => lines.push(b.page + ' › ' + b.section + ' › ' + b.block)); }
+          if (ldps.length) { lines.push('--- Landing Page (LDP) ---'); ldps.forEach(n => lines.push(n)); }
+          if (checkoutDisplay.length) { lines.push('--- Thông tin Checkout (Cấu hình hiển thị) ---'); checkoutDisplay.forEach(n => lines.push(n)); }
+          if (checkoutPromo.length) { lines.push('--- Thông tin Checkout (Banner & Popup) ---'); checkoutPromo.forEach(n => lines.push(n)); }
+          if (payment.length) { lines.push('--- Phương thức Thanh toán ---'); payment.forEach(n => lines.push(n)); }
+          if (navigator.clipboard) navigator.clipboard.writeText(lines.join('\n'));
+          this.toast('success', 'Đã sao chép', 'Danh sách vị trí ảnh hưởng đã được sao chép vào clipboard.');
+        };
+        return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+          // Mô tả
+          h('div', { style: { fontSize: 14, lineHeight: 1.65, color: 'var(--color-text)' } },
+            h('span', { style: { fontFamily: 'var(--font-dev)', fontWeight: 700, color: 'var(--color-danger-text)', wordBreak: 'break-all' } }, '"' + val + '"'),
+            ' hiện đang dùng cho ',
+            strong(ownerName),
+            ownerChan ? ' (' + ownerChan + ')' : '',
+            '. Nếu xác nhận, hệ thống sẽ ghi đè sang gói này và xóa route-name ở gói cũ.'
+          ),
+          // State B: Khối thống kê ảnh hưởng (chỉ hiện khi X > 0)
+          totalAff > 0 && h('div', { style: { borderRadius: 10, background: '#fdf8e8', border: '1px solid #e9d05a', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 } },
+            h('div', { style: { fontSize: 13.5, fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.5 } },
+              'Ảnh hưởng ',
+              h('span', { style: { color: 'var(--color-danger-text)' } }, String(totalAff)),
+              ' vị trí (sẽ mất route-name và ngừng hiển thị trên Web):'
+            ),
+            h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3, paddingLeft: 4 } },
+              blocks.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
+                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
+                strong('Block: '), String(blocks.length)),
+              ldps.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
+                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
+                strong('Landing Page (LDP): '), String(ldps.length)),
+              checkoutCount > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
+                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
+                strong('Thông tin Checkout: '), String(checkoutCount),
+                h('span', { style: { color: 'var(--color-text-subtle)', fontSize: 12.5 } },
+                  ' (Hiển thị: ' + checkoutDisplay.length + ' · Banner & Popup: ' + checkoutPromo.length + ')')),
+              payment.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
+                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
+                strong('Phương thức Thanh toán: '), String(payment.length))
+            ),
+            // Toggle xem chi tiết
+            h('button', {
+              style: { background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0', fontSize: 13, fontWeight: 600, color: 'var(--color-accent-text)', textAlign: 'left', display: 'inline-flex', alignItems: 'center', gap: 5, alignSelf: 'flex-start' },
+              onClick: () => this.setState({ pkgRouteDetailOpen: !detailOpen })
+            },
+              h(DS.Icon, { name: detailOpen ? 'arrow-down-01-line' : 'arrow-right-01-line', size: 14 }),
+              detailOpen ? 'Ẩn danh sách chi tiết' : 'Xem danh sách chi tiết'
+            ),
+            // Panel chi tiết mở rộng
+            detailOpen && h('div', { style: { maxHeight: 200, overflowY: 'auto', borderRadius: 7, background: 'rgba(255,255,255,0.75)', border: '1px solid #e0cc55', padding: '8px 12px 8px', position: 'relative' } },
+              h('button', {
+                style: { position: 'sticky', top: 0, float: 'right', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 5, cursor: 'pointer', padding: '2px 8px', fontSize: 12, color: 'var(--color-text-subtle)', display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 4, zIndex: 1 },
+                onClick: copyList
+              }, h(DS.Icon, { name: 'copy-01-line', size: 13 }), 'Sao chép'),
+              ...detailItems
+            ),
+            // Ghi chú cảnh báo đỏ
+            h('div', { style: { fontSize: 12.5, color: 'var(--color-danger-text)', fontWeight: 500, lineHeight: 1.5 } },
+              'Bạn cần vào các vị trí trên để chọn lại sản phẩm thủ công sau khi ghi đè.')
+          ),
+          // Nút hành động — §17 nghiêm trọng: nút chính (đỏ) trái, Hủy phải
+          h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
+            h(DS.Button, {
+              level: 'primary',
+              style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' },
+              onClick: () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase(), pkgRouteDetailOpen: false })
+            }, 'Xác nhận ghi đè'),
+            h(DS.Button, { level: 'tertiary', onClick: () => { this.closeModal(); this.setState({ pkgRouteDetailOpen: false }); } }, 'Hủy')
+          )
+        );
+      }
     });
   }
   // Modal xác nhận khi Lưu: hỏi lại route name có đúng là dùng cho gói này không — "Xác nhận" (trái) lưu, "Hủy" (phải) quay lại chỉnh sửa.
@@ -2357,37 +2458,32 @@ class Component extends DCLogic {
     const sku = r ? this.SKUS().find(s => s.code === r.skuCode) : null;
     const meta = this.PKG_QLCS_META(sku) || {};
     const open = this.state.pkgQlcsInfoOpen !== false;
+    // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
+    const routeVal = this.state.pkgRouteInput !== undefined ? this.state.pkgRouteInput : this.PKG_ROUTE_OF(r);
+    const dup = !!r && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const missing = !!r && !!this.state.pkgRouteErr && !(routeVal || '').trim();
+    const ask = () => {
+      const v = (routeVal || '').trim();
+      if (!r || !dup || this.state.modal || this._routeAsked === v.toLowerCase()) return;
+      this._routeAsked = v.toLowerCase();
+      this.askRouteTransfer(r, v);
+    };
+    const routeNameField = h('div', null,
+      this.field('Route name', h(DS.Input, {
+        value: routeVal, disabled: !r, placeholder: 'VD: internet-giga',
+        error: dup ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : (missing ? 'Trường bắt buộc — vui lòng nhập route name.' : undefined),
+        onChange: e => { const v = e && e.target ? e.target.value : e; this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
+        onKeyDown: e => { if (e.key === 'Enter') ask(); },
+        onBlur: () => ask()
+      }), true),
+      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } }, 'Vui lòng kiểm tra kỹ route name trước khi lưu.')
+    );
 
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
       h('div', { style: { fontSize: 14 } },
         h('span', { style: { color: 'var(--color-text-muted)' } }, 'Loại sản phẩm: '),
         h('span', { style: { fontWeight: 700 } }, r ? r.packageType : '—')
       ),
-      h(DS.Divider, null),
-      (() => {
-        // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
-        const routeVal = this.state.pkgRouteInput !== undefined ? this.state.pkgRouteInput : this.PKG_ROUTE_OF(r);
-        const dup = !!r && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
-        const missing = !!r && !!this.state.pkgRouteErr && !(routeVal || '').trim();
-        const ask = () => {
-          const v = (routeVal || '').trim();
-          if (!r || !dup || this.state.modal || this._routeAsked === v.toLowerCase()) return;
-          this._routeAsked = v.toLowerCase();
-          this.askRouteTransfer(r, v);
-        };
-        return h('div', { style: { display: 'grid', gridTemplateColumns: '1fr', gap: 16 } },
-          h('div', null,
-            this.field('Route name', h(DS.Input, {
-              value: routeVal, disabled: !r, placeholder: 'VD: internet-giga',
-              error: dup ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : (missing ? 'Trường bắt buộc — vui lòng nhập route name.' : undefined),
-              onChange: e => { const v = e && e.target ? e.target.value : e; this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
-              onKeyDown: e => { if (e.key === 'Enter') ask(); },
-              onBlur: () => ask()
-            }), true),
-            h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } }, 'Vui lòng kiểm tra kỹ route name trước khi lưu.')
-          )
-        );
-      })(),
       h('div', null,
         h('button', {
           type: 'button', onClick: () => this.setState({ pkgQlcsInfoOpen: !open }),
@@ -2403,7 +2499,8 @@ class Component extends DCLogic {
           this.qlcsField('Giá Min', meta.giaMin),
           this.qlcsField('Giá Max', meta.giaMax),
           this.qlcsField('Hình thức thanh toán', meta.goiTinhCuoc),
-          this.qlcsField('Phí', meta.phi)
+          this.qlcsField('Phí', meta.phi),
+          routeNameField
         )
       )
     );
