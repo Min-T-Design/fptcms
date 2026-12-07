@@ -11944,14 +11944,21 @@ class Component extends DCLogic {
   ldpLibraryPool() {
     const allSecData = this.LDP_SECTION_DATA();
     const SRC_LABEL = { internet: 'Internet', sa: 'SA', camera: 'Camera AI', campaign: 'Wi-Fi 7', thulead: 'Thu Lead', common: 'Dùng chung', charmcam: 'Charm Camera' };
-    // Mã T hiện trong Thư viện Sections = template nguồn của section (không phải loại Card_n) — áp dụng cho MỌI section, cố định theo nguồn để không đổi giữa các lần render.
-    const TPL_CODE = { internet: 1, sa: 2, camera: 3, campaign: 4, thulead: 5, common: 6, charmcam: 7 };
+    // Mã T hiện trong Thư viện Sections = template nguồn của section, đánh số 1→6 theo đúng 6 template LDP hiện có.
+    // "Dùng chung" (common) và các section loại Card gói [Card_2..7] (xem CARD_PKG_IDS) không đánh Tn — cố định để không đổi giữa các lần render.
+    // Riêng [Card_1] có 3 bản gốc gắn liền với 3 template cụ thể (inet-products→Internet, camp-products→Wi-Fi 7, lead-pricing→Thu Lead)
+    // nên VẪN đánh Tn theo đúng template gốc của từng bản — không nằm trong CARD_PKG_IDS.
+    const TPL_CODE = { internet: 1, sa: 2, camera: 3, campaign: 4, thulead: 5, charmcam: 6 };
+    // [Card_2..7]: section "card gói" chỉ có trong Thư viện (không phải section mặc định của riêng template nào) — không gắn badge Tn.
+    const CARD_PKG_IDS = new Set(['inet-card2', 'inet-card3', 'inet-card4', 'inet-card5', 'inet-card6', 'inet-card7']);
     const allSecs = [];
     ['internet', 'sa', 'camera', 'campaign', 'thulead', 'charmcam'].forEach(k => {
       (allSecData[k] || []).forEach(s => allSecs.push(Object.assign({}, s, { source: s.id === 'sa-products' ? 'sa' : k })));
     });
+    // [Card_1] bản "Dùng chung": không gắn với bộ section mặc định của riêng template nào (khác 3 bản inet-products/camp-products/lead-pricing ở trên) — dùng chung editor/dữ liệu mẫu với inet-products (type 'Products', fallback qua extraByType['Products']).
     // [Card_2..7]: các section card gói chỉ có trong Thư viện (không nằm trong bộ section mặc định của template nào).
     allSecs.push(
+      { id: 'card1-common', name: '[Card_1] - Danh sách gói internet', desc: 'Card gói theo tab: tên, giá, tag, ảnh, nút đăng ký', type: 'Products', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'common' },
       { id: 'inet-card2', name: '[Card_2] - Danh sách gói internet', desc: 'Card gói theo tab, tag chữ chọn từ danh sách, không có ảnh card', type: 'Card2', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'internet' },
       { id: 'inet-card3', name: '[Card_3] - Danh sách gói internet', desc: 'Card gói theo tab, nền card Mặc định/Nổi bật tùy chỉnh, 3 nút CTA', type: 'Card3', emoji: '🎨', ec: 'rgba(168,85,247,0.15)', tc: '#9333ea', source: 'internet' },
       { id: 'inet-card4', name: '[Card_4] - Danh sách gói internet', desc: 'Card gói theo tab, có ảnh card', type: 'Card4', emoji: '🗂️', ec: 'rgba(20,184,166,0.15)', tc: '#0d9488', source: 'internet' },
@@ -11971,7 +11978,7 @@ class Component extends DCLogic {
       const group = byName[s.name];
       const descCollides = group.length > 1 && new Set(group.map(x => x.desc)).size < group.length;
       s.libLabel = descCollides && SRC_LABEL[s.source] ? s.name + ' (' + SRC_LABEL[s.source] + ')' : s.name;
-      s.tplCode = TPL_CODE[s.source] || 0;
+      s.tplCode = CARD_PKG_IDS.has(s.id) ? 0 : (TPL_CODE[s.source] || 0);
       s.tplLabel = SRC_LABEL[s.source] || 'Dùng chung';
     });
     const collator = new Intl.Collator('vi');
@@ -12667,7 +12674,7 @@ class Component extends DCLogic {
       }
     }
     // ── Section background panel (Camera sections 2,3,4,6) ─────────────────
-    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq'];
+    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','card1-common','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq'];
     const CAM_BG_DEFAULTS = {
       'lead-top-header': { mode:'color', color:'#1e2a5c', image:'' },
       'cam-usp':        { mode:'color', color:'#ffffff', image:'' },
@@ -12684,6 +12691,7 @@ class Component extends DCLogic {
       'inet-countdown': { mode:'color', color:'#1e293b', image:'' },
       'inet-stats':     { mode:'color', color:'#f0fdf4', image:'' },
       'inet-products':  { mode:'color', color:'#fffbeb', image:'' },
+      'card1-common':   { mode:'color', color:'#fffbeb', image:'' },
       'inet-card2':     { mode:'color', color:'#fffbeb', image:'' },
       'inet-card3':     { mode:'color', color:'#faf5ff', image:'' },
       'inet-card4':     { mode:'color', color:'#f0fdfa', image:'' },
