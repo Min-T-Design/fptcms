@@ -298,9 +298,7 @@ function FptTagPicker({ options, selected, onChange, placeholder, searchPlacehol
 
   const visible = query ? options.filter(o => o.toLowerCase().includes(query.toLowerCase())) : options;
   const toggle = o => onChange(selected.includes(o) ? selected.filter(x => x !== o) : [...selected, o]);
-  const typeBadge = o => typeMap && typeMap[o] && h('span', {
-    key: 'tp', style: { fontSize: 10.5, fontWeight: 700, color: 'var(--color-text-subtle)', background: 'var(--color-surface-alt)', padding: '1px 6px', borderRadius: 6, whiteSpace: 'nowrap' }
-  }, typeMap[o]);
+  const typeBadge = o => typeMap && typeMap[o] && h(DS.Badge, { key: 'tp', theme: typeMap[o].theme || 'neutral', size: 'sm' }, typeMap[o].label);
 
   return h('div', { ref, style: { position: 'relative' } },
     h('div', {
@@ -8599,9 +8597,9 @@ class Component extends DCLogic {
     const selectedPages = this.state.popupEditorPages || (r && r.pages) || [];
     // Trang áp dụng hiển thị gồm cả Trang thường (BANNER_PAGES) lẫn Landing Page (LDP) đang chạy — mỗi mục gắn nhãn loại để phân biệt.
     const popupPageTypeMap = {};
-    this.BANNER_PAGES().forEach(p => { popupPageTypeMap[p] = 'Trang thường'; });
+    this.BANNER_PAGES().forEach(p => { popupPageTypeMap[p] = { label: 'Trang thường', theme: 'info' }; });
     const popupLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
-    popupLdpPageNames.forEach(n => { popupPageTypeMap[n] = 'LDP'; });
+    popupLdpPageNames.forEach(n => { popupPageTypeMap[n] = { label: 'LDP', theme: 'danger' }; });
     const popupApplyPages = [...this.BANNER_PAGES(), ...popupLdpPageNames];
     const selectedPkgs = this.state.popupEditorPkgs || (r && r.pkgs) || [];
     const setPkgUrl = (code, url) => this.setState(sv => ({ popupEditorPkgs: (sv.popupEditorPkgs || selectedPkgs).map(p => p.code === code ? { ...p, url } : p) }));
