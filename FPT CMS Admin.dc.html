@@ -253,7 +253,7 @@ function fptRevealTabErrors(comp, mainThis, keyPrefix, missFn) {
 // the trigger's getBoundingClientRect() and kept anchored on scroll/resize, same mechanics as
 // DS.Select. Defined once at module scope (not per-render) so its own open/query hook state
 // survives parent re-renders instead of remounting on every keystroke elsewhere in the editor.
-function FptTagPicker({ options, selected, onChange, placeholder, searchPlaceholder, hideSelectAll, disabledMap, onDisabledClick }) {
+function FptTagPicker({ options, selected, onChange, placeholder, searchPlaceholder, hideSelectAll, disabledMap, onDisabledClick, typeMap }) {
   const h = React.createElement;
   const DS = window.ZENKaizenDesignSystem_4069b4;
   const [open, setOpen] = React.useState(false);
@@ -298,6 +298,9 @@ function FptTagPicker({ options, selected, onChange, placeholder, searchPlacehol
 
   const visible = query ? options.filter(o => o.toLowerCase().includes(query.toLowerCase())) : options;
   const toggle = o => onChange(selected.includes(o) ? selected.filter(x => x !== o) : [...selected, o]);
+  const typeBadge = o => typeMap && typeMap[o] && h('span', {
+    key: 'tp', style: { fontSize: 10.5, fontWeight: 700, color: 'var(--color-text-subtle)', background: 'var(--color-surface-alt)', padding: '1px 6px', borderRadius: 6, whiteSpace: 'nowrap' }
+  }, typeMap[o]);
 
   return h('div', { ref, style: { position: 'relative' } },
     h('div', {
@@ -307,9 +310,9 @@ function FptTagPicker({ options, selected, onChange, placeholder, searchPlacehol
       selected.length === 0 && h('span', { style: { color: 'var(--color-text-subtle)', fontSize: 13.5, padding: '2px 4px' } }, placeholder || 'Chọn...'),
       selected.map(o => h(DS.Tag, {
         key: o, size: 'sm',
-        style: { background: 'var(--color-accent-bg)', border: '1px solid var(--color-accent)', color: 'var(--color-accent-text)', fontWeight: 600 },
+        style: { background: 'var(--color-accent-bg)', border: '1px solid var(--color-accent)', color: 'var(--color-accent-text)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 },
         onClose: () => toggle(o)
-      }, o)),
+      }, o, typeBadge(o))),
       h('div', { style: { flex: 1 } }),
       selected.length > 0 && h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex' } },
         h(DS.IconButton, { icon: 'x-circle-line', level: 'tertiary', size: 'sm', label: 'Bỏ chọn tất cả', onClick: () => onChange([]) })
@@ -336,7 +339,7 @@ function FptTagPicker({ options, selected, onChange, placeholder, searchPlacehol
                 title: reason ? 'Không khả dụng: ' + reason : undefined,
                 style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 8px', borderRadius: 8, cursor: reason ? 'not-allowed' : 'pointer', background: isSel ? 'var(--color-accent-bg)' : 'transparent', opacity: reason ? 0.45 : 1 }
               },
-                h('span', { style: { fontSize: 13.5 } }, o),
+                h('span', { style: { fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 6 } }, o, typeBadge(o)),
                 reason
                   ? h('span', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)' } }, reason)
                   : h('div', { onClick: e => e.stopPropagation() }, h(DS.Checkbox, { checked: isSel, onChange: () => toggle(o) }))
@@ -4631,7 +4634,7 @@ class Component extends DCLogic {
   tagPicker(options, selected, onChange, opts) {
     const h = React.createElement;
     opts = opts || {};
-    return h(FptTagPicker, { options, selected, onChange, placeholder: opts.placeholder, searchPlaceholder: opts.searchPlaceholder, hideSelectAll: opts.hideSelectAll, disabledMap: opts.disabledMap, onDisabledClick: opts.onDisabledClick });
+    return h(FptTagPicker, { options, selected, onChange, placeholder: opts.placeholder, searchPlaceholder: opts.searchPlaceholder, hideSelectAll: opts.hideSelectAll, disabledMap: opts.disabledMap, onDisabledClick: opts.onDisabledClick, typeMap: opts.typeMap });
   }
   // Multi-select dạng cây phân cấp cha/con — xem FptCategoryTreePicker (module scope). `cats` là mảng
   // bản ghi danh mục gốc (NEWS_CATS()), xác định quan hệ cha/con qua field `name`/`parent`.
@@ -8594,6 +8597,12 @@ class Component extends DCLogic {
     const trigger = this.state.popupEditorTrigger !== undefined ? this.state.popupEditorTrigger : (r ? r.trigger : '');
     const frequency = this.state.popupEditorFrequency !== undefined ? this.state.popupEditorFrequency : (r ? r.frequency : '');
     const selectedPages = this.state.popupEditorPages || (r && r.pages) || [];
+    // Trang áp dụng hiển thị gồm cả Trang thường (BANNER_PAGES) lẫn Landing Page (LDP) đang chạy — mỗi mục gắn nhãn loại để phân biệt.
+    const popupPageTypeMap = {};
+    this.BANNER_PAGES().forEach(p => { popupPageTypeMap[p] = 'Trang thường'; });
+    const popupLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
+    popupLdpPageNames.forEach(n => { popupPageTypeMap[n] = 'LDP'; });
+    const popupApplyPages = [...this.BANNER_PAGES(), ...popupLdpPageNames];
     const selectedPkgs = this.state.popupEditorPkgs || (r && r.pkgs) || [];
     const setPkgUrl = (code, url) => this.setState(sv => ({ popupEditorPkgs: (sv.popupEditorPkgs || selectedPkgs).map(p => p.code === code ? { ...p, url } : p) }));
     // Chọn "Mặc định" → ô URL ẩn, giữ link route name của gói; chọn "Link khác" → hiện ô trống (placeholder), không tự điền sẵn link mặc định
@@ -8687,7 +8696,7 @@ class Component extends DCLogic {
                   h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng hiển thị'),
                   selectedPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + selectedPages.length + ' trang)')
                 ),
-                this.tagPicker(this.BANNER_PAGES(), selectedPages, v => this.setState({ popupEditorPages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...' })
+                this.tagPicker(popupApplyPages, selectedPages, v => this.setState({ popupEditorPages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: popupPageTypeMap })
               )
             : type === 'checkout'
               ? h('div', { style: { padding: 12, borderRadius: 10, background: 'var(--color-surface-alt)', fontSize: 12.5, color: 'var(--color-text-subtle)' } }, 'Popup Trang Checkout áp dụng theo cấu hình Gói bán tại module Checkout, không cần chọn trang riêng.')
