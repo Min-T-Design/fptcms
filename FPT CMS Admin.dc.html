@@ -11762,6 +11762,52 @@ class Component extends DCLogic {
             h('div', { style: { color: 'var(--color-text-muted)', fontSize: 13, lineHeight: '20px' } }, seoDesc || 'Mô tả meta hiển thị tại đây...')
           )
         )
+      )),
+      // "5. Thông tin Campaign" (2026-12-07) — block demo UI theo yêu cầu người dùng: chỉ minh hoạ giao diện nhập
+      // utm_source/utm_medium/utm_name/utm_term/utm_content + 2 trường source/campsource (không bắt buộc), lưu riêng
+      // vào ldpForm2 (tiền tố campDemo*) — KHÔNG đụng tới campaignId/campaignFallback/ldpCampaignInfo hay bất kỳ
+      // validate/preview UTM nào đã có (những cái đó vẫn đọc từ Chiến dịch gắn ở nhóm 2, không đọc nhóm field này).
+      section(5, 'zap-line', 'Thông tin Campaign',
+      // Phân cấp 2 nhóm con bằng khối nền "sunken" bo góc + tiêu đề đậm nhỏ — tái dùng ĐÚNG kiểu sub-panel
+      // "Khu vực áp dụng" đã có ngay trong renderLdpStep2 (biến regionPanel ở trên) thay vì DS.Divider kiểu
+      // "line—LABEL—line" (quá nặng/giống đường kẻ phân trang cũ, không hợp 1 card nhỏ — user phản hồi "không đẹp").
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14, padding: 16, borderRadius: 12, background: 'color-mix(in srgb, var(--color-surface-sunken) 50%, var(--color-surface))' } },
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 } },
+          h('div', null,
+            h('label', { style: lbSt }, 'source'),
+            h(DS.Input, { value: get('campDemoSource', '107'), onChange: e => set('campDemoSource', e.target.value), placeholder: 'VD: 107' })
+          ),
+          h('div', null,
+            h('label', { style: lbSt }, 'campsource'),
+            h(DS.Input, { value: get('campDemoCampSource', 'wifi7'), onChange: e => set('campDemoCampSource', e.target.value), placeholder: 'VD: wifi7' })
+          )
+        )
+      ),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14, padding: 16, borderRadius: 12, background: 'color-mix(in srgb, var(--color-surface-sunken) 50%, var(--color-surface))' } },
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
+          h('div', null,
+            h('label', { style: lbSt }, 'utm_source'),
+            h(DS.Input, { value: get('campDemoUtmSource'), onChange: e => set('campDemoUtmSource', e.target.value), placeholder: 'VD: facebook' })
+          ),
+          h('div', null,
+            h('label', { style: lbSt }, 'utm_medium'),
+            h(DS.Input, { value: get('campDemoUtmMedium'), onChange: e => set('campDemoUtmMedium', e.target.value), placeholder: 'VD: cpc' })
+          ),
+          h('div', null,
+            h('label', { style: lbSt }, 'utm_name'),
+            h(DS.Input, { value: get('campDemoUtmName'), onChange: e => set('campDemoUtmName', e.target.value), placeholder: 'VD: KM_Internet_T05' })
+          )
+        ),
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
+          h('div', null,
+            h('label', { style: lbSt }, 'utm_term'),
+            h(DS.Input, { value: get('campDemoUtmTerm'), onChange: e => set('campDemoUtmTerm', e.target.value), placeholder: 'VD: wifi6' })
+          ),
+          h('div', null,
+            h('label', { style: lbSt }, 'utm_content'),
+            h(DS.Input, { value: get('campDemoUtmContent'), onChange: e => set('campDemoUtmContent', e.target.value), placeholder: 'VD: banner_top' })
+          )
+        )
       ))
     );
   }
