@@ -11775,20 +11775,19 @@ class Component extends DCLogic {
       // vào ldpForm2 (tiền tố campDemo*) — KHÔNG đụng tới campaignId/campaignFallback/ldpCampaignInfo hay bất kỳ
       // validate/preview UTM nào đã có (những cái đó vẫn đọc từ Chiến dịch gắn ở nhóm 2, không đọc nhóm field này).
       section(5, 'zap-line', 'Thông tin Campaign',
-      // Phân cấp 2 nhóm con bằng 1 đường DS.Divider đơn giản (không label, không khung nền) — user phản hồi
-      // khung nền xám trước đó "chia 2 khối" quá nặng, chỉ cần 1 đường kẻ phân cách là đủ.
-      h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 } },
+      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: -6 } },
+        'Thông tin này chỉ điền khi đã khai báo với Omnisell (tạo chiến dịch), nếu tự nhập sẽ không phân phối đúng luồng'
+      ),
+      // 7 trường gộp 1 lưới 3 cột đồng nhất, không cần đường phân cách (user phản hồi tự sắp xếp lại cho gọn).
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
         h('div', null,
           h('label', { style: lbSt }, 'source'),
-          h(DS.Input, { value: get('campDemoSource', '107'), onChange: e => set('campDemoSource', e.target.value), placeholder: 'VD: 107' })
+          h(DS.Input, { value: get('campDemoSource'), onChange: e => set('campDemoSource', e.target.value), placeholder: 'VD: 107 (thông tin Omnisell cung cấp)' })
         ),
         h('div', null,
           h('label', { style: lbSt }, 'campsource'),
-          h(DS.Input, { value: get('campDemoCampSource', 'wifi7'), onChange: e => set('campDemoCampSource', e.target.value), placeholder: 'VD: wifi7' })
-        )
-      ),
-      h(DS.Divider, { style: { margin: '10px 0' } }),
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
+          h(DS.Input, { value: get('campDemoCampSource'), onChange: e => set('campDemoCampSource', e.target.value), placeholder: 'VD: wifi7' })
+        ),
         h('div', null,
           h('label', { style: lbSt }, 'utm_source'),
           h(DS.Input, { value: get('campDemoUtmSource'), onChange: e => set('campDemoUtmSource', e.target.value), placeholder: 'VD: facebook' })
@@ -11800,20 +11799,18 @@ class Component extends DCLogic {
         h('div', null,
           h('label', { style: lbSt }, 'utm_name'),
           h(DS.Input, { value: get('campDemoUtmName'), onChange: e => set('campDemoUtmName', e.target.value), placeholder: 'VD: KM_Internet_T05' })
-        )
-      ),
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
+        ),
         h('div', null,
           h('label', { style: lbSt }, 'utm_term'),
-            h(DS.Input, { value: get('campDemoUtmTerm'), onChange: e => set('campDemoUtmTerm', e.target.value), placeholder: 'VD: wifi6' })
-          ),
-          h('div', null,
-            h('label', { style: lbSt }, 'utm_content'),
-            h(DS.Input, { value: get('campDemoUtmContent'), onChange: e => set('campDemoUtmContent', e.target.value), placeholder: 'VD: banner_top' })
-          )
+          h(DS.Input, { value: get('campDemoUtmTerm'), onChange: e => set('campDemoUtmTerm', e.target.value), placeholder: 'VD: wifi6' })
+        ),
+        h('div', null,
+          h('label', { style: lbSt }, 'utm_content'),
+          h(DS.Input, { value: get('campDemoUtmContent'), onChange: e => set('campDemoUtmContent', e.target.value), placeholder: 'VD: banner_top' })
         )
       )
-    );
+    )
+  );
   }
   renderLdpStep3() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
