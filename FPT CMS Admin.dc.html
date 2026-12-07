@@ -11787,7 +11787,7 @@ class Component extends DCLogic {
           h(DS.Input, { value: get('campDemoCampSource', 'wifi7'), onChange: e => set('campDemoCampSource', e.target.value), placeholder: 'VD: wifi7' })
         )
       ),
-      h(DS.Divider, null),
+      h(DS.Divider, { style: { margin: '10px 0' } }),
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 } },
         h('div', null,
           h('label', { style: lbSt }, 'utm_source'),
