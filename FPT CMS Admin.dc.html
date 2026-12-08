@@ -11870,13 +11870,13 @@ class Component extends DCLogic {
     // [Card_1] bản "Dùng chung": không gắn với bộ section mặc định của riêng template nào (khác 3 bản inet-products/camp-products/lead-pricing ở trên) — dùng chung editor/dữ liệu mẫu với inet-products (type 'Products', fallback qua extraByType['Products']).
     // [Card_2..7]: các section card gói chỉ có trong Thư viện (không nằm trong bộ section mặc định của template nào).
     allSecs.push(
-      { id: 'card1-common', name: '[Card_1] - Danh sách gói internet', desc: 'Card gói theo tab: tên, giá, tag, ảnh, nút đăng ký', type: 'Products', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'common' },
-      { id: 'inet-card2', name: '[Card_2] - Danh sách gói internet', desc: 'Card gói theo tab, tag chữ chọn từ danh sách, không có ảnh card', type: 'Card2', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'internet' },
-      { id: 'inet-card3', name: '[Card_3] - Danh sách gói internet', desc: 'Card gói theo tab, nền card Mặc định/Nổi bật tùy chỉnh, 3 nút CTA', type: 'Card3', emoji: '🎨', ec: 'rgba(168,85,247,0.15)', tc: '#9333ea', source: 'internet' },
-      { id: 'inet-card4', name: '[Card_4] - Danh sách gói internet', desc: 'Card gói theo tab, có ảnh card', type: 'Card4', emoji: '🗂️', ec: 'rgba(20,184,166,0.15)', tc: '#0d9488', source: 'internet' },
-      { id: 'inet-card5', name: '[Card_5] - Danh sách gói internet', desc: 'Card gói theo tab, không có ảnh card', type: 'Card5', emoji: '🧩', ec: 'rgba(244,63,94,0.15)', tc: '#e11d48', source: 'internet' },
-      { id: 'inet-card6', name: '[Card_6] - Danh sách gói internet', desc: 'Card gói theo tab, có ảnh card, giao diện Dark mode', type: 'Card6', emoji: '🌙', ec: 'rgba(71,85,105,0.18)', tc: '#475569', source: 'internet' },
-      { id: 'inet-card7', name: '[Card_7] - Bảng giá & đăng ký gói internet', desc: 'Bảng giá theo tiêu chí: chọn gói, giá, ảnh, bảng thông tin, nút đăng ký', type: 'Card7', emoji: '📊', ec: 'rgba(14,165,233,0.15)', tc: '#0284c7', source: 'internet' },
+      { id: 'card1-common', name: '[Card 1] Các gói cước wifi7', desc: 'Card gói theo tab: tên, giá, tag, ảnh, nút đăng ký', type: 'Products', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'common' },
+      { id: 'inet-card2', name: '[Card 2] Internet tiêu chuẩn - Nhãn ưu đãi', desc: 'Card gói theo tab, tag chữ chọn từ danh sách, không có ảnh card', type: 'Card2', emoji: '📦', ec: 'rgba(245,158,11,0.15)', tc: '#d97706', source: 'internet' },
+      { id: 'inet-card3', name: '[Card 3] Internet - màu nền đa sắc', desc: 'Card gói theo tab, nền card Mặc định/Nổi bật tùy chỉnh, 3 nút CTA', type: 'Card3', emoji: '🎨', ec: 'rgba(168,85,247,0.15)', tc: '#9333ea', source: 'internet' },
+      { id: 'inet-card4', name: '[Card 4] Internet - ảnh gói cước cơ bản', desc: 'Card gói theo tab, có ảnh card', type: 'Card4', emoji: '🗂️', ec: 'rgba(20,184,166,0.15)', tc: '#0d9488', source: 'internet' },
+      { id: 'inet-card5', name: '[Card 5] Internet - trắng cơ bản', desc: 'Card gói theo tab, không có ảnh card', type: 'Card5', emoji: '🧩', ec: 'rgba(244,63,94,0.15)', tc: '#e11d48', source: 'internet' },
+      { id: 'inet-card6', name: '[Card 6] Internet - thể thao', desc: 'Card gói theo tab, có ảnh card, giao diện Dark mode', type: 'Card6', emoji: '🌙', ec: 'rgba(71,85,105,0.18)', tc: '#475569', source: 'internet' },
+      { id: 'inet-card7', name: '[Card 7] Internet - dạng bảng', desc: 'Bảng giá theo tiêu chí: chọn gói, giá, ảnh, bảng thông tin, nút đăng ký', type: 'Card7', emoji: '📊', ec: 'rgba(14,165,233,0.15)', tc: '#0284c7', source: 'internet' },
       // Nội dung văn bản (Text Editor): section chỉ có nhóm "Thông tin cơ bản" + 1 vùng soạn thảo văn bản, KHÔNG có chỉnh màu nền. Chỉ có trong Thư viện.
       { id: 'lib-richtext', name: 'Nội dung văn bản (Text Editor)', desc: 'Vùng soạn thảo văn bản, không chỉnh màu nền', type: 'TextEditor', emoji: '📝', ec: 'rgba(100,116,139,0.15)', tc: '#475569', source: 'common' }
     );
