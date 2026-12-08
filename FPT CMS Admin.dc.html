@@ -8282,10 +8282,10 @@ class Component extends DCLogic {
     );
   }
   openPopupEditor(r) {
-    this.setState({ popupEditor: r, popupEditorName: r ? r.name : '', popupNameErr: '', popupNameReqErr: false, popupEditorPages: r ? [...(r.pages || [])] : [], popupEditorType: r ? r.type : '', popupEditorTrigger: r ? r.trigger : '', popupEditorFrequency: r ? r.frequency : '', popupEditorAutoClose: r && r.autoCloseSec ? String(r.autoCloseSec) : '', popupEditorDelay: r && r.delaySec ? String(r.delaySec) : '5', popupDelayErr: false, popupEditorPkgs: r ? (r.pkgs || []).map(p => ({ ...p })) : [], popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: 'ecp', popupSkuFilter: 'internet', popupSkuSearch: '' });
+    this.setState({ popupEditor: r, popupEditorName: r ? r.name : '', popupEditorPopupId: r ? (r.popupId || '') : '', popupNameErr: '', popupNameReqErr: false, popupEditorPages: r ? [...(r.pages || [])] : [], popupEditorType: r ? r.type : '', popupEditorTrigger: r ? r.trigger : '', popupEditorFrequency: r ? r.frequency : '', popupEditorAutoClose: r && r.autoCloseSec ? String(r.autoCloseSec) : '', popupEditorDelay: r && r.delaySec ? String(r.delaySec) : '5', popupDelayErr: false, popupEditorPkgs: r ? (r.pkgs || []).map(p => ({ ...p })) : [], popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: 'ecp', popupSkuFilter: 'internet', popupSkuSearch: '' });
   }
   closePopupEditor() {
-    this.setState({ popupEditor: undefined, popupEditorName: undefined, popupNameErr: undefined, popupNameReqErr: false, popupEditorPages: undefined, popupEditorType: undefined, popupEditorTrigger: undefined, popupEditorFrequency: undefined, popupEditorAutoClose: undefined, popupEditorDelay: undefined, popupDelayErr: false, popupEditorPkgs: undefined, popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: undefined, popupSkuFilter: undefined, popupSkuSearch: undefined });
+    this.setState({ popupEditor: undefined, popupEditorName: undefined, popupEditorPopupId: undefined, popupNameErr: undefined, popupNameReqErr: false, popupEditorPages: undefined, popupEditorType: undefined, popupEditorTrigger: undefined, popupEditorFrequency: undefined, popupEditorAutoClose: undefined, popupEditorDelay: undefined, popupDelayErr: false, popupEditorPkgs: undefined, popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: undefined, popupSkuFilter: undefined, popupSkuSearch: undefined });
   }
   renderPopup() {
     if (this.state.popupEditor !== undefined) return this.renderPopupEditor(this.state.popupEditor);
@@ -8579,6 +8579,7 @@ class Component extends DCLogic {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r; const back = () => this.closePopupEditor();
     const name = this.state.popupEditorName !== undefined ? this.state.popupEditorName : (r ? r.name : '');
+    const popupId = this.state.popupEditorPopupId !== undefined ? this.state.popupEditorPopupId : (r ? (r.popupId || '') : '');
     const nameErr = this.state.popupNameErr || '';
     // Tên Popup để trống: không dùng this.field(..., true) — cơ chế chung (this.validateReqFields) sẽ chặn Save
     // ngay khi gặp field rỗng đầu tiên, khiến các lỗi composite khác (Loại popup, Gói cước, Kiểu kích hoạt…) không
@@ -8681,6 +8682,10 @@ class Component extends DCLogic {
               }),
               nameErr && h('div', { style: { marginTop: 4, marginBottom: 8, fontSize: 13, lineHeight: 1.4, color: 'var(--color-warning-text)', fontFamily: 'var(--font-sans, inherit)' } }, nameErr)
             ),
+            h('div', { style: { width: 200 } }, this.field('Popup ID', h(DS.Input, {
+              value: popupId, placeholder: 'VD: pop_product_04',
+              onChange: e => this.setState({ popupEditorPopupId: e && e.target ? e.target.value : e })
+            }))),
             h('div', { style: { width: 230 } }, this.field('Loại popup', h(DS.Select, {
               options: this.POPUP_TYPES(), value: type, placeholder: 'Chọn loại popup…',
               error: typeErr ? 'Trường bắt buộc — vui lòng chọn.' : undefined,
