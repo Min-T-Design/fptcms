@@ -8689,8 +8689,8 @@ class Component extends DCLogic {
             }), true))
           ),
           h('div', { style: { display: 'flex', gap: 12 } },
-            h('div', { style: { flex: '0 0 calc(50% - 6px)' } }, this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))),
-            h('div', { style: { flex: '0 0 calc(50% - 6px)' } }, this.field('Popup ID', h(DS.Input, {
+            h('div', { style: { flex: isTrigger ? '0 0 calc(50% - 6px)' : 1 } }, this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))),
+            isTrigger && h('div', { style: { flex: '0 0 calc(50% - 6px)' } }, this.field('Popup ID', h(DS.Input, {
               value: popupId, placeholder: 'VD: pop_product_04',
               onChange: e => this.setState({ popupEditorPopupId: e && e.target ? e.target.value : e })
             })))
