@@ -2328,8 +2328,6 @@ class Component extends DCLogic {
     const ownerName = owner.displayName || owner.skuCode;
     const aff = this.PKG_ROUTE_AFFECTED(val, r.id);
     const { blocks, ldps, checkoutDisplay, checkoutPromo, payment } = aff;
-    const checkoutCount = checkoutDisplay.length + checkoutPromo.length;
-    const totalAff = blocks.length + ldps.length + checkoutCount + payment.length;
     const strong = t => h('strong', { style: { fontWeight: 700, color: 'var(--color-text)' } }, t);
     this.openModal({
       title: h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
@@ -2345,35 +2343,11 @@ class Component extends DCLogic {
             strong(ownerName),
             ownerChan ? ' (' + ownerChan + ')' : '',
             '. Nếu xác nhận chuyển sang gói mới, gói cũ sẽ bị gỡ route-name và ngừng hiển thị trên Website',
-            totalAff > 0 ? ' tại toàn bộ các vị trí đang cấu hình bên dưới:' : '.'
+            '.'
           ),
-          // State B: Khối thống kê ảnh hưởng (chỉ hiện khi X > 0)
-          totalAff > 0 && h('div', { style: { borderRadius: 10, background: '#fdf8e8', border: '1px solid #e9d05a', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 } },
-            h('div', { style: { fontSize: 13.5, fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.5 } },
-              'Phạm vi ảnh hưởng (',
-              h('span', { style: { color: 'var(--color-danger-text)' } }, String(totalAff)),
-              ' vị trí đang cấu hình gói cũ):'
-            ),
-            h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3, paddingLeft: 4 } },
-              blocks.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
-                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
-                strong('Trang / Section / Block: '), String(blocks.length)),
-              ldps.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
-                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
-                strong('Landing Page (LDP): '), String(ldps.length)),
-              checkoutCount > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
-                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
-                strong('Thông tin Checkout: '), String(checkoutCount),
-                h('span', { style: { color: 'var(--color-text-subtle)', fontSize: 12.5 } },
-                  ' (Cấu hình hiển thị: ' + checkoutDisplay.length + ' · Banner & Popup: ' + checkoutPromo.length + ')')),
-              payment.length > 0 && h('div', { style: { fontSize: 13.5, lineHeight: 1.6 } },
-                h('span', { style: { color: 'var(--color-text-subtle)' } }, '• '),
-                strong('Phương thức Thanh toán: '), String(payment.length))
-            ),
-            // Ghi chú cảnh báo đỏ
-            h('div', { style: { fontSize: 12.5, color: 'var(--color-danger-text)', fontWeight: 500, lineHeight: 1.5 } },
-              'Sau khi xác nhận, vui lòng vào các khu vực trên để chọn lại gói mới (gói cũ vẫn giữ trên CMS nhưng không hiển thị ngoài Website).')
-          ),
+          // Cảnh báo đỏ (luôn hiện)
+          h('div', { style: { fontSize: 13, color: 'var(--color-danger-text)', fontWeight: 500, lineHeight: 1.6 } },
+            'Sau khi xác nhận, vui lòng vào các nơi đã cấu hình để chọn lại gói mới (gói cũ vẫn giữ trên CMS nhưng không hiển thị ngoài Website).'),
           // Nút hành động — §17 nghiêm trọng: nút chính (đỏ) trái, Hủy phải
           h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
             h(DS.Button, {
