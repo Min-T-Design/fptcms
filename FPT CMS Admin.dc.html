@@ -8386,6 +8386,11 @@ class Component extends DCLogic {
     const isNew = !r; const back = () => this.closeBannerEditor();
     const pages = r ? r.pages : ['Trang chủ'];
     const selectedPages = this.state.bannerEditorPages || pages;
+    const bannerPageTypeMap = {};
+    this.BANNER_PAGES().forEach(p => { bannerPageTypeMap[p] = { label: 'Trang thường', theme: 'info' }; });
+    const bannerLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
+    bannerLdpPageNames.forEach(n => { bannerPageTypeMap[n] = { label: 'LDP', theme: 'danger' }; });
+    const bannerApplyPages = [...this.BANNER_PAGES(), ...bannerLdpPageNames];
     const bannerType = this.state.bannerEditorType !== undefined ? this.state.bannerEditorType : (r ? r.bannerType : '');
     const bannerTarget = this.state.bannerEditorTarget !== undefined ? this.state.bannerEditorTarget : (r ? r.target : '');
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'sec' + num },
@@ -8408,14 +8413,14 @@ class Component extends DCLogic {
             h('div', { style: { width: 230 } }, this.field('Loại banner', h(DS.Select, { options: [{ value: 'normal', label: 'Trang thường (Menu Trang)' }, { value: 'checkout', label: 'Trang Checkout' }], value: bannerType, placeholder: 'Chọn loại banner…', onChange: v => this.setState({ bannerEditorType: v }) }))),
             h('div', { style: { width: 120 } }, this.field('Thứ tự ưu tiên', h(DS.Input, { type: 'number', defaultValue: r ? String(r.order) : '1' }), true))
           ),
-          this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } })),
+          h('div', { style: { width: 'calc(50% - 6px)' } }, this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))),
           bannerType !== 'checkout'
             ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
                 h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
                   h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng hiển thị', h('span', { style: { color: 'var(--color-danger)' } }, ' *')),
                   selectedPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + selectedPages.length + ' trang)')
                 ),
-                this.tagPicker(this.BANNER_PAGES(), selectedPages, v => this.setState({ bannerEditorPages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...' })
+                this.tagPicker(bannerApplyPages, selectedPages, v => this.setState({ bannerEditorPages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: bannerPageTypeMap })
               )
             : h('div', { style: { padding: 12, borderRadius: 10, background: 'var(--color-surface-alt)', fontSize: 12.5, color: 'var(--color-text-subtle)' } }, 'Banner Trang Checkout áp dụng theo cấu hình Gói bán tại module Checkout, không cần chọn trang riêng.')
         ),
@@ -9140,11 +9145,9 @@ class Component extends DCLogic {
             )
           ),
           catErr && h('div', { className: 'fpt-req-err-msg', style: { marginTop: -6 } }, 'Vui lòng chọn khung quảng cáo.'),
-          // Thời gian quảng cáo rộng bằng đúng 1 cột (= Khung quảng cáo), không dàn full.
-          h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } }, this.field('Thời gian quảng cáo', h(DS.DateRangePicker, {
+          h('div', { style: { width: 'calc(50% - 6px)' } }, this.field('Thời gian quảng cáo', h(DS.DateRangePicker, {
             allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' },
             startDate: d.dateStart || null, endDate: d.dateEnd || null,
-            // hint '\u00A0' luôn giữ sẵn 1 dòng dưới ô → bật/tắt lỗi hết hạn không đẩy các card bên dưới nhảy layout.
             hint: '\u00A0',
             error: expiredErr ? 'Quảng cáo đã hết hạn — vui lòng chọn lại thời gian kết thúc để mở lại.' : undefined,
             onChange: v => setD({ dateStart: v && v.start ? v.start : null, dateEnd: v && v.end ? v.end : null })
@@ -9206,12 +9209,9 @@ class Component extends DCLogic {
           h('span', { style: { width: 18, height: 18, borderRadius: 5, background: r.bgColor, border: '1px solid var(--color-border-strong)', flexShrink: 0 } }),
           h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12, wordBreak: 'break-all' } }, /^#/.test(r.bgColor) ? r.bgColor.toUpperCase() : r.bgColor)
         ) : '—'),
-        this.detailRow('Trang áp dụng', (r.pageScope === 'specific' && (r.pages || []).length)
-          ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, r.pages.map(slug => {
-              const p = this.AD_ALL_PAGES().find(pp => pp.slug === slug);
-              return h('span', { key: slug, style: { background: 'var(--color-surface-alt)', color: 'var(--color-text-muted)', padding: '3px 9px', borderRadius: 99, fontSize: 11.5, fontWeight: 600 } }, p ? p.name : slug);
-            }))
-          : 'Tất cả các trang'),
+        this.detailRow('Trang áp dụng hiển thị', (r.pages || []).length
+          ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 } }, (r.pages || []).map(p => h(DS.Tag, { key: p, size: 'sm' }, p)))
+          : '—'),
         this.detailRow('Quảng cáo con', catAds.length
           ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, catAds.map((a, i) => h('div', { key: a.id, style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 } },
               h('span', { style: { width: 18, height: 18, borderRadius: 5, background: 'var(--color-surface-alt)', color: 'var(--color-text-muted)', fontSize: 10.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, i + 1),
@@ -9230,91 +9230,17 @@ class Component extends DCLogic {
   }
   renderAdCatEditor(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const isNew = !r; const back = () => this.setState({ adCatEditor: undefined, adCatDraft: null, adPagePickerOpen: false, adPageOverwriteOpen: false, adPageSearchQ: '' });
+    const isNew = !r; const back = () => this.setState({ adCatEditor: undefined, adCatDraft: null });
     const setD = patch => this.setState(s => ({ adCatDraft: Object.assign({}, s.adCatDraft, patch) }));
-    const dBase = r ? { name: r.name, type: r.type || '', active: r.status === 'active', pageScope: r.pageScope || 'all', pages: r.pages || [], bgColor: r.bgColor || '' } : { name: '', type: '', active: true, pageScope: 'all', pages: [], bgColor: '' };
+    const dBase = r ? { name: r.name, type: r.type || '', active: r.status === 'active', pages: r.pages || [], bgColor: r.bgColor || '' } : { name: '', type: '', active: true, pages: [], bgColor: '' };
     const d = Object.assign({}, dBase, this.state.adCatDraft);
     // Vị trí là Select bắt buộc (composite control, §14): lỗi hiện khi bấm Lưu mà chưa chọn, tự xoá khi đã chọn.
     const typeErr = !!d.typeErr && !d.type;
-    // Modal là 1 danh sách duy nhất gộp Trang nội dung + Landing Page (không tách tab); Landing Page được đánh dấu bằng badge.
-    const allPages = this.AD_ALL_PAGES();
-    const ldpPages = this.AD_LDP_PAGES();
-    const isLdpSlug = slug => ldpPages.some(pp => pp.slug === slug);
-    const pageQ = (this.state.adPageSearchQ || '').toLowerCase();
-    const visiblePages = pageQ ? allPages.filter(p => (p.name + ' ' + p.slug).toLowerCase().includes(pageQ)) : allPages;
-    // Không còn chọn phạm vi riêng: danh sách trống = áp dụng TẤT CẢ trang; có ≥1 trang = chỉ các trang đó (pageScope suy ra từ d.pages).
-    const isSpecific = (d.pages || []).length > 0;
-    // Trang đã áp dụng (d.pages) hiển thị dạng danh sách; chọn/sửa qua modal với bản nháp riêng (adPagePickerSel) — chỉ ghi vào d.pages khi bấm Xác nhận.
-    const pickerOpen = !!this.state.adPagePickerOpen;
-    const sel = this.state.adPagePickerSel || [];
-    const openPicker = () => this.setState({ adPagePickerOpen: true, adPagePickerSel: isSpecific ? d.pages.slice() : allPages.map(p => p.slug), adPageSearchQ: '' });
-    const closePicker = () => this.setState({ adPagePickerOpen: false, adPageOverwriteOpen: false, adPageSearchQ: '' });
-    const overwriteOpen = !!this.state.adPageOverwriteOpen;
-    const toggleSel = slug => this.setState({ adPagePickerSel: sel.includes(slug) ? sel.filter(x => x !== slug) : sel.concat(slug) });
-    const allVisibleChecked = visiblePages.length > 0 && visiblePages.every(p => sel.includes(p.slug));
-    const toggleAllVisible = () => {
-      const vis = visiblePages.map(p => p.slug);
-      this.setState({ adPagePickerSel: allVisibleChecked ? sel.filter(x => !vis.includes(x)) : sel.concat(vis.filter(x => !sel.includes(x))) });
-    };
-    // Bấm Xác nhận ở modal chọn trang chỉ kiểm tra rồi mở hộp xác nhận ghi đè (§17, nghiêm trọng); chỉ ghi vào d.pages khi đồng ý ở hộp đó.
-    const confirmPicker = () => {
-      if (sel.length === 0) { this.toast('danger', 'Chưa chọn trang', 'Vui lòng chọn ít nhất 1 trang.'); return; }
-      this.setState({ adPageOverwriteOpen: true });
-    };
-    const applyPicker = () => {
-      // Chọn đủ mọi trang = áp dụng tất cả (không cần liệt kê từng trang).
-      setD(sel.length >= allPages.length ? { pages: [], pageScope: 'all' } : { pages: allPages.filter(p => sel.includes(p.slug)).map(p => p.slug), pageScope: 'specific' });
-      closePicker();
-    };
-    const removePage = slug => setD({ pages: (d.pages || []).filter(x => x !== slug), pageScope: 'specific' });
-    const pageTile = h('div', { style: { width: 32, height: 32, borderRadius: 8, background: 'var(--color-accent-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, h(DS.Icon, { name: 'globe-01-line', size: 16, color: 'var(--color-accent)' }));
-    const pickRow = p => {
-      const checked = sel.includes(p.slug);
-      return h('div', {
-        key: p.slug, onClick: () => toggleSel(p.slug),
-        style: { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid var(--color-border-pale)', background: checked ? 'var(--color-accent-bg)' : 'transparent', transition: 'background .15s' }
-      },
-        h('div', { onClick: e => e.stopPropagation() }, h(DS.Checkbox, { checked, onChange: () => toggleSel(p.slug) })),
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } },
-          h('span', { style: { fontSize: 13, fontWeight: checked ? 600 : 500 } }, p.name),
-          h('span', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontFamily: 'var(--font-dev)' } }, p.slug)
-        ),
-        isLdpSlug(p.slug) && h('div', { style: { marginLeft: 'auto', flexShrink: 0 } }, h(DS.Badge, { theme: 'info' }, 'Landing Page'))
-      );
-    };
-    const pickerModal = pickerOpen && h(DS.Modal, {
-      open: true, onClose: closePicker, size: 'lg', style: { maxWidth: 600 },
-      title: 'Chọn trang áp dụng', description: 'Quảng cáo trong khung quảng cáo này chỉ hiển thị ở các trang được chọn.',
-      footer: h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-        h('span', { style: { flex: 1, fontSize: 12.5, color: 'var(--color-text-muted)' } }, 'Đã chọn ', h('strong', { style: { color: 'var(--color-accent-text)' } }, sel.length), ' / ' + allPages.length + ' trang'),
-        h(DS.Button, { level: 'tertiary', onClick: closePicker }, 'Hủy'),
-        h(DS.Button, { level: 'primary', leadingIcon: 'check-line', onClick: confirmPicker }, 'Xác nhận' + (sel.length ? ' (' + sel.length + ')' : ''))
-      )
-    },
-      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-        h(DS.Input, { leadingIcon: 'search-medium-line', placeholder: 'Tìm kiếm trang theo tên hoặc slug...', value: this.state.adPageSearchQ || '', onChange: e => this.setState({ adPageSearchQ: e && e.target ? e.target.value : e }) }),
-        h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
-          h('div', { onClick: toggleAllVisible, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', cursor: visiblePages.length ? 'pointer' : 'default', background: 'var(--color-surface-alt)', borderBottom: '1px solid var(--color-border)' } },
-            h('div', { onClick: e => e.stopPropagation() }, h(DS.Checkbox, { checked: allVisibleChecked, onChange: toggleAllVisible, disabled: !visiblePages.length })),
-            h('span', { style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' } }, pageQ ? 'Chọn tất cả kết quả tìm kiếm (' + visiblePages.length + ')' : 'Chọn tất cả (' + allPages.length + ')')
-          ),
-          h('div', { className: 'fpt-scroll', style: { maxHeight: 340, overflowY: 'auto' } },
-            visiblePages.length === 0
-              ? h('div', { style: { padding: 20, fontSize: 13, color: 'var(--color-text-subtle)', textAlign: 'center' } }, 'Không tìm thấy trang phù hợp.')
-              : visiblePages.map(pickRow)
-          )
-        )
-      )
-    );
-    const overwriteModal = pickerOpen && overwriteOpen && h(DS.Modal, {
-      open: true, onClose: () => this.setState({ adPageOverwriteOpen: false }),
-      title: 'Ghi đè các trang đang chạy?', description: 'Nội dung sẽ ghi đè các trang đang chạy. Bạn có muốn thay đổi không?'
-    },
-      h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
-        h(DS.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: applyPicker }, 'Vẫn thay đổi'),
-        h(DS.Button, { level: 'tertiary', onClick: () => this.setState({ adPageOverwriteOpen: false }) }, 'Hủy')
-      )
-    );
+    const selectedPages = d.pages || [];
+    const adApplyPageNames = this.AD_ALL_PAGES().map(p => p.name);
+    const adPageTypeMap = {};
+    this.AD_PAGES().forEach(p => { adPageTypeMap[p.name] = { label: 'Trang thường', theme: 'info' }; });
+    this.AD_LDP_PAGES().forEach(p => { adPageTypeMap[p.name] = { label: 'LDP', theme: 'danger' }; });
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'sec' + num },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
         h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
@@ -9405,40 +9331,14 @@ class Component extends DCLogic {
                 bgColorSet && h('div', null, h(DS.Button, { level: 'tertiary', size: 'sm', leadingIcon: 'trash-line', onClick: () => setD({ bgColor: '', bgColorSet: false, bgMode: 'color' }) }, 'Xóa màu nền'))
               )
         ),
-        section(3, 'marker-pin-01-line', 'Cấu hình trang hiển thị áp dụng',
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -8 } }, 'Chọn các trang trên website FPT mà các quảng cáo trong khung quảng cáo này sẽ được phép xuất hiện'),
-          h('div', { key: 'pageList', style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
-            h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'var(--color-surface-alt)', borderBottom: '1px solid var(--color-border)' } },
-              h('span', { style: { fontSize: 13, fontWeight: 700 } }, 'Trang áp dụng'),
-              h(DS.Badge, { theme: isSpecific ? 'info' : 'success' }, isSpecific ? d.pages.length + ' / ' + allPages.length + ' trang' : 'Tất cả trang'),
-              h('div', { style: { flex: 1 } }),
-              isSpecific && h(DS.Button, { level: 'tertiary', size: 'sm', onClick: () => setD({ pages: [], pageScope: 'all' }) }, 'Áp dụng tất cả trang'),
-              h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: isSpecific ? 'edit-01-line' : 'plus-line', onClick: openPicker }, isSpecific ? 'Chỉnh sửa danh sách' : 'Chọn trang')
+        section(3, 'marker-pin-01-line', 'Trang áp dụng hiển thị',
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng hiển thị'),
+              selectedPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + selectedPages.length + ' trang)')
             ),
-            !isSpecific
-              ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '28px 16px' } },
-                  h(DS.Icon, { name: 'globe-01-line', size: 24, color: 'var(--color-text-subtle)' }),
-                  h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--color-text-muted)' } }, 'Đang hiển thị trên tất cả các trang'),
-                  h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, 'Bấm "Chọn trang" nếu chỉ muốn hiển thị ở một số trang cụ thể.')
-                )
-              : h('div', { className: 'fpt-scroll', style: { maxHeight: 300, overflowY: 'auto' } },
-                  d.pages.map((slug, i, arr) => {
-                    const p = allPages.find(pp => pp.slug === slug);
-                    return h('div', { key: slug, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', borderBottom: i < arr.length - 1 ? '1px solid var(--color-border-pale)' : 'none' } },
-                      pageTile,
-                      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 } },
-                        h('span', { style: { fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, p ? p.name : slug),
-                        h('span', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontFamily: 'var(--font-dev)' } }, slug)
-                      ),
-                      isLdpSlug(slug) && h(DS.Badge, { theme: 'info' }, 'Landing Page'),
-                      // Giữ tối thiểu 1 trang; muốn áp dụng tất cả thì dùng nút "Áp dụng tất cả trang".
-                      arr.length > 1 && h(DS.IconButton, { icon: 'trash-line', label: 'Bỏ trang này', level: 'tertiary', size: 'sm', onClick: () => removePage(slug) })
-                    );
-                  })
-                )
-          ),
-          pickerModal,
-          overwriteModal
+            this.tagPicker(adApplyPageNames, selectedPages, v => setD({ pages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: adPageTypeMap })
+          )
         ),
         section(4, 'bell-01-line', 'Quảng cáo trong khung quảng cáo',
           !isNew && h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Kéo thả để sắp xếp lại thứ tự hiển thị của các quảng cáo con trong khung quảng cáo này.'),
@@ -9469,8 +9369,8 @@ class Component extends DCLogic {
         if (!d.type) { setD({ typeErr: true }); this.toast('danger', 'Thiếu thông tin', 'Vui lòng chọn vị trí.'); return; }
         if (bgVal && bgVal.status === 'uploading') { this.toast('warning', 'Ảnh đang tải lên', 'Vui lòng đợi ảnh tải xong rồi lưu.'); return; }
         const bgRec = { bgColor: bgColorSet && !bgImgSet ? d.bgColor : '', bgImg: bgVal && bgVal.status === 'done' ? bgVal.src : '', bgImgLink: bgVal && bgVal.status === 'done' ? bgVal.url : '' };
-        if (r) this.setState({ adCatsListData: list.map(c => c.id === r.id ? Object.assign({}, c, { name: d.name, type: d.type, pageScope: (d.pages || []).length ? 'specific' : 'all', pages: d.pages || [], status: d.active ? 'active' : 'inactive', updatedAt: this.nowStr(), updatedBy: 'Admin User' }, bgRec) : c) });
-        else { const newId = Math.max(0, ...list.map(c => c.id)) + 1; this.setState({ adCatsListData: list.concat([Object.assign({ id: newId, name: d.name, code: 'adcat_' + newId, type: d.type, pageScope: (d.pages || []).length ? 'specific' : 'all', pages: d.pages || [], status: d.active ? 'active' : 'inactive', createdAt: this.nowStr(), createdBy: 'Admin User', updatedAt: this.nowStr(), updatedBy: 'Admin User' }, bgRec)]) }); }
+        if (r) this.setState({ adCatsListData: list.map(c => c.id === r.id ? Object.assign({}, c, { name: d.name, type: d.type, pages: d.pages || [], status: d.active ? 'active' : 'inactive', updatedAt: this.nowStr(), updatedBy: 'Admin User' }, bgRec) : c) });
+        else { const newId = Math.max(0, ...list.map(c => c.id)) + 1; this.setState({ adCatsListData: list.concat([Object.assign({ id: newId, name: d.name, code: 'adcat_' + newId, type: d.type, pages: d.pages || [], status: d.active ? 'active' : 'inactive', createdAt: this.nowStr(), createdBy: 'Admin User', updatedAt: this.nowStr(), updatedBy: 'Admin User' }, bgRec)]) }); }
         back();
         this.toast('success', 'Đã lưu', 'Khung quảng cáo đã được lưu.');
       },
@@ -9639,6 +9539,11 @@ class Component extends DCLogic {
     const d = this.state.appBannerDraft || { title: '', rating: 0, shortDesc: '', ctaOn: true, ctaText: '', ctaUrlAppStore: '', ctaUrlGooglePlay: '', pages: [], autoClose: '', frequency: '', active: true };
     const selectedPages = d.pages || [];
     const pageConflict = d.active ? this.appBannerPageConflict(selectedPages, r ? r.id : undefined) : null;
+    const appBannerPageTypeMap = {};
+    this.BANNER_PAGES().forEach(p => { appBannerPageTypeMap[p] = { label: 'Trang thường', theme: 'info' }; });
+    const appBannerLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
+    appBannerLdpPageNames.forEach(n => { appBannerPageTypeMap[n] = { label: 'LDP', theme: 'danger' }; });
+    const appBannerApplyPages = [...this.BANNER_PAGES(), ...appBannerLdpPageNames];
     const ratingErr = !!this.state.appBannerRatingErr;
     const logoErr = !!this.state.appBannerLogoErr;
     const freqErr = !!this.state.appBannerFreqErr;
@@ -9746,13 +9651,13 @@ class Component extends DCLogic {
             logoErr && h('div', { className: 'fpt-req-err-msg' }, 'Vui lòng tải Logo App.')
           )
         ),
-        section(4, 'marker-pin-01-line', 'Cấu hình trang hiển thị áp dụng',
+        section(4, 'marker-pin-01-line', 'Trang áp dụng hiển thị',
           h('div', { className: pageConflict ? 'fpt-req-box-err' : undefined },
             h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng'),
-              h(DS.Badge, { theme: selectedPages.length ? 'info' : 'neutral' }, selectedPages.length ? selectedPages.length + ' trang' : 'Chưa áp dụng trang nào')
+              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang áp dụng hiển thị'),
+              selectedPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + selectedPages.length + ' trang)')
             ),
-            h('div', { style: { marginTop: 14 } }, this.tagPicker(this.BANNER_PAGES(), selectedPages, v => setD({ pages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...' }))
+            h('div', { style: { marginTop: 14 } }, this.tagPicker(appBannerApplyPages, selectedPages, v => setD({ pages: v }), { placeholder: 'Chọn trang áp dụng hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: appBannerPageTypeMap }))
           ),
           pageConflict && h('div', { className: 'fpt-req-err-msg' }, this.appBannerPageConflictMsg(pageConflict))
         ),
