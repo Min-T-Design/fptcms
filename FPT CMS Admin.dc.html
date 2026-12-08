@@ -8682,17 +8682,19 @@ class Component extends DCLogic {
               }),
               nameErr && h('div', { style: { marginTop: 4, marginBottom: 8, fontSize: 13, lineHeight: 1.4, color: 'var(--color-warning-text)', fontFamily: 'var(--font-sans, inherit)' } }, nameErr)
             ),
-            h('div', { style: { width: 200 } }, this.field('Popup ID', h(DS.Input, {
-              value: popupId, placeholder: 'VD: pop_product_04',
-              onChange: e => this.setState({ popupEditorPopupId: e && e.target ? e.target.value : e })
-            }))),
             h('div', { style: { width: 230 } }, this.field('Loại popup', h(DS.Select, {
               options: this.POPUP_TYPES(), value: type, placeholder: 'Chọn loại popup…',
               error: typeErr ? 'Trường bắt buộc — vui lòng chọn.' : undefined,
               onChange: v => { this.setState({ popupEditorType: v }); if (v && this.state.popupTypeErr) this.setState({ popupTypeErr: false }); }
             }), true))
           ),
-          this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } })),
+          h('div', { style: { display: 'flex', gap: 12 } },
+            h('div', { style: { flex: 1 } }, this.field('Thời gian hiển thị', h(DS.DateRangePicker, { placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))),
+            h('div', { style: { width: 200 } }, this.field('Popup ID', h(DS.Input, {
+              value: popupId, placeholder: 'VD: pop_product_04',
+              onChange: e => this.setState({ popupEditorPopupId: e && e.target ? e.target.value : e })
+            })))
+          ),
           showPages
             ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
                 h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
