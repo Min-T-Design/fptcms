@@ -1512,135 +1512,555 @@ class Component extends DCLogic {
   renderDesignSystemLibrary() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const S = this.state;
+
     const CATS = [
-      { id: 'core', num: 1, icon: 'dots-grid-line', title: 'Core' },
-      { id: 'form', num: 2, icon: 'edit-01-line', title: 'Biểu mẫu' },
-      { id: 'data', num: 3, icon: 'file-doc-line', title: 'Dữ liệu' },
-      { id: 'feedback', num: 4, icon: 'alert-circle-line', title: 'Phản hồi' },
-      { id: 'nav', num: 5, icon: 'menu-01-line', title: 'Điều hướng' },
-      { id: 'overlay', num: 6, icon: 'eye-line', title: 'Overlay' },
-      { id: 'icon', num: 7, icon: 'star-01-line', title: 'Biểu tượng' },
-      { id: 'custom', num: 8, icon: 'zap-line', title: 'Mở rộng riêng' },
+      { id: 'core', icon: 'dots-grid-line', title: 'Core', items: ['avatar', 'badge', 'button', 'card', 'iconbutton', 'tag', 'divider'] },
+      { id: 'form', icon: 'edit-01-line', title: 'Biểu mẫu', items: ['input', 'textarea', 'select', 'checkbox', 'radio', 'switch', 'slider', 'daterange'] },
+      { id: 'data', icon: 'file-doc-line', title: 'Dữ liệu', items: ['table', 'accordion', 'stat'] },
+      { id: 'feedback', icon: 'alert-circle-line', title: 'Phản hồi', items: ['alert', 'toast', 'tooltip'] },
+      { id: 'nav', icon: 'menu-01-line', title: 'Điều hướng', items: ['tabs', 'segmented', 'pagination'] },
+      { id: 'overlay', icon: 'eye-line', title: 'Overlay', items: ['modal'] },
+      { id: 'icon', icon: 'star-01-line', title: 'Biểu tượng', items: ['icon'] },
+      { id: 'custom', icon: 'zap-line', title: 'Mở rộng riêng', items: ['fptuploadslot', 'fpturlinput', 'fpttagpicker'] },
     ];
-    const activeCat = S.dsCat || CATS[0].id;
-    const goCat = id => {
-      this.setState({ dsCat: id });
-      const el = document.getElementById('ds-sec-' + id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const CAT_OF = {};
+    CATS.forEach(c => c.items.forEach(id => { CAT_OF[id] = c; }));
+
+    const META = {
+      avatar: { name: 'DS.Avatar', count: 7, path: 'components/core/Avatar.jsx', desc: 'Ảnh đại diện người dùng — chữ viết tắt làm nền khi không có ảnh, kèm dot trạng thái tuỳ chọn.' },
+      badge: { name: 'DS.Badge', count: 70, path: 'components/core/Badge.jsx', desc: 'Nhãn nhỏ bo tròn cho trạng thái / số lượng — nền cho this.statusBadge().' },
+      button: { name: 'DS.Button', count: 251, path: 'components/core/Button.jsx', desc: 'Nút hành động chính, dạng pill theo mặc định ZEN.' },
+      card: { name: 'DS.Card', count: 43, path: 'components/core/Card.jsx', desc: 'Khung chứa bo góc — khối section đánh số trong mọi trang chỉnh sửa (§10).' },
+      iconbutton: { name: 'DS.IconButton', count: 30, path: 'components/core/IconButton.jsx', desc: 'Nút chỉ icon, hình vuông/pill — dùng trong cột Thao tác (§9).' },
+      tag: { name: 'DS.Tag', count: 14, path: 'components/core/Tag.jsx', desc: 'Chip chọn lựa / có thể đóng, dùng để phân loại.' },
+      divider: { name: 'DS.Divider', count: 7, path: 'components/core/Divider.jsx', desc: 'Đường kẻ phân nhóm, ngang hoặc dọc, có thể kèm nhãn giữa.' },
+      input: { name: 'DS.Input', count: 336, path: 'components/forms/Input.jsx', desc: 'Field nhập liệu 1 dòng, có label/hint/error/icon.' },
+      textarea: { name: 'DS.Textarea', count: 49, path: 'components/forms/Textarea.jsx', desc: 'Field nhập liệu nhiều dòng.' },
+      select: { name: 'DS.Select', count: 113, path: 'components/forms/Select.jsx', desc: 'Dropdown tuỳ biến, menu nổi position:fixed không bị cắt (§8), tự có ô tìm kiếm khi ≥5 lựa chọn (§11).' },
+      checkbox: { name: 'DS.Checkbox', count: 32, path: 'components/forms/Checkbox.jsx', desc: 'Hộp chọn nhiều — hỗ trợ cả trạng thái indeterminate.' },
+      radio: { name: 'DS.Radio', count: 21, path: 'components/forms/Radio.jsx', desc: 'Chọn một trong một nhóm.' },
+      switch: { name: 'DS.Switch', count: 73, path: 'components/forms/Switch.jsx', desc: 'Bật/tắt — toggle trạng thái chính (§10), gộp vào cột Thao tác khi có (§9).' },
+      slider: { name: 'DS.Slider', count: 1, path: 'components/forms/Slider.jsx', desc: 'Thanh trượt 1 giá trị, track tô màu accent.' },
+      daterange: { name: 'DS.DateRangePicker', count: 9, path: 'DatePicker.js (nạp riêng bằng <script>, gộp thêm vào cùng namespace DS)', desc: 'Chọn khoảng ngày — panel 2 tháng lịch cạnh nhau, kèm giờ tuỳ chọn, neo ngay dưới ô.' },
+      table: { name: 'DS.Table', count: 5, path: 'components/data/Table.jsx', desc: 'Bảng dữ liệu — cột Thao tác ghim phải (§9), tự bảo vệ dữ liệu cực đoan (§19).' },
+      accordion: { name: 'DS.Accordion', count: 2, path: 'components/data/Accordion.jsx', desc: 'Danh sách mục mở rộng / thu gọn.' },
+      stat: { name: 'DS.Stat', count: 1, path: 'components/data/Stat.jsx', desc: 'Thẻ số liệu kèm xu hướng tăng/giảm.' },
+      alert: { name: 'DS.Alert', count: 12, path: 'components/feedback/Alert.jsx', desc: 'Banner thông báo inline theo theme.' },
+      toast: { name: 'DS.Toast', count: 1, path: 'components/feedback/Toast.jsx', desc: 'Thông báo nổi tạm thời — dựng qua this.toast().' },
+      tooltip: { name: 'DS.Tooltip', count: 2, path: 'components/feedback/Tooltip.jsx', desc: 'Chú giải khi di chuột/focus, vị trí tự tính theo viewport.' },
+      tabs: { name: 'DS.Tabs', count: 11, path: 'components/navigation/Tabs.jsx', desc: 'Thanh chuyển tab, dạng gạch chân hoặc pill.' },
+      segmented: { name: 'DS.Segmented', count: 4, path: 'components/navigation/Segmented.jsx', desc: 'Nhóm chuyển đổi 2–4 lựa chọn, dạng pill nền mờ.' },
+      pagination: { name: 'DS.Pagination', count: 1, path: 'components/navigation/Pagination.jsx', desc: 'Điều hướng trang, dùng chung trong this.renderPagBar().' },
+      modal: { name: 'DS.Modal', count: 19, path: 'components/overlay/Modal.jsx', desc: 'Hộp thoại giữa màn hình kèm lớp phủ.' },
+      icon: { name: 'DS.Icon', count: 163, path: 'components/icons/Icon.jsx', desc: 'Bộ icon cố định (ICON_NAMES) — mọi icon trong dự án phải lấy tên từ đây.' },
+      fptuploadslot: { name: 'FptUploadSlot', count: 12, path: 'module-scope trong FPT CMS Admin.dc.html', desc: 'Ô tải ảnh có trạng thái (khung thả nét đứt + thumbnail), nền cho this.uploadBox() (§12).' },
+      fpturlinput: { name: 'FptUrlInput', count: 61, path: 'module-scope trong FPT CMS Admin.dc.html', desc: 'DS.Input bọc thêm kiểm tra URL đích — chặn javascript:/data: (§15).' },
+      fpttagpicker: { name: 'FptTagPicker', count: 5, path: 'module-scope trong FPT CMS Admin.dc.html', desc: 'Multi-select menu nổi position:fixed, không bị cắt bởi overflow:hidden (§8).' },
     };
-    const section = (catId, num, icon, title, ...content) => h(DS.Card, { key: 'dssec' + num, id: 'ds-sec-' + catId },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
-        h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
-        h('span', { style: { fontWeight: 700, fontSize: 14.5, color: 'var(--color-accent-text)' } }, num + '. ' + title)
-      ),
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 14 } }, ...content)
+
+    const activeId = S.dsComp || 'avatar';
+    const goComp = id => this.setState({ dsComp: id });
+
+    // ---- small building blocks dùng chung cho mọi trang component ----
+    const codeBox = code => h('pre', {
+      style: { margin: 0, padding: '12px 14px', background: 'var(--gray-12)', color: 'var(--gray-2)', borderRadius: 8, fontFamily: 'var(--font-dev)', fontSize: 12.5, lineHeight: 1.6, overflowX: 'auto', whiteSpace: 'pre' }
+    }, code);
+    const swatch = (caption, ...node) => h('div', { key: caption, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 } },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 } }, ...node),
+      h('span', { style: { fontSize: 11, color: 'var(--color-text-subtle)', whiteSpace: 'nowrap' } }, caption)
     );
-    const tile = (label, badgeText, note, ...demo) => h('div', {
-      key: label,
-      style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, flex: '1 1 230px', minWidth: 220, background: 'var(--color-surface-alt)' }
-    },
-      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
-        h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, fontWeight: 700, color: 'var(--color-text)' } }, label),
-        h(DS.Badge, { theme: 'neutral', size: 'sm', style: { whiteSpace: 'nowrap' } }, badgeText)
-      ),
-      h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } }, ...demo),
-      note && h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', lineHeight: 1.4 } }, note)
+    const variantGroup = (title, ...items) => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+      h('div', { style: { fontSize: 12.5, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '0.03em' } }, title),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 } }, ...items)
     );
+    const usageNote = text => h('div', { style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-info-bg)', borderRadius: 8 } },
+      h(DS.Icon, { name: 'info-circle-line', size: 16, color: 'var(--color-info-text)', style: { flexShrink: 0, marginTop: 1 } }),
+      h('span', { style: { fontSize: 12.5, color: 'var(--color-info-text)', lineHeight: 1.5 } }, text)
+    );
+    const usageWarn = text => h('div', { style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-danger-bg)', borderRadius: 8 } },
+      h(DS.Icon, { name: 'alert-triangle-line', size: 16, color: 'var(--color-danger-text)', style: { flexShrink: 0, marginTop: 1 } }),
+      h('span', { style: { fontSize: 12.5, color: 'var(--color-danger-text)', lineHeight: 1.5 } }, text)
+    );
+
+    // ---- nội dung từng component (biến thể đầy đủ + cách dùng + đối chiếu với dự án) ----
+    const BODY = {
+      avatar: () => [
+        variantGroup('Kích thước (size: xs · sm · md · lg · xl · 2xl)',
+          ...['xs', 'sm', 'md', 'lg', 'xl', '2xl'].map(sz => swatch(sz, h(DS.Avatar, { name: 'Minh Tuấn', size: sz })))
+        ),
+        variantGroup('Dot trạng thái (status)',
+          ...['online', 'away', 'busy', 'offline'].map(st => swatch(st, h(DS.Avatar, { name: 'Minh Tuấn', size: 'lg', status: st })))
+        ),
+        variantGroup('Hình dạng (shape)',
+          swatch('circle (mặc định)', h(DS.Avatar, { name: 'Minh Tuấn', size: 'lg' })),
+          swatch('square', h(DS.Avatar, { name: 'Minh Tuấn', size: 'lg', shape: 'square' }))
+        ),
+        codeBox("h(DS.Avatar, { name: 'Trần Minh Khoa', size: 'sm' })"),
+        usageNote('7 lượt dùng trong dự án (avatar người dùng ở topbar) — chỉ dùng size sm/md/lg/xl với shape mặc định "circle"; chưa nơi nào set status hay shape "square".')
+      ],
+      badge: () => [
+        variantGroup('Theme (qua this.statusBadge, luôn kèm dot)',
+          swatch('neutral', this.statusBadge('inactive')),
+          swatch('brand', this.statusBadge('custom')),
+          swatch('success', this.statusBadge('active')),
+          swatch('danger', this.statusBadge('locked')),
+          swatch('warning', this.statusBadge('draft')),
+          swatch('info', this.statusBadge('scheduled'))
+        ),
+        variantGroup('Biến thể hiển thị (variant)',
+          swatch('subtle (mặc định)', h(DS.Badge, { theme: 'brand' }, 'Brand')),
+          swatch('solid', h(DS.Badge, { theme: 'brand', variant: 'solid' }, 'Brand')),
+          swatch('outline', h(DS.Badge, { theme: 'brand', variant: 'outline' }, 'Brand'))
+        ),
+        variantGroup('Kích thước (size)',
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.Badge, { theme: 'brand', size: sz }, 'Brand')))
+        ),
+        variantGroup('Có icon (leadingIcon)',
+          swatch('leadingIcon', h(DS.Badge, { theme: 'success', leadingIcon: 'check-circle-line' }, 'Đã duyệt'))
+        ),
+        codeBox("h(DS.Badge, { theme: 'success', dot: true }, 'Hoạt động')  // qua this.statusBadge('active')"),
+        usageNote('70 lượt dùng, gần hết qua this.statusBadge() (size mặc định "md", luôn kèm dot:true, đủ cả 6 theme). variant "solid"/"outline" có trong DS nhưng dự án chưa dùng ở đâu.')
+      ],
+      button: () => [
+        variantGroup('Cấp độ (level)',
+          ...['primary', 'secondary', 'tertiary', 'neutral', 'danger', 'success'].map(lv => swatch(lv, h(DS.Button, { level: lv, size: 'sm' }, 'Nút')))
+        ),
+        variantGroup('Kích thước (size)',
+          ...['xs', 'sm', 'md', 'lg', 'xl'].map(sz => swatch(sz, h(DS.Button, { level: 'primary', size: sz }, 'Nút')))
+        ),
+        variantGroup('Có icon / đang tải / vô hiệu',
+          swatch('leadingIcon', h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: 'download-01-line' }, 'Tải xuống')),
+          swatch('trailingIcon', h(DS.Button, { level: 'secondary', size: 'sm', trailingIcon: 'arrow-right-line' }, 'Tiếp theo')),
+          swatch('loading', h(DS.Button, { level: 'primary', size: 'sm', loading: true }, 'Đang lưu')),
+          swatch('disabled', h(DS.Button, { level: 'primary', size: 'sm', disabled: true }, 'Không khả dụng'))
+        ),
+        codeBox("h(DS.Button, { level: 'primary', size: 'sm' }, 'Lưu')"),
+        usageNote('251 lượt dùng — chỉ 3/6 cấp độ xuất hiện trong dự án: primary, secondary, tertiary (chưa module nào dùng "neutral"/"danger"/"success"). Size hay gặp nhất là "sm", phần còn lại dùng mặc định "md".')
+      ],
+      card: () => [
+        variantGroup('Độ nâng (elevation)',
+          ...['none', 'xs', 'sm', 'md', 'lg'].map(e => swatch(e, h(DS.Card, { elevation: e, style: { padding: 14, width: 76, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 } }, e)))
+        ),
+        variantGroup('Khoảng đệm (padding)',
+          ...['sm', 'md', 'lg'].map(p => swatch(p, h(DS.Card, { padding: p, style: { width: 76 } }, h('div', { style: { fontSize: 11 } }, p))))
+        ),
+        variantGroup('Tương tác (interactive / selected)',
+          swatch('interactive (hover nổi)', h(DS.Card, { interactive: true, style: { padding: 14, width: 130, fontSize: 11, textAlign: 'center' } }, 'Di chuột vào đây')),
+          swatch('selected', h(DS.Card, { selected: true, style: { padding: 14, width: 130, fontSize: 11, textAlign: 'center' } }, 'Đã chọn'))
+        ),
+        codeBox("h(DS.Card, { key: 'sec1' }, ...)  // khối section đánh số §10"),
+        usageNote('43 lượt dùng — toàn bộ dùng cấu hình mặc định (padding "md", elevation "sm"); interactive/selected và padding/elevation khác có trong DS nhưng dự án chưa trực tiếp dùng.')
+      ],
+      iconbutton: () => [
+        variantGroup('Cấp độ (level)',
+          ...['primary', 'secondary', 'tertiary', 'neutral', 'danger'].map(lv => swatch(lv, h(DS.IconButton, { icon: 'edit-01-line', label: 'Sửa', level: lv, size: 'sm' })))
+        ),
+        variantGroup('Kích thước (size)',
+          ...['xs', 'sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: sz })))
+        ),
+        codeBox("h(DS.IconButton, { icon: 'edit-01-line', label: 'Sửa', level: 'tertiary', size: 'sm' })"),
+        usageNote('30 lượt dùng trong cột Thao tác (§9) — gần hết dùng level "tertiary" (chỉ 1 nơi dùng "secondary"); size luôn "sm".')
+      ],
+      tag: () => [
+        variantGroup('Trạng thái chọn (selected)',
+          swatch('mặc định', h(DS.Tag, {}, 'Internet')),
+          swatch('selected', h(DS.Tag, { selected: true }, 'Truyền hình'))
+        ),
+        variantGroup('Kích thước (size)',
+          swatch('sm', h(DS.Tag, { size: 'sm' }, 'Camera')),
+          swatch('md', h(DS.Tag, { size: 'md' }, 'Camera'))
+        ),
+        variantGroup('Có icon / có nút đóng',
+          swatch('leadingIcon', h(DS.Tag, { leadingIcon: 'star-01-line' }, 'Nổi bật')),
+          swatch('onClose', h(DS.Tag, { onClose: () => {} }, 'Bỏ được'))
+        ),
+        codeBox("h(DS.Tag, { selected: true }, 'Truyền hình')"),
+        usageNote('14 lượt dùng, gần hết size "sm" + selected; onClose chỉ 1 nơi, leadingIcon và color (chip đồng màu) chưa dùng.')
+      ],
+      divider: () => [
+        variantGroup('Ngang (horizontal) — mặc định',
+          h('div', { style: { width: '100%' } }, h(DS.Divider, {}))
+        ),
+        variantGroup('Ngang, có nhãn giữa',
+          h('div', { style: { width: '100%' } }, h(DS.Divider, { label: 'Nhóm trường' }))
+        ),
+        variantGroup('Dọc (vertical)',
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, height: 32 } },
+            h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Divider, { orientation: 'vertical' }), h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Lưu'))
+        ),
+        codeBox("h(DS.Divider, { label: 'Nhóm trường' })"),
+        usageNote('7 lượt dùng, luôn dạng ngang (có/không nhãn) để tách nhóm trường trong form ngắn (§10); biến thể dọc (vertical) chưa được dùng ở đâu.')
+      ],
+      input: () => [
+        variantGroup('Kích thước (size)',
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h('div', { style: { width: 160 } }, h(DS.Input, { size: sz, placeholder: 'Nhập…' }))))
+        ),
+        variantGroup('Có icon',
+          swatch('leadingIcon', h('div', { style: { width: 180 } }, h(DS.Input, { size: 'sm', leadingIcon: 'search-medium-line', placeholder: 'Tìm kiếm…' }))),
+          swatch('trailingIcon + onTrailingClick', h('div', { style: { width: 180 } }, h(DS.Input, { size: 'sm', trailingIcon: 'eye-line', placeholder: 'Mật khẩu', onTrailingClick: () => {} })))
+        ),
+        variantGroup('Trạng thái',
+          swatch('disabled', h('div', { style: { width: 160 } }, h(DS.Input, { size: 'sm', disabled: true, placeholder: 'Không khả dụng' }))),
+          swatch('error', h('div', { style: { width: 160 } }, h(DS.Input, { size: 'sm', error: 'Dữ liệu không hợp lệ', defaultValue: 'abc' })))
+        ),
+        variantGroup('Bắt buộc qua this.field() (§14)',
+          h('div', { style: { width: 220 } }, this.field('Tên hiển thị', h(DS.Input, { size: 'sm', placeholder: 'Nhập tên…' }), true))
+        ),
+        codeBox("this.field('Tên hiển thị', h(DS.Input, { size: 'sm' }), true)  // §14"),
+        usageNote('336 lượt dùng — phần lớn dùng mặc định "md" (không set size), chỉ khoảng 27 lượt đặt rõ size "sm"; leadingIcon xuất hiện ở khoảng 24 nơi (ô tìm kiếm), trailingIcon chưa thấy dùng ở đâu.')
+      ],
+      textarea: () => [
+        variantGroup('Số dòng (rows)',
+          swatch('rows: 2', h('div', { style: { width: 220 } }, h(DS.Textarea, { rows: 2, placeholder: 'Mô tả ngắn…' }))),
+          swatch('rows: 4 (mặc định)', h('div', { style: { width: 220 } }, h(DS.Textarea, { rows: 4, placeholder: 'Mô tả dài…' })))
+        ),
+        variantGroup('Giới hạn ký tự + bộ đếm sống (§13)',
+          h('div', { style: { width: 260 } },
+            h(DS.Textarea, { rows: 2, maxLength: 60, value: S.dsTextarea || '', onChange: e => this.setState({ dsTextarea: (e && e.target ? e.target.value : e).slice(0, 60) }), placeholder: 'Mô tả ngắn…' }),
+            h('div', { style: { fontSize: 11, marginTop: 4, color: (S.dsTextarea || '').length >= 60 ? 'var(--color-danger-text)' : 'var(--color-text-subtle)' } }, 'Tối đa 60 ký tự (' + (S.dsTextarea || '').length + '/60)' + ((S.dsTextarea || '').length >= 60 ? ' — đã đạt giới hạn' : ''))
+          )
+        ),
+        variantGroup('Trạng thái',
+          swatch('disabled', h('div', { style: { width: 200 } }, h(DS.Textarea, { rows: 2, disabled: true, defaultValue: 'Không chỉnh được' }))),
+          swatch('error', h('div', { style: { width: 200 } }, h(DS.Textarea, { rows: 2, error: 'Vượt quá giới hạn ký tự', defaultValue: 'Nội dung lỗi' })))
+        ),
+        codeBox("h(DS.Textarea, { rows: 2, maxLength: 60, value, onChange })  // §13"),
+        usageNote('49 lượt dùng — mọi field có hint "tối đa N ký tự" phải dùng maxLength + bộ đếm đổi màu này (§13), không chỉ cảnh báo suông.')
+      ],
+      select: () => [
+        variantGroup('Tìm kiếm khi ≥5 lựa chọn (§11)',
+          h('div', { style: { width: 220 } }, h(DS.Select, {
+            size: 'sm', searchable: true, searchPlaceholder: 'Tìm component…', value: S.dsSelect || '',
+            options: ['Avatar', 'Badge', 'Button', 'Card', 'Input', 'Select', 'Switch'],
+            placeholder: 'Chọn component…', onChange: v => this.setState({ dsSelect: v })
+          }))
+        ),
+        variantGroup('Kích thước (size)',
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h('div', { style: { width: 150 } }, h(DS.Select, { size: sz, options: ['A', 'B', 'C'], placeholder: 'Chọn…' }))))
+        ),
+        variantGroup('Trạng thái',
+          swatch('disabled', h('div', { style: { width: 150 } }, h(DS.Select, { size: 'sm', disabled: true, options: ['A'], placeholder: 'Không khả dụng' }))),
+          swatch('error', h('div', { style: { width: 150 } }, h(DS.Select, { size: 'sm', error: 'Vui lòng chọn', options: ['A', 'B'], placeholder: 'Chọn…' })))
+        ),
+        codeBox("h(DS.Select, { searchable: true, searchPlaceholder: 'Tìm…', options, value, onChange })  // §11"),
+        usageNote('113 lượt dùng — searchable là bắt buộc (không tuỳ chọn) khi danh sách ≥5 mục theo §11; size "sm" phổ biến nhất, phần còn lại dùng mặc định "md".')
+      ],
+      checkbox: () => [
+        variantGroup('Trạng thái',
+          swatch('mặc định', h(DS.Checkbox, { label: 'Hiển thị' })),
+          swatch('checked', h(DS.Checkbox, { label: 'Nổi bật', defaultChecked: true })),
+          swatch('indeterminate', h(DS.Checkbox, { label: 'Chọn tất cả', indeterminate: true })),
+          swatch('disabled', h(DS.Checkbox, { label: 'Khoá', disabled: true }))
+        ),
+        variantGroup('Có mô tả (description)',
+          h(DS.Checkbox, { label: 'Gửi email', description: 'Gửi thông báo mỗi khi có đơn hàng mới.' })
+        ),
+        codeBox("h(DS.Checkbox, { label: 'Hiển thị', defaultChecked: true })"),
+        usageNote('32 lượt dùng — indeterminate chỉ xuất hiện ở 1 nơi (chọn tất cả trong bảng); description chưa được dùng ở đâu.')
+      ],
+      radio: () => [
+        variantGroup('Nhóm chọn 1',
+          h('div', { style: { display: 'flex', gap: 16 } },
+            h(DS.Radio, { name: 'dsradio', label: 'Hoạt động', defaultChecked: true }),
+            h(DS.Radio, { name: 'dsradio', label: 'Tạm khóa' })
+          )
+        ),
+        variantGroup('Có mô tả / disabled',
+          h(DS.Radio, { name: 'dsradio2', label: 'Gói cơ bản', description: 'Phù hợp hộ gia đình.' }),
+          h(DS.Radio, { name: 'dsradio2', label: 'Gói cao cấp', disabled: true })
+        ),
+        codeBox("h(DS.Radio, { name: 'dsradio', label: 'Hoạt động', defaultChecked: true })"),
+        usageNote('21 lượt dùng, luôn ở dạng nhãn đơn giản; description chưa được dùng ở đâu.')
+      ],
+      switch: () => [
+        variantGroup('Kích thước (size)',
+          swatch('sm', h(DS.Switch, { size: 'sm', checked: !!S.dsSwitch, onChange: v => this.setState({ dsSwitch: v }) })),
+          swatch('md (mặc định)', h(DS.Switch, { size: 'md', defaultChecked: true }))
+        ),
+        variantGroup('Trạng thái disabled',
+          swatch('bật, khóa', h(DS.Switch, { size: 'sm', defaultChecked: true, disabled: true })),
+          swatch('tắt, khóa', h(DS.Switch, { size: 'sm', disabled: true }))
+        ),
+        codeBox("h(DS.Switch, { size: 'sm', checked, onChange })  // toggle chính §10, gộp cột Thao tác §9"),
+        usageNote('73 lượt dùng — phần lớn size "sm" (gộp vào cột Thao tác), còn lại size mặc định "md" cho toggle trạng thái chính đứng riêng ở đầu editor.')
+      ],
+      slider: () => [
+        variantGroup('Có nhãn + hiện giá trị',
+          h('div', { style: { width: 220 } }, h(DS.Slider, { min: 50, max: 200, step: 5, value: S.dsSlider || 100, label: 'Thu phóng bảng', showValue: true, format: v => v + '%', onChange: v => this.setState({ dsSlider: v }) }))
+        ),
+        variantGroup('Disabled',
+          h('div', { style: { width: 160 } }, h(DS.Slider, { defaultValue: 40, disabled: true }))
+        ),
+        codeBox("h(DS.Slider, { min: 50, max: 200, step: 5, value, onChange, showValue: true })"),
+        usageNote('Chỉ 1 lượt dùng — thanh thu phóng bảng kiểu Excel (50–200%).')
+      ],
+      daterange: () => [
+        variantGroup('Có chọn giờ (showTime) — mặc định',
+          h('div', { style: { width: '100%' } }, h(DS.DateRangePicker, { size: 'sm', placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))
+        ),
+        variantGroup('Chỉ chọn ngày, cho phép chọn quá khứ (showTime: false, allowPast: true)',
+          h('div', { style: { width: '100%' } }, h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))
+        ),
+        variantGroup('Kích thước (size)',
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.DateRangePicker, { size: sz, showTime: false, placeholderStart: 'Từ', placeholderEnd: 'Đến' })))
+        ),
+        variantGroup('Bắt buộc / disabled',
+          swatch('required', h(DS.DateRangePicker, { size: 'sm', label: 'Thời gian áp dụng', required: true, showTime: false })),
+          swatch('disabled', h(DS.DateRangePicker, { size: 'sm', disabled: true, showTime: false }))
+        ),
+        codeBox("h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, startDate, endDate, onChange: ({start,end}) => … })"),
+        usageNote('9 lượt dùng — showTime:false + allowPast:true dùng cho bộ lọc "Ngày tạo" (Báo cáo, Thanh toán — không cần giờ, cho phép chọn quá khứ); showTime mặc định (có giờ) dùng cho khoảng thời gian hiệu lực/hiển thị (Banner, Popup, Quảng cáo…). required/disabled có trong component nhưng dự án chưa dùng ở đâu.')
+      ],
+      table: () => [
+        variantGroup('Cột Thao tác ghim phải (§9) qua this.tbl()',
+          h('div', { style: { width: '100%' } },
+            this.tbl(
+              [{ key: 'name', header: 'Component' }, { key: 'count', header: 'Lượt dùng', width: 100 }, { key: 'act', header: 'Thao tác', render: () => this.rowActions([{ icon: 'eye-line', label: 'Xem' }]) }],
+              [{ id: 1, name: 'Button', count: 251 }, { id: 2, name: 'Input', count: 336 }],
+              'id'
+            )
+          )
+        ),
+        variantGroup('Chế độ gọn (dense)',
+          h('div', { style: { width: '100%' } }, h(DS.Table, {
+            dense: true,
+            columns: [{ key: 'name', header: 'Component' }, { key: 'count', header: 'Lượt dùng' }],
+            data: [{ id: 1, name: 'Select', count: 113 }], rowKey: 'id'
+          }))
+        ),
+        codeBox("this.tbl(columns, data, 'id')  // tự ghim cột key:'act' (§9) + bảo vệ dữ liệu cực đoan (§19)"),
+        usageNote('5 lượt dùng trực tiếp qua this.tbl()/this.zoomableTbl() — không module nào tự dựng DS.Table trần, đúng quy ước trung tâm.')
+      ],
+      accordion: () => [
+        variantGroup('1 mục mở tại 1 thời điểm (mặc định)',
+          h('div', { style: { width: '100%' } }, h(DS.Accordion, { items: [
+            { title: 'Mục A', icon: 'stars-01-line', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mục A.') },
+            { title: 'Mục B', icon: 'stars-01-line', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mục B.') }
+          ] }))
+        ),
+        variantGroup('Mở nhiều mục cùng lúc (multiple)',
+          h('div', { style: { width: '100%' } }, h(DS.Accordion, { multiple: true, defaultOpen: [0, 1], items: [
+            { title: 'Mục C', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mục C.') },
+            { title: 'Mục D', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mục D.') }
+          ] }))
+        ),
+        codeBox("h(DS.Accordion, { items: [{ title, icon, content }] })"),
+        usageNote('2 lượt dùng, cả hai đều ở dạng mặc định (multiple: false); chưa nơi nào mở nhiều mục cùng lúc.')
+      ],
+      stat: () => [
+        variantGroup('Có/không delta tăng giảm',
+          swatch('tăng', h(DS.Stat, { label: 'Tổng SKU', value: '12', delta: '+2', icon: 'dots-grid-line' })),
+          swatch('giảm', h(DS.Stat, { label: 'Đơn hủy', value: '3', delta: '-1', icon: 'dots-grid-line' })),
+          swatch('không delta', h(DS.Stat, { label: 'Trang đã xuất bản', value: '8' }))
+        ),
+        variantGroup('Có đơn vị (unit)',
+          h(DS.Stat, { label: 'Doanh thu', value: '128', unit: 'triệu đ', icon: 'bar-chart-square-02-line' })
+        ),
+        codeBox("h(DS.Stat, { label: 'Tổng SKU', value: '12', delta: '+2', icon: 'dots-grid-line' })"),
+        usageNote('Chỉ 1 lượt dùng — thẻ số liệu ở Dashboard.')
+      ],
+      alert: () => [
+        variantGroup('Theme',
+          ...['info', 'success', 'warning', 'danger', 'neutral', 'brand'].map(t => h('div', { key: t, style: { width: '100%' } }, h(DS.Alert, { theme: t }, 'Thông báo theo theme "' + t + '".')))
+        ),
+        variantGroup('Biến thể hiển thị (variant)',
+          h('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', gap: 8 } },
+            h(DS.Alert, { theme: 'info', variant: 'subtle' }, 'subtle (mặc định).'),
+            h(DS.Alert, { theme: 'info', variant: 'outline' }, 'outline.'),
+            h(DS.Alert, { theme: 'info', variant: 'solid' }, 'solid.')
+          )
+        ),
+        variantGroup('Có tiêu đề / có thể đóng',
+          h('div', { style: { width: '100%' } }, h(DS.Alert, { theme: 'warning', title: 'Lưu ý', onClose: () => {} }, 'Hành động này sẽ ảnh hưởng nhiều bản ghi.'))
+        ),
+        codeBox("h(DS.Alert, { theme: 'danger' }, 'Hành động không thể hoàn tác.')"),
+        usageNote('12 lượt dùng — chỉ theme info/warning/danger xuất hiện (neutral/brand/success chưa dùng); variant luôn mặc định "subtle", chưa nơi nào dùng "solid"/"outline".')
+      ],
+      toast: () => [
+        variantGroup('Theme — kích hoạt qua this.toast(theme, title, message)',
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
+            ...['success', 'danger', 'warning', 'info'].map(t => h(DS.Button, { key: t, level: 'secondary', size: 'sm', onClick: () => this.toast(t, 'Ví dụ ' + t, 'Đây là demo cho DS.Toast theme "' + t + '".') }, 'Hiện toast ' + t))
+          )
+        ),
+        codeBox("this.toast('success', 'Đã lưu', 'Thay đổi đã được ghi nhận.')"),
+        usageNote('1 lượt dùng trực tiếp — toast chỉ kích hoạt qua this.toast(), chưa nơi nào gọi DS.Toast trần hoặc dùng action/onClose riêng.')
+      ],
+      tooltip: () => [
+        variantGroup('Vị trí (placement)',
+          ...['top', 'bottom', 'left', 'right'].map(p => swatch(p, h(DS.Tooltip, { label: 'Tooltip ở vị trí ' + p, placement: p }, h(DS.Button, { level: 'tertiary', size: 'sm' }, p))))
+        ),
+        codeBox("h(DS.Tooltip, { label: 'Nội dung tooltip' }, h(DS.Button, ...))"),
+        usageNote('2 lượt dùng, cả hai đều dùng placement mặc định "top".')
+      ],
+      tabs: () => [
+        variantGroup('Biến thể (variant)',
+          h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: S.dsTab || 'a', onChange: v => this.setState({ dsTab: v }), items: [{ value: 'a', label: 'Tab A' }, { value: 'b', label: 'Tab B' }] })),
+          h('div', { style: { width: '100%', marginTop: 10 } }, h(DS.Tabs, { variant: 'pill', value: S.dsTab2 || 'a', onChange: v => this.setState({ dsTab2: v }), items: [{ value: 'a', label: 'Tab A' }, { value: 'b', label: 'Tab B' }] }))
+        ),
+        variantGroup('Có icon / có badge',
+          h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: 'a', items: [{ value: 'a', label: 'Đơn hàng', icon: 'file-doc-line', badge: 3 }, { value: 'b', label: 'Lịch sử', icon: 'clock-line' }] }))
+        ),
+        codeBox("h(DS.Tabs, { value, onChange, items: [{ value, label, icon?, badge? }] })"),
+        usageNote('11 lượt dùng — toàn bộ dùng biến thể "underline" (mặc định); "pill" có trong DS nhưng chưa module nào dùng.')
+      ],
+      segmented: () => [
+        variantGroup('Kích thước (size)',
+          swatch('sm', h(DS.Segmented, { size: 'sm', value: S.dsSeg || 'list', onChange: v => this.setState({ dsSeg: v }), items: [{ value: 'list', label: 'Danh sách' }, { value: 'grid', label: 'Lưới' }] })),
+          swatch('md (mặc định)', h(DS.Segmented, { size: 'md', defaultValue: 'list', items: [{ value: 'list', label: 'Danh sách' }, { value: 'grid', label: 'Lưới' }] }))
+        ),
+        variantGroup('Toàn chiều rộng (fullWidth)',
+          h('div', { style: { width: 260 } }, h(DS.Segmented, { fullWidth: true, defaultValue: 'a', items: [{ value: 'a', label: 'Tuần' }, { value: 'b', label: 'Tháng' }] }))
+        ),
+        codeBox("h(DS.Segmented, { size: 'sm', value, onChange, items: [{ value, label }] })"),
+        usageNote('4 lượt dùng, luôn size "sm"; fullWidth chưa dùng ở đâu.')
+      ],
+      pagination: () => [
+        variantGroup('Mặc định (dùng chung trong this.renderPagBar())',
+          h(DS.Pagination, { page: S.dsPg || 1, total: 5, onChange: p => this.setState({ dsPg: p }) })
+        ),
+        variantGroup('Nhiều trang + siblingCount',
+          h(DS.Pagination, { page: 8, total: 20, siblingCount: 2, onChange: () => {} })
+        ),
+        codeBox("h(DS.Pagination, { page, total, onChange })  // this.renderPagBar()"),
+        usageNote('1 lượt dùng trực tiếp — dựng trong this.renderPagBar(), dùng chung cho mọi bảng có phân trang; siblingCount luôn mặc định (1).')
+      ],
+      modal: () => [
+        variantGroup('Xác nhận đơn giản — nút chính ở cuối (§17)',
+          h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Bật lại mục này?', 'Đây là xác nhận đơn giản, nút chính nằm bên phải.', () => { this.closeModal(); this.toast('success', 'Đã bật', 'Mục đã được bật lại.'); }) }, 'Mở modal xác nhận thường')
+        ),
+        variantGroup('Xác nhận nghiêm trọng — nút chính ở đầu (§17)',
+          h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Xóa bản ghi này?', 'Hành động không thể hoàn tác.', () => { this.closeModal(); this.toast('success', 'Đã xóa', 'Bản ghi đã được xóa.'); }, true) }, 'Mở modal xác nhận nghiêm trọng')
+        ),
+        variantGroup('Nghiêm trọng, kèm Alert + danh sách liên quan (openModal + render, vd. tắt URL đang có LDP chạy)',
+          h(DS.Button, {
+            level: 'secondary', size: 'sm', onClick: () => this.openModal({
+              title: 'Tắt URL đang có Landing Page chạy?',
+              description: 'Bạn sắp tắt URL "fpt.vn/khuyen-mai/vi-du".',
+              render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+                h(DS.Alert, { theme: 'danger', title: 'Người truy cập sẽ gặp lỗi 404', style: { borderRadius: 10 } },
+                  'Landing Page bên dưới đang chạy trên URL này. Nếu tắt, người truy cập đường dẫn sẽ nhận lỗi 404 và Landing Page sẽ chuyển sang Tạm ẩn.'),
+                h('div', { style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' } }, 'Landing Page đang chạy'),
+                h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
+                  h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', fontSize: 13 } },
+                    h(DS.Badge, { theme: 'neutral', style: { flexShrink: 0 } }, 'LDP'),
+                    h('div', { style: { fontWeight: 600 } }, 'Chương trình ưu đãi demo'))),
+                h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
+                  h(DS.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { this.closeModal(); this.toast('success', 'Đã tắt', 'URL demo đã được tắt.'); } }, 'Vẫn tắt URL'),
+                  h(DS.Button, { level: 'tertiary', onClick: () => this.closeModal() }, 'Hủy')))
+            })
+          }, 'Mở modal (Alert + danh sách)')
+        ),
+        variantGroup('Cảnh báo xung đột dữ liệu, tiêu đề có icon (openModal + render, vd. route-name trùng)',
+          h(DS.Button, {
+            level: 'secondary', size: 'sm', onClick: () => this.openModal({
+              title: h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
+                h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)' }),
+                'Route-name đang được sử dụng'),
+              render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+                h('div', { style: { fontSize: 14, lineHeight: 1.7 } },
+                  'Route-name ', h('span', { style: { fontFamily: 'var(--font-dev)', fontWeight: 700, color: 'var(--color-danger-text)' } }, '"int-giga-fptvn"'),
+                  ' đang được sử dụng tại gói ', h('strong', { style: { fontWeight: 700 } }, 'Internet Giga'), '. Mỗi route-name chỉ tồn tại ở 1 gói duy nhất.'),
+                h('div', { style: { fontSize: 14, lineHeight: 1.7, color: 'var(--color-danger-text)' } },
+                  'Nếu ', h('strong', { style: { fontWeight: 700 } }, 'Xác nhận áp dụng'), ' route-name cho gói này, gói cũ sẽ bị gỡ route-name.'),
+                h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
+                  h(DS.Button, { level: 'primary', onClick: () => { this.closeModal(); this.toast('success', 'Đã áp dụng', 'Route-name đã chuyển sang gói mới.'); } }, 'Xác nhận áp dụng'),
+                  h(DS.Button, { level: 'tertiary', onClick: () => this.closeModal() }, 'Hủy')))
+            })
+          }, 'Mở modal (tiêu đề có icon)')
+        ),
+        codeBox("this.confirm(title, message, onYes, danger)  // đơn giản, qua §17\nthis.openModal({ title, description, render: () => ... })  // dựng tay khi cần Alert/danh sách/đoạn nhấn mạnh"),
+        usageNote('19 lượt dùng — 2 kiểu: xác nhận đơn giản qua this.confirm(), và dựng tay qua this.openModal({ title, description, render }) khi cần thêm Alert/danh sách/đoạn văn nhấn mạnh (vd. urlConfirmDeactivate, askRouteTransfer) — cả hai đều theo đúng thứ tự nút của §17. showClose luôn giữ mặc định true.')
+      ],
+      icon: () => [
+        variantGroup('Kích thước (size, đơn vị px)',
+          ...[14, 16, 18, 20, 24, 32].map(sz => swatch(sz + 'px', h(DS.Icon, { name: 'star-01-line', size: sz })))
+        ),
+        variantGroup('Một vài icon trong bộ (đầy đủ xem ICON_NAMES)',
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: 10, width: '100%' } },
+            ...['home-01-line', 'settings-01-line', 'trash-line', 'upload-cloud-line', 'star-01-line', 'search-medium-line', 'edit-01-line', 'check-circle-line', 'alert-triangle-line', 'globe-01-line', 'user-circle-line', 'calendar-line'].map(n =>
+              h('div', { key: n, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--color-text-subtle)' } }, h(DS.Icon, { name: n, size: 20 }), n)
+            )
+          )
+        ),
+        codeBox("h(DS.Icon, { name: 'edit-01-line', size: 18 })  // name phải nằm trong ICON_NAMES"),
+        usageWarn('Rà soát toàn bộ tên icon trong dự án: phát hiện 5 tên KHÔNG có trong ICON_NAMES — "hard-drive-line", "link-01-line", "rotate-ccw-line", "shield-01-line", "wifi-line" — các icon này render rỗng (Icon() trả về null kèm console.warn). Riêng "copy-docs-line" được dự án tự đăng ký thêm vào DS.ICONS lúc chạy nên vẫn hiển thị bình thường.')
+      ],
+      fptuploadslot: () => [
+        variantGroup('Qua this.uploadBox() — chưa có ảnh / bắt buộc',
+          h('div', { style: { width: '100%' } }, this.uploadBox('Ảnh minh họa', 'JPG, PNG, WEBP · ≤200KB')),
+          h('div', { style: { width: '100%', marginTop: 10 } }, this.uploadBox('Ảnh bắt buộc', 'JPG, PNG, WEBP · ≤200KB', true))
+        ),
+        codeBox("this.uploadBox('Ảnh minh họa', 'JPG, PNG, WEBP · ≤200KB')  // §12, FptUploadSlotLocal"),
+        usageNote('12 lượt dùng FptUploadSlot trực tiếp (phần lớn qua this.uploadBox() → FptUploadSlotLocal) — luôn kèm hint dạng "… · ≤NNKB" vì fptUploadSpec() đọc giới hạn kích thước ngay từ chuỗi hint đó.')
+      ],
+      fpturlinput: () => [
+        variantGroup('Hợp lệ / không hợp lệ (chặn javascript:, data:, …)',
+          h('div', { style: { width: 220 } }, h(FptUrlInput, { placeholder: 'https://...', value: S.dsUrl || '', onChange: e => this.setState({ dsUrl: e && e.target ? e.target.value : e }) })),
+          h('div', { style: { width: 220 } }, h(FptUrlInput, { defaultValue: 'javascript:alert(1)', forceValidate: true }))
+        ),
+        variantGroup('Kích thước (size — kế thừa nguyên văn từ DS.Input)',
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h('div', { style: { width: 160 } }, h(FptUrlInput, { size: sz, placeholder: 'https://...' }))))
+        ),
+        codeBox("h(FptUrlInput, { value, onChange })  // §15, thay DS.Input ở mọi field URL đích — không set size thì mặc định 'md' giống DS.Input"),
+        usageNote('61 lượt dùng — field "Link/URL đích" trong các module đã rà soát đều dùng FptUrlInput thay DS.Input trần, đúng quy ước §15. Phần lớn dùng mặc định "md" (không set size), chỉ khoảng 5 lượt đặt rõ size "sm" — cùng tỷ lệ với DS.Input vì FptUrlInput chỉ bọc thêm validate, không đổi mặc định.')
+      ],
+      fpttagpicker: () => [
+        variantGroup('Chọn nhiều, có tìm kiếm, menu nổi không bị cắt (§8)',
+          h('div', { style: { width: '100%' } }, this.tagPicker(this.BANNER_PAGES(), S.dsTagPicker || [], v => this.setState({ dsTagPicker: v }), { placeholder: 'Chọn trang hiển thị…', searchPlaceholder: 'Tìm trang…' }))
+        ),
+        codeBox("this.tagPicker(options, selected, onChange, { placeholder, searchPlaceholder })  // §8, FptTagPicker"),
+        usageNote('5 lượt dùng — mọi picker nhiều lựa chọn (Thuộc trang, Popup áp dụng…) đều qua FptTagPicker, không tự dựng menu position:absolute riêng.')
+      ],
+    };
+
+    const meta = META[activeId] || META.avatar;
+    const bodyNodes = (BODY[activeId] || BODY.avatar)();
+    const catIcon = (CAT_OF[activeId] || CATS[0]).icon;
 
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
       h(DS.Card, { style: { padding: '18px 20px' } },
         h('p', { style: { margin: 0, fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } },
           'Toàn bộ component của FPT Design System (nguồn ',
           h('code', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5 } }, '_ds/fpt-design-system-4069b42b-a7c3-46ff-acb7-dddf8f633b9e/'),
-          ') đang được dùng trong dự án, kèm ví dụ trực quan và số lượt gọi trong mã nguồn hiện tại. Trang chỉ để tham khảo — không có dữ liệu nào được lưu ở đây.'
+          ') đang được dùng trong dự án, chọn 1 component ở danh sách bên trái để xem đầy đủ biến thể, kích thước và cách dùng — kèm đối chiếu với cách dự án đang dùng thực tế. Trang chỉ để tham khảo, không có dữ liệu nào được lưu ở đây.'
         )
       ),
       h('div', { style: { display: 'flex', gap: 20, alignItems: 'flex-start' } },
         h('div', {
           style: {
-            width: 208, flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'flex-start',
-            display: 'flex', flexDirection: 'column', gap: 2,
+            width: 224, flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'flex-start',
+            display: 'flex', flexDirection: 'column', gap: 10,
             maxHeight: 'calc(100vh - 140px)', overflowY: 'auto',
-            border: '1px solid var(--color-border)', borderRadius: 10, padding: 8, background: 'var(--color-surface)'
+            border: '1px solid var(--color-border)', borderRadius: 10, padding: 10, background: 'var(--color-surface)'
           }
         },
-          CATS.map(c => h('div', {
-            key: c.id,
-            onClick: () => goCat(c.id),
-            style: {
-              display: 'flex', alignItems: 'center', gap: 8, padding: '9px 10px', borderRadius: 8, cursor: 'pointer',
-              fontSize: 13, fontWeight: activeCat === c.id ? 700 : 500,
-              color: activeCat === c.id ? 'var(--color-accent-text)' : 'var(--color-text-muted)',
-              background: activeCat === c.id ? 'var(--color-accent-bg)' : 'transparent',
-              transition: 'background .15s, color .15s'
-            }
-          },
-            h(DS.Icon, { name: c.icon, size: 16, color: activeCat === c.id ? 'var(--color-accent)' : 'var(--color-text-subtle)' }),
-            h('span', null, c.num + '. ' + c.title)
+          ...CATS.map(cat => h('div', { key: cat.id, style: { display: 'flex', flexDirection: 'column', gap: 1 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px', fontSize: 11, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '0.03em' } },
+              h(DS.Icon, { name: cat.icon, size: 13 }), cat.title
+            ),
+            ...cat.items.map(id => h('div', {
+              key: id,
+              onClick: () => goComp(id),
+              style: {
+                padding: '7px 10px 7px 26px', borderRadius: 8, cursor: 'pointer', fontSize: 12.5,
+                fontWeight: activeId === id ? 700 : 500,
+                color: activeId === id ? 'var(--color-accent-text)' : 'var(--color-text-muted)',
+                background: activeId === id ? 'var(--color-accent-bg)' : 'transparent'
+              }
+            }, META[id].name))
           ))
         ),
-        h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 } },
-      section('core', 1, 'dots-grid-line', 'Core — Thành phần cơ bản',
-        tile('DS.Avatar', '7 lượt dùng', 'Avatar người dùng ở topbar.', h(DS.Avatar, { name: 'Admin User', size: 'sm' }), h(DS.Avatar, { name: 'Trần Minh Khoa', size: 'md' })),
-        tile('DS.Badge', '70 lượt dùng', 'Badge trạng thái (this.statusBadge) + nhãn tuỳ biến.', this.statusBadge('active'), this.statusBadge('draft'), this.statusBadge('locked'), h(DS.Badge, { theme: 'brand' }, 'Brand')),
-        tile('DS.Button', '251 lượt dùng', '3 cấp độ: primary / secondary / tertiary.', h(DS.Button, { level: 'primary', size: 'sm' }, 'Primary'), h(DS.Button, { level: 'secondary', size: 'sm' }, 'Secondary'), h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Tertiary')),
-        tile('DS.IconButton', '30 lượt dùng', 'Nút icon trong cột Thao tác của mọi bảng (§9).', h(DS.IconButton, { icon: 'edit-01-line', label: 'Sửa', level: 'tertiary', size: 'sm' }), h(DS.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm' })),
-        tile('DS.Tag', '14 lượt dùng', 'Chip phân loại, ví dụ nhóm sản phẩm.', h(DS.Tag, {}, 'Internet'), h(DS.Tag, { selected: true }, 'Truyền hình')),
-        tile('DS.Divider', '7 lượt dùng', 'Ngăn nhóm trong form ngắn, không cần tách Card (§10).', h('div', { style: { width: '100%' } }, h(DS.Divider, { label: 'Nhóm trường' })))
-      ),
-      section('form', 2, 'edit-01-line', 'Biểu mẫu — Nhập liệu',
-        tile('DS.Input', '336 lượt dùng', 'Field bắt buộc qua this.field() (§14).', h('div', { style: { width: 200 } }, this.field('Tên hiển thị', h(DS.Input, { size: 'sm', placeholder: 'Nhập tên…' }), true))),
-        tile('DS.Textarea', '49 lượt dùng', 'Giới hạn ký tự có bộ đếm đổi màu khi đạt giới hạn (§13).', h('div', { style: { width: 220 } },
-          h(DS.Textarea, { size: 'sm', rows: 2, maxLength: 60, value: S.dsTextarea || '', onChange: e => this.setState({ dsTextarea: (e && e.target ? e.target.value : e).slice(0, 60) }), placeholder: 'Mô tả ngắn…' }),
-          h('div', { style: { fontSize: 11, marginTop: 4, color: (S.dsTextarea || '').length >= 60 ? 'var(--color-danger-text)' : 'var(--color-text-subtle)' } }, 'Tối đa 60 ký tự (' + (S.dsTextarea || '').length + '/60)' + ((S.dsTextarea || '').length >= 60 ? ' — đã đạt giới hạn' : ''))
-        )),
-        tile('DS.Select', '113 lượt dùng', 'Tự hiện ô tìm kiếm khi ≥5 lựa chọn (§11).', h('div', { style: { width: 200 } }, h(DS.Select, {
-          size: 'sm', searchable: true, searchPlaceholder: 'Tìm component…', value: S.dsSelect || '',
-          options: ['Avatar', 'Badge', 'Button', 'Card', 'Input', 'Select', 'Switch'],
-          placeholder: 'Chọn component…', onChange: v => this.setState({ dsSelect: v })
-        }))),
-        tile('DS.Checkbox', '32 lượt dùng', '', h(DS.Checkbox, { label: 'Hiển thị', defaultChecked: true }), h(DS.Checkbox, { label: 'Nổi bật' })),
-        tile('DS.Radio', '21 lượt dùng', '', h(DS.Radio, { name: 'dsradio', label: 'Hoạt động', defaultChecked: true }), h(DS.Radio, { name: 'dsradio', label: 'Tạm khóa' })),
-        tile('DS.Switch', '73 lượt dùng', 'Toggle trạng thái chính (§10), gộp vào cột Thao tác (§9).', h(DS.Switch, { checked: !!S.dsSwitch, onChange: v => this.setState({ dsSwitch: v }) })),
-        tile('DS.Slider', '1 lượt dùng', 'Thu phóng bảng kiểu Excel (50–200%).', h('div', { style: { width: 140 } }, h(DS.Slider, { min: 50, max: 200, step: 5, value: S.dsSlider || 100, onChange: v => this.setState({ dsSlider: v }) })))
-      ),
-      section('data', 3, 'file-doc-line', 'Dữ liệu — Bảng & thống kê',
-        tile('DS.Table', '5 lượt dùng', 'Qua this.tbl(): cột Thao tác ghim phải (§9) + bảo vệ dữ liệu cực đoan (§19).', h('div', { style: { width: '100%' } },
-          this.tbl(
-            [{ key: 'name', header: 'Component' }, { key: 'count', header: 'Lượt dùng', width: 100 }, { key: 'act', header: 'Thao tác', render: () => this.rowActions([{ icon: 'eye-line', label: 'Xem' }]) }],
-            [{ id: 1, name: 'Button', count: 251 }, { id: 2, name: 'Input', count: 336 }],
-            'id'
-          )
-        )),
-        tile('DS.Accordion', '2 lượt dùng', '', h('div', { style: { width: '100%' } }, h(DS.Accordion, { items: [{ title: 'Ví dụ Accordion', icon: 'stars-01-line', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mở rộng khi bấm vào tiêu đề.') }] }))),
-        tile('DS.Stat', '1 lượt dùng', 'Thẻ số liệu ở Dashboard.', h('div', { style: { width: 160 } }, h(DS.Stat, { label: 'Tổng SKU', value: '12', delta: '+2', icon: 'dots-grid-line' })))
-      ),
-      section('feedback', 4, 'alert-circle-line', 'Phản hồi — Trạng thái & thông báo',
-        tile('DS.Alert', '12 lượt dùng', '', h('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', gap: 8 } },
-          h(DS.Alert, { theme: 'info' }, 'Thông tin tham khảo.'),
-          h(DS.Alert, { theme: 'danger' }, 'Hành động không thể hoàn tác.')
-        )),
-        tile('DS.Toast', '1 lượt dùng', 'Thông báo nổi, dựng qua this.toast().', h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.toast('success', 'Đã gửi', 'Đây là ví dụ cho DS.Toast.') }, 'Hiện Toast')),
-        tile('DS.Tooltip', '2 lượt dùng', '', h(DS.Tooltip, { label: 'Nội dung tooltip' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Di chuột vào đây')))
-      ),
-      section('nav', 5, 'menu-01-line', 'Điều hướng',
-        tile('DS.Tabs', '11 lượt dùng', '', h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: S.dsTab || 'a', onChange: v => this.setState({ dsTab: v }), items: [{ value: 'a', label: 'Tab A' }, { value: 'b', label: 'Tab B' }] }))),
-        tile('DS.Segmented', '4 lượt dùng', '', h(DS.Segmented, { size: 'sm', value: S.dsSeg || 'list', onChange: v => this.setState({ dsSeg: v }), items: [{ value: 'list', label: 'Danh sách' }, { value: 'grid', label: 'Lưới' }] })),
-        tile('DS.Pagination', '1 lượt dùng', 'Dùng chung trong this.renderPagBar().', h(DS.Pagination, { page: S.dsPg || 1, total: 5, onChange: p => this.setState({ dsPg: p }) }))
-      ),
-      section('overlay', 6, 'eye-line', 'Overlay',
-        tile('DS.Modal', '19 lượt dùng', 'Confirm nghiêm trọng đổi thứ tự nút theo §17.', h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Xác nhận demo', 'Đây là ví dụ cho DS.Modal, dựng từ this.confirm().', () => { this.closeModal(); this.toast('success', 'Đã xác nhận', 'Modal demo đã đóng.'); }) }, 'Mở Modal'))
-      ),
-      section('icon', 7, 'star-01-line', 'Biểu tượng',
-        tile('DS.Icon', '163 lượt dùng', 'Bộ icon cố định của design system.', ...['home-01-line', 'settings-01-line', 'trash-line', 'upload-cloud-line', 'star-01-line'].map(n =>
-          h('div', { key: n, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 10.5, color: 'var(--color-text-subtle)' } }, h(DS.Icon, { name: n, size: 20 }), n)
-        ))
-      ),
-      section('custom', 8, 'zap-line', 'Component mở rộng riêng của dự án (dựng trên DS)',
-        tile('FptUploadSlot', 'Quy ước §12', 'Ô tải ảnh có trạng thái: khung thả nét đứt + thumbnail 64px + link S3 + copy/xóa — nền cho mọi this.uploadBox().', h('div', { style: { width: '100%' } }, this.uploadBox('Ảnh minh họa', 'JPG, PNG, WEBP · ≤200KB'))),
-        tile('FptUrlInput', 'Quy ước §15', 'Thay DS.Input ở mọi field URL đích — chặn javascript:/data:, báo lỗi đỏ khi sai định dạng.', h('div', { style: { width: '100%' } }, h(FptUrlInput, { size: 'sm', placeholder: 'https://...', value: S.dsUrl || '', onChange: e => this.setState({ dsUrl: e && e.target ? e.target.value : e }) }))),
-        tile('FptTagPicker', 'Quy ước §8', 'Menu nổi position:fixed, không bị cắt bởi overflow:hidden của Card — dùng cho mọi picker nhiều lựa chọn.', h('div', { style: { width: '100%' } }, this.tagPicker(this.BANNER_PAGES(), S.dsTagPicker || [], v => this.setState({ dsTagPicker: v }), { placeholder: 'Chọn trang hiển thị…', searchPlaceholder: 'Tìm trang…' })))
-      )
+        h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 } },
+          h(DS.Card, { style: { padding: '20px 22px' } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' } },
+              h(DS.Icon, { name: catIcon, size: 20, color: 'var(--color-accent)' }),
+              h('span', { style: { fontWeight: 700, fontSize: 17, fontFamily: 'var(--font-dev)' } }, meta.name),
+              h(DS.Badge, { theme: 'neutral', size: 'sm' }, meta.count + ' lượt dùng')
+            ),
+            h('p', { style: { margin: '0 0 6px', fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } }, meta.desc),
+            h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontFamily: 'var(--font-dev)' } }, 'Nguồn: ' + meta.path)
+          ),
+          h(DS.Card, { style: { padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 22 } }, ...bodyNodes)
         )
       )
     );
@@ -5232,6 +5652,7 @@ class Component extends DCLogic {
       ],
       charmcam: [
         { id: 'cc-hero',       name: 'Banner Hero - Slider Banner',                desc: 'Slider ảnh nền toàn trang, thêm/xoá/sắp xếp slide', type: 'HeroSlider',  emoji: '🖼',  ec: 'rgba(219,39,119,0.15)',  tc: '#db2777' },
+        { id: 'cc-marquee',    name: 'Marquee / Ticker - Dải chữ chạy ngang độc lập', desc: 'Dải chữ chạy ngang, icon phân cách, tốc độ/hướng', type: 'Marquee',    emoji: '📢',  ec: 'rgba(59,130,246,0.15)',  tc: '#3b82f6' },
         { id: 'cc-combo',      name: 'Combo - Nhập hội Cam-era nhận ngay deal khủng', desc: 'Card deal/combo: chọn sản phẩm, giá, ảnh, nút mua', type: 'ComboDeal',   emoji: '🎉',  ec: 'rgba(249,115,22,0.15)',  tc: 'var(--color-accent)' },
         { id: 'cc-offers',     name: 'Ưu đãi - Bộ thẻ ưu đãi độc quyền',             desc: 'Thẻ ưu đãi xếp xoè + CTA chung bên dưới',          type: 'OfferCards',  emoji: '🎴',  ec: 'rgba(168,85,247,0.15)',  tc: '#a855f7' },
         { id: 'cc-features',   name: 'Feature Tabs - Trải nghiệm siêu tính năng',    desc: 'Tab pill tính năng kèm ảnh, Có tab / Không tab',   type: 'FeatureTabs', emoji: '✨',  ec: 'rgba(14,165,233,0.15)',  tc: '#0284c7' },
@@ -5241,7 +5662,6 @@ class Component extends DCLogic {
         { id: 'cc-guide',      name: 'Guide - Hướng dẫn Lắp đặt & Kích hoạt',        desc: 'Tab hướng dẫn, mỗi tab 1 danh sách bước (Steps)',  type: 'GuideTabs',   emoji: '📋',  ec: 'rgba(20,184,166,0.15)',  tc: '#2dd4bf' },
         { id: 'cc-gallery',    name: 'Gallery - Đặt đâu cũng hợp',                   desc: 'Slider ảnh không gian thực tế đặt Camera',          type: 'GallerySlider', emoji: '🖼', ec: 'rgba(99,102,241,0.15)',  tc: '#818cf8' },
         { id: 'cc-faq',        name: 'FAQ - Accordion Câu hỏi thường gặp',           desc: 'Câu hỏi đồng bộ từ kho FAQ chung',                 type: 'FAQ',         emoji: '❓',  ec: 'rgba(139,92,246,0.15)',  tc: '#a78bfa' },
-        { id: 'cc-marquee',    name: 'Marquee / Ticker - Dải chữ chạy ngang độc lập', desc: 'Dải chữ chạy ngang, icon phân cách, tốc độ/hướng', type: 'Marquee',    emoji: '📢',  ec: 'rgba(59,130,246,0.15)',  tc: '#3b82f6' },
       ],
       customhtml: [
         { id: 'customhtml-code', name: 'Mã HTML tùy chỉnh', desc: 'Dán mã HTML, CSS, JS tùy chỉnh', type: 'Code', emoji: '💻', ec: 'rgba(245,158,11,0.15)', tc: '#fbbf24' },
