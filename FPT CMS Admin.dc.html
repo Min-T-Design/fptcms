@@ -8220,10 +8220,10 @@ class Component extends DCLogic {
     );
   }
   openPopupEditor(r) {
-    this.setState({ popupEditor: r, popupEditorName: r ? r.name : '', popupEditorPopupId: r ? (r.popupId || '') : '', popupNameErr: '', popupNameReqErr: false, popupEditorPages: r ? [...(r.pages || [])] : [], popupEditorType: r ? r.type : '', popupEditorTrigger: r ? r.trigger : '', popupEditorFrequency: r ? r.frequency : '', popupEditorAutoClose: r && r.autoCloseSec ? String(r.autoCloseSec) : '', popupEditorDelay: r && r.delaySec ? String(r.delaySec) : '5', popupDelayErr: false, popupEditorPkgs: r ? (r.pkgs || []).map(p => ({ ...p })) : [], popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: 'ecp', popupSkuFilter: 'internet', popupSkuSearch: '' });
+    this.setState({ popupEditor: r, popupEditorName: r ? r.name : '', popupEditorPopupId: r ? (r.popupId || '') : '', popupNameErr: '', popupNameReqErr: false, popupEditorPages: r ? [...(r.pages || [])] : [], popupEditorType: r ? r.type : '', popupEditorTrigger: r ? r.trigger : '', popupEditorFrequency: r ? r.frequency : '', popupEditorAutoClose: r && r.autoCloseSec ? String(r.autoCloseSec) : '', popupEditorDelay: r && r.delaySec ? String(r.delaySec) : '5', popupDelayErr: false, popupEditorPkgs: r ? (r.pkgs || []).map(p => ({ ...p })) : [], popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupIdErr: false, popupSkuSource: 'ecp', popupSkuFilter: 'internet', popupSkuSearch: '' });
   }
   closePopupEditor() {
-    this.setState({ popupEditor: undefined, popupEditorName: undefined, popupEditorPopupId: undefined, popupNameErr: undefined, popupNameReqErr: false, popupEditorPages: undefined, popupEditorType: undefined, popupEditorTrigger: undefined, popupEditorFrequency: undefined, popupEditorAutoClose: undefined, popupEditorDelay: undefined, popupDelayErr: false, popupEditorPkgs: undefined, popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupSkuSource: undefined, popupSkuFilter: undefined, popupSkuSearch: undefined });
+    this.setState({ popupEditor: undefined, popupEditorName: undefined, popupEditorPopupId: undefined, popupNameErr: undefined, popupNameReqErr: false, popupEditorPages: undefined, popupEditorType: undefined, popupEditorTrigger: undefined, popupEditorFrequency: undefined, popupEditorAutoClose: undefined, popupEditorDelay: undefined, popupDelayErr: false, popupEditorPkgs: undefined, popupPkgAttempted: false, popupTypeErr: false, popupTriggerErr: false, popupFreqErr: false, popupIdErr: false, popupSkuSource: undefined, popupSkuFilter: undefined, popupSkuSearch: undefined });
   }
   renderPopup() {
     if (this.state.popupEditor !== undefined) return this.renderPopupEditor(this.state.popupEditor);
@@ -8563,6 +8563,7 @@ class Component extends DCLogic {
     const typeErr = !!this.state.popupTypeErr;
     const triggerErr = !!this.state.popupTriggerErr && !isTrigger;
     const freqErr = !!this.state.popupFreqErr && !isTrigger;
+    const popupIdErr = !!this.state.popupIdErr && isTrigger;
     // Thời gian trễ: bắt buộc khi Kiểu kích hoạt = "delay". Controlled (lý do như Tên Popup ở trên) để kiểm tay cùng lúc với các field composite khác.
     const delay = this.state.popupEditorDelay !== undefined ? this.state.popupEditorDelay : (r && r.delaySec ? String(r.delaySec) : '5');
     const delayErr = !!this.state.popupDelayErr && !isTrigger && trigger === 'delay';
@@ -8642,8 +8643,9 @@ class Component extends DCLogic {
                 { value: 'pop_net_zero_interact', label: 'pop_net_zero_interact' }
               ],
               value: popupId, placeholder: 'Chọn popup id',
-              onChange: v => this.setState({ popupEditorPopupId: v })
-            })))
+              error: popupIdErr ? 'Trường bắt buộc — vui lòng chọn.' : undefined,
+              onChange: v => { this.setState({ popupEditorPopupId: v }); if (v && this.state.popupIdErr) this.setState({ popupIdErr: false }); }
+            }), true))
           ),
           showPages
             ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
@@ -8774,13 +8776,15 @@ class Component extends DCLogic {
         const delayMissing = !isTrigger && trigger === 'delay' && !String(delay || '').trim();
         const triggerMissing = !isTrigger && !trigger;
         const freqMissing = !isTrigger && !frequency;
-        const missingCount = [nameMissing, typeMissing, pkgMissing, delayMissing, triggerMissing, freqMissing].filter(Boolean).length;
+        const popupIdMissing = isTrigger && !popupId;
+        const missingCount = [nameMissing, typeMissing, pkgMissing, delayMissing, triggerMissing, freqMissing, popupIdMissing].filter(Boolean).length;
         if (nameMissing) this.setState({ popupNameReqErr: true });
         if (typeMissing) this.setState({ popupTypeErr: true });
         if (pkgMissing) this.setState({ popupPkgAttempted: true });
         if (delayMissing) this.setState({ popupDelayErr: true });
         if (triggerMissing) this.setState({ popupTriggerErr: true });
         if (freqMissing) this.setState({ popupFreqErr: true });
+        if (popupIdMissing) this.setState({ popupIdErr: true });
         const nm = (name || '').trim();
         if (missingCount) {
           this.toast('danger', 'Thiếu thông tin bắt buộc', 'Vui lòng điền đầy đủ ' + missingCount + ' trường bắt buộc trước khi lưu.');
