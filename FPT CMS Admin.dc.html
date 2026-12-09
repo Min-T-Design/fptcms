@@ -2328,34 +2328,47 @@ class Component extends DCLogic {
     const ownerName = owner.displayName || owner.skuCode;
     const aff = this.PKG_ROUTE_AFFECTED(val, r.id);
     const { blocks, ldps, checkoutDisplay, checkoutPromo, payment } = aff;
+    const checkoutCount = checkoutDisplay.length + checkoutPromo.length;
+    const affModules = [
+      blocks.length > 0 ? 'Block' : null,
+      ldps.length > 0 ? 'LDP' : null,
+      checkoutCount > 0 ? 'Thông tin Checkout' : null,
+      payment.length > 0 ? 'Phương thức thanh toán' : null,
+    ].filter(Boolean);
     const strong = t => h('strong', { style: { fontWeight: 700, color: 'var(--color-text)' } }, t);
     this.openModal({
       title: h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
         h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)', style: { flexShrink: 0 } }),
         'Route-name đang được sử dụng'),
       render: () => {
-        return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
-          // Mô tả
-          h('div', { style: { fontSize: 14, lineHeight: 1.65, color: 'var(--color-text)' } },
+        return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+          // Đoạn 1: thông tin gói cũ
+          h('div', { style: { fontSize: 14, lineHeight: 1.7, color: 'var(--color-text)' } },
             'Route-name ',
             h('span', { style: { fontFamily: 'var(--font-dev)', fontWeight: 700, color: 'var(--color-danger-text)', wordBreak: 'break-all' } }, '"' + val + '"'),
-            ' hiện đang gắn cho gói ',
+            ' đang được sử dụng tại gói ',
             strong(ownerName),
             ownerChan ? ' (' + ownerChan + ')' : '',
-            '. Nếu xác nhận chuyển sang gói mới, gói cũ sẽ bị gỡ route-name và ngừng hiển thị trên Website',
-            '.'
+            '. Mỗi route-name chỉ tồn tại ở 1 gói duy nhất.'
           ),
-          // Cảnh báo đỏ (luôn hiện)
-          h('div', { style: { fontSize: 13, color: 'var(--color-danger-text)', fontWeight: 500, lineHeight: 1.6 } },
-            'Sau khi xác nhận, vui lòng vào các nơi đã cấu hình để chọn lại gói mới (gói cũ vẫn giữ trên CMS nhưng không hiển thị ngoài Website).'),
-          // Nút hành động — §17 nghiêm trọng: nút chính (đỏ) trái, Hủy phải
-          h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
-            h(DS.Button, {
-              level: 'primary',
-              style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' },
-              onClick: () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase(), pkgRouteDetailOpen: false })
-            }, 'Xác nhận ghi đè'),
-            h(DS.Button, { level: 'tertiary', onClick: () => { this.closeModal(); this.setState({ pkgRouteDetailOpen: false }); } }, 'Hủy')
+          // Đoạn 2 (đỏ) + nút gắn liền
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+            h('div', { style: { fontSize: 14, lineHeight: 1.7, color: 'var(--color-danger-text)' } },
+              'Nếu ',
+              h('strong', { style: { fontWeight: 700 } }, 'Xác nhận áp dụng'),
+              ' route-name cho gói này, gói cũ sẽ bị gỡ route-name và bạn cần cập nhật lại gói mới thay thế gói cũ ở các nơi đang áp dụng',
+              affModules.length > 0
+                ? h('span', null, ' (', affModules.join(', '), ').')
+                : '.'
+            ),
+            // Nút hành động — §17 nghiêm trọng: nút chính trái, Hủy phải
+            h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
+              h(DS.Button, {
+                level: 'primary',
+                onClick: () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase(), pkgRouteDetailOpen: false })
+              }, 'Xác nhận áp dụng'),
+              h(DS.Button, { level: 'tertiary', onClick: () => { this.closeModal(); this.setState({ pkgRouteDetailOpen: false }); } }, 'Hủy')
+            )
           )
         );
       }
