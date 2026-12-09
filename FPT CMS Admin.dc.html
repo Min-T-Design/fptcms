@@ -1193,6 +1193,8 @@ class Component extends DCLogic {
       { type: 'cat', label: 'BÁO CÁO' },
       { type: 'item', id: 'sales-report', label: 'Báo cáo bán hàng', icon: 'bar-chart-square-02-line' },
       { type: 'item', id: 'sales-report-online', label: 'Báo cáo đăng ký Online', icon: 'globe-01-line' },
+      { type: 'cat', label: 'TÀI LIỆU' },
+      { type: 'item', id: 'design-system', label: 'Thư viện Component', icon: 'dots-grid-line' },
     ];
   }
   TITLES() {
@@ -1204,6 +1206,7 @@ class Component extends DCLogic {
       'banner': 'Quản lý Banner', 'cms-popup': 'Quản lý Popup', 'ads': 'Quản lý Quảng cáo', 'app-banner': 'Cài đặt ứng dụng', 'news': 'Quản lý Tin tức', 'faq': 'Quản lý FAQ',
       'sys-roles': 'Quản lý Vai trò', 'sys-users': 'Quản lý Người dùng', 'sys-permissions': 'Phân quyền tính năng',
       'sales-report': 'Báo cáo bán hàng', 'sales-report-online': 'Báo cáo đăng ký Online',
+      'design-system': 'Thư viện Component',
       'profile': 'Thông tin tài khoản',
     };
   }
@@ -1487,6 +1490,7 @@ class Component extends DCLogic {
       case 'sys-permissions': return this.renderRbac();
       case 'sales-report': return this.renderSalesReport();
       case 'sales-report-online': return this.renderSalesReportOnlineModule();
+      case 'design-system': return this.renderDesignSystemLibrary();
       case 'profile': return this.renderProfile();
       default: return this.renderStub();
     }
@@ -1498,6 +1502,147 @@ class Component extends DCLogic {
       h('div', { style: { width: 52, height: 52, borderRadius: 12, background: 'var(--color-accent-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' } }, h(DS.Icon, { name: 'settings-01-line', size: 24, color: 'var(--color-accent)' })),
       h('h2', { style: { fontSize: 18, margin: '0 0 6px' } }, this.TITLES()[this.state.active]),
       h('p', { style: { color: 'var(--color-text-muted)', fontSize: 13.5, margin: 0 } }, 'Module này sẽ được dựng chi tiết ở đợt tiếp theo.')
+    );
+  }
+
+  // ===== Thư viện Component (dưới mục Báo cáo) =====
+  // Trang tham khảo, không có dữ liệu để lưu: liệt kê mọi component của FPT Design System đang
+  // được dùng trong dự án (đếm bằng grep "DS.<Tên>" trên toàn file, cập nhật thủ công khi đổi lớn)
+  // kèm ví dụ sống, cộng với các component mở rộng riêng của dự án dựng trên nền DS (CLAUDE.md).
+  renderDesignSystemLibrary() {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const S = this.state;
+    const CATS = [
+      { id: 'core', num: 1, icon: 'dots-grid-line', title: 'Core' },
+      { id: 'form', num: 2, icon: 'edit-01-line', title: 'Biểu mẫu' },
+      { id: 'data', num: 3, icon: 'file-doc-line', title: 'Dữ liệu' },
+      { id: 'feedback', num: 4, icon: 'alert-circle-line', title: 'Phản hồi' },
+      { id: 'nav', num: 5, icon: 'menu-01-line', title: 'Điều hướng' },
+      { id: 'overlay', num: 6, icon: 'eye-line', title: 'Overlay' },
+      { id: 'icon', num: 7, icon: 'star-01-line', title: 'Biểu tượng' },
+      { id: 'custom', num: 8, icon: 'zap-line', title: 'Mở rộng riêng' },
+    ];
+    const activeCat = S.dsCat || CATS[0].id;
+    const goCat = id => {
+      this.setState({ dsCat: id });
+      const el = document.getElementById('ds-sec-' + id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const section = (catId, num, icon, title, ...content) => h(DS.Card, { key: 'dssec' + num, id: 'ds-sec-' + catId },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
+        h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
+        h('span', { style: { fontWeight: 700, fontSize: 14.5, color: 'var(--color-accent-text)' } }, num + '. ' + title)
+      ),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 14 } }, ...content)
+    );
+    const tile = (label, badgeText, note, ...demo) => h('div', {
+      key: label,
+      style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, flex: '1 1 230px', minWidth: 220, background: 'var(--color-surface-alt)' }
+    },
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+        h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, fontWeight: 700, color: 'var(--color-text)' } }, label),
+        h(DS.Badge, { theme: 'neutral', size: 'sm', style: { whiteSpace: 'nowrap' } }, badgeText)
+      ),
+      h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } }, ...demo),
+      note && h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', lineHeight: 1.4 } }, note)
+    );
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
+      h(DS.Card, { style: { padding: '18px 20px' } },
+        h('p', { style: { margin: 0, fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } },
+          'Toàn bộ component của FPT Design System (nguồn ',
+          h('code', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5 } }, '_ds/fpt-design-system-4069b42b-a7c3-46ff-acb7-dddf8f633b9e/'),
+          ') đang được dùng trong dự án, kèm ví dụ trực quan và số lượt gọi trong mã nguồn hiện tại. Trang chỉ để tham khảo — không có dữ liệu nào được lưu ở đây.'
+        )
+      ),
+      h('div', { style: { display: 'flex', gap: 20, alignItems: 'flex-start' } },
+        h('div', {
+          style: {
+            width: 208, flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'flex-start',
+            display: 'flex', flexDirection: 'column', gap: 2,
+            maxHeight: 'calc(100vh - 140px)', overflowY: 'auto',
+            border: '1px solid var(--color-border)', borderRadius: 10, padding: 8, background: 'var(--color-surface)'
+          }
+        },
+          CATS.map(c => h('div', {
+            key: c.id,
+            onClick: () => goCat(c.id),
+            style: {
+              display: 'flex', alignItems: 'center', gap: 8, padding: '9px 10px', borderRadius: 8, cursor: 'pointer',
+              fontSize: 13, fontWeight: activeCat === c.id ? 700 : 500,
+              color: activeCat === c.id ? 'var(--color-accent-text)' : 'var(--color-text-muted)',
+              background: activeCat === c.id ? 'var(--color-accent-bg)' : 'transparent',
+              transition: 'background .15s, color .15s'
+            }
+          },
+            h(DS.Icon, { name: c.icon, size: 16, color: activeCat === c.id ? 'var(--color-accent)' : 'var(--color-text-subtle)' }),
+            h('span', null, c.num + '. ' + c.title)
+          ))
+        ),
+        h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 } },
+      section('core', 1, 'dots-grid-line', 'Core — Thành phần cơ bản',
+        tile('DS.Avatar', '7 lượt dùng', 'Avatar người dùng ở topbar.', h(DS.Avatar, { name: 'Admin User', size: 'sm' }), h(DS.Avatar, { name: 'Trần Minh Khoa', size: 'md' })),
+        tile('DS.Badge', '70 lượt dùng', 'Badge trạng thái (this.statusBadge) + nhãn tuỳ biến.', this.statusBadge('active'), this.statusBadge('draft'), this.statusBadge('locked'), h(DS.Badge, { theme: 'brand' }, 'Brand')),
+        tile('DS.Button', '251 lượt dùng', '3 cấp độ: primary / secondary / tertiary.', h(DS.Button, { level: 'primary', size: 'sm' }, 'Primary'), h(DS.Button, { level: 'secondary', size: 'sm' }, 'Secondary'), h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Tertiary')),
+        tile('DS.IconButton', '30 lượt dùng', 'Nút icon trong cột Thao tác của mọi bảng (§9).', h(DS.IconButton, { icon: 'edit-01-line', label: 'Sửa', level: 'tertiary', size: 'sm' }), h(DS.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm' })),
+        tile('DS.Tag', '14 lượt dùng', 'Chip phân loại, ví dụ nhóm sản phẩm.', h(DS.Tag, {}, 'Internet'), h(DS.Tag, { selected: true }, 'Truyền hình')),
+        tile('DS.Divider', '7 lượt dùng', 'Ngăn nhóm trong form ngắn, không cần tách Card (§10).', h('div', { style: { width: '100%' } }, h(DS.Divider, { label: 'Nhóm trường' })))
+      ),
+      section('form', 2, 'edit-01-line', 'Biểu mẫu — Nhập liệu',
+        tile('DS.Input', '336 lượt dùng', 'Field bắt buộc qua this.field() (§14).', h('div', { style: { width: 200 } }, this.field('Tên hiển thị', h(DS.Input, { size: 'sm', placeholder: 'Nhập tên…' }), true))),
+        tile('DS.Textarea', '49 lượt dùng', 'Giới hạn ký tự có bộ đếm đổi màu khi đạt giới hạn (§13).', h('div', { style: { width: 220 } },
+          h(DS.Textarea, { size: 'sm', rows: 2, maxLength: 60, value: S.dsTextarea || '', onChange: e => this.setState({ dsTextarea: (e && e.target ? e.target.value : e).slice(0, 60) }), placeholder: 'Mô tả ngắn…' }),
+          h('div', { style: { fontSize: 11, marginTop: 4, color: (S.dsTextarea || '').length >= 60 ? 'var(--color-danger-text)' : 'var(--color-text-subtle)' } }, 'Tối đa 60 ký tự (' + (S.dsTextarea || '').length + '/60)' + ((S.dsTextarea || '').length >= 60 ? ' — đã đạt giới hạn' : ''))
+        )),
+        tile('DS.Select', '113 lượt dùng', 'Tự hiện ô tìm kiếm khi ≥5 lựa chọn (§11).', h('div', { style: { width: 200 } }, h(DS.Select, {
+          size: 'sm', searchable: true, searchPlaceholder: 'Tìm component…', value: S.dsSelect || '',
+          options: ['Avatar', 'Badge', 'Button', 'Card', 'Input', 'Select', 'Switch'],
+          placeholder: 'Chọn component…', onChange: v => this.setState({ dsSelect: v })
+        }))),
+        tile('DS.Checkbox', '32 lượt dùng', '', h(DS.Checkbox, { label: 'Hiển thị', defaultChecked: true }), h(DS.Checkbox, { label: 'Nổi bật' })),
+        tile('DS.Radio', '21 lượt dùng', '', h(DS.Radio, { name: 'dsradio', label: 'Hoạt động', defaultChecked: true }), h(DS.Radio, { name: 'dsradio', label: 'Tạm khóa' })),
+        tile('DS.Switch', '73 lượt dùng', 'Toggle trạng thái chính (§10), gộp vào cột Thao tác (§9).', h(DS.Switch, { checked: !!S.dsSwitch, onChange: v => this.setState({ dsSwitch: v }) })),
+        tile('DS.Slider', '1 lượt dùng', 'Thu phóng bảng kiểu Excel (50–200%).', h('div', { style: { width: 140 } }, h(DS.Slider, { min: 50, max: 200, step: 5, value: S.dsSlider || 100, onChange: v => this.setState({ dsSlider: v }) })))
+      ),
+      section('data', 3, 'file-doc-line', 'Dữ liệu — Bảng & thống kê',
+        tile('DS.Table', '5 lượt dùng', 'Qua this.tbl(): cột Thao tác ghim phải (§9) + bảo vệ dữ liệu cực đoan (§19).', h('div', { style: { width: '100%' } },
+          this.tbl(
+            [{ key: 'name', header: 'Component' }, { key: 'count', header: 'Lượt dùng', width: 100 }, { key: 'act', header: 'Thao tác', render: () => this.rowActions([{ icon: 'eye-line', label: 'Xem' }]) }],
+            [{ id: 1, name: 'Button', count: 251 }, { id: 2, name: 'Input', count: 336 }],
+            'id'
+          )
+        )),
+        tile('DS.Accordion', '2 lượt dùng', '', h('div', { style: { width: '100%' } }, h(DS.Accordion, { items: [{ title: 'Ví dụ Accordion', icon: 'stars-01-line', content: h('span', { style: { fontSize: 13 } }, 'Nội dung mở rộng khi bấm vào tiêu đề.') }] }))),
+        tile('DS.Stat', '1 lượt dùng', 'Thẻ số liệu ở Dashboard.', h('div', { style: { width: 160 } }, h(DS.Stat, { label: 'Tổng SKU', value: '12', delta: '+2', icon: 'dots-grid-line' })))
+      ),
+      section('feedback', 4, 'alert-circle-line', 'Phản hồi — Trạng thái & thông báo',
+        tile('DS.Alert', '12 lượt dùng', '', h('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', gap: 8 } },
+          h(DS.Alert, { theme: 'info' }, 'Thông tin tham khảo.'),
+          h(DS.Alert, { theme: 'danger' }, 'Hành động không thể hoàn tác.')
+        )),
+        tile('DS.Toast', '1 lượt dùng', 'Thông báo nổi, dựng qua this.toast().', h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.toast('success', 'Đã gửi', 'Đây là ví dụ cho DS.Toast.') }, 'Hiện Toast')),
+        tile('DS.Tooltip', '2 lượt dùng', '', h(DS.Tooltip, { label: 'Nội dung tooltip' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Di chuột vào đây')))
+      ),
+      section('nav', 5, 'menu-01-line', 'Điều hướng',
+        tile('DS.Tabs', '11 lượt dùng', '', h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: S.dsTab || 'a', onChange: v => this.setState({ dsTab: v }), items: [{ value: 'a', label: 'Tab A' }, { value: 'b', label: 'Tab B' }] }))),
+        tile('DS.Segmented', '4 lượt dùng', '', h(DS.Segmented, { size: 'sm', value: S.dsSeg || 'list', onChange: v => this.setState({ dsSeg: v }), items: [{ value: 'list', label: 'Danh sách' }, { value: 'grid', label: 'Lưới' }] })),
+        tile('DS.Pagination', '1 lượt dùng', 'Dùng chung trong this.renderPagBar().', h(DS.Pagination, { page: S.dsPg || 1, total: 5, onChange: p => this.setState({ dsPg: p }) }))
+      ),
+      section('overlay', 6, 'eye-line', 'Overlay',
+        tile('DS.Modal', '19 lượt dùng', 'Confirm nghiêm trọng đổi thứ tự nút theo §17.', h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Xác nhận demo', 'Đây là ví dụ cho DS.Modal, dựng từ this.confirm().', () => { this.closeModal(); this.toast('success', 'Đã xác nhận', 'Modal demo đã đóng.'); }) }, 'Mở Modal'))
+      ),
+      section('icon', 7, 'star-01-line', 'Biểu tượng',
+        tile('DS.Icon', '163 lượt dùng', 'Bộ icon cố định của design system.', ...['home-01-line', 'settings-01-line', 'trash-line', 'upload-cloud-line', 'star-01-line'].map(n =>
+          h('div', { key: n, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 10.5, color: 'var(--color-text-subtle)' } }, h(DS.Icon, { name: n, size: 20 }), n)
+        ))
+      ),
+      section('custom', 8, 'zap-line', 'Component mở rộng riêng của dự án (dựng trên DS)',
+        tile('FptUploadSlot', 'Quy ước §12', 'Ô tải ảnh có trạng thái: khung thả nét đứt + thumbnail 64px + link S3 + copy/xóa — nền cho mọi this.uploadBox().', h('div', { style: { width: '100%' } }, this.uploadBox('Ảnh minh họa', 'JPG, PNG, WEBP · ≤200KB'))),
+        tile('FptUrlInput', 'Quy ước §15', 'Thay DS.Input ở mọi field URL đích — chặn javascript:/data:, báo lỗi đỏ khi sai định dạng.', h('div', { style: { width: '100%' } }, h(FptUrlInput, { size: 'sm', placeholder: 'https://...', value: S.dsUrl || '', onChange: e => this.setState({ dsUrl: e && e.target ? e.target.value : e }) }))),
+        tile('FptTagPicker', 'Quy ước §8', 'Menu nổi position:fixed, không bị cắt bởi overflow:hidden của Card — dùng cho mọi picker nhiều lựa chọn.', h('div', { style: { width: '100%' } }, this.tagPicker(this.BANNER_PAGES(), S.dsTagPicker || [], v => this.setState({ dsTagPicker: v }), { placeholder: 'Chọn trang hiển thị…', searchPlaceholder: 'Tìm trang…' })))
+      )
+        )
+      )
     );
   }
 
