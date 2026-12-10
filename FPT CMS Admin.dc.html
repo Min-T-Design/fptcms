@@ -1077,9 +1077,15 @@ class Component extends DCLogic {
     // Vai trò hợp lệ: Super Admin · Admin CMS · Biên tập viên · Viewer (xem ma trận ở "Phân quyền tính năng").
     const initRole = new URLSearchParams(location.hash.replace(/^#/, '')).get('role');
     if (initRole && ['Super Admin', 'Admin CMS', 'Biên tập viên', 'Viewer'].includes(initRole)) this.setState({ currentRole: initRole });
+    // Mở thẳng 1 component trong Thư viện Component qua link: …#module=design-system&comp=button
+    const readCompFromUrl = () => new URLSearchParams(location.hash.replace(/^#/, '')).get('comp');
+    const initComp = readCompFromUrl();
+    if (initComp) this.setState({ dsComp: initComp });
     this._onHashChange = () => {
       const m = readModuleFromUrl();
       if (m && m !== this.state.active && this.TITLES()[m]) this.setState({ active: m });
+      const c = readCompFromUrl();
+      if (c && c !== this.state.dsComp) this.setState({ dsComp: c });
     };
     window.addEventListener('hashchange', this._onHashChange);
   }
@@ -1232,6 +1238,10 @@ class Component extends DCLogic {
   }
   copyModuleLink() {
     this.copyText(location.origin + location.pathname + '#module=' + this.state.active, 'Đã sao chép liên kết', 'Dán vào tài liệu — khi bấm vào sẽ mở đúng mục này.');
+  }
+  // Link mở thẳng 1 component trong Thư viện Component — dùng ở nút copy cạnh tiêu đề mỗi trang component.
+  copyCompLink(compId) {
+    this.copyText(location.origin + location.pathname + '#module=design-system&comp=' + compId, 'Đã sao chép liên kết', 'Dán gửi cho người khác — khi bấm vào sẽ mở thẳng đúng component này.');
   }
   toast(theme, title, message) {
     const id = ++this._tid;
@@ -1512,6 +1522,7 @@ class Component extends DCLogic {
   renderDesignSystemLibrary() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const S = this.state;
+    fptEnsureCopyIcon(DS); // icon nút "Sao chép liên kết" không có sẵn trong bộ 77 icon DS — đảm bảo đã đăng ký dù trang nào được mở trước
 
     const CATS = [
       { id: 'core', icon: 'dots-grid-line', title: 'Core', items: ['avatar', 'badge', 'button', 'card', 'iconbutton', 'tag', 'divider'] },
@@ -1559,7 +1570,10 @@ class Component extends DCLogic {
     };
 
     const activeId = S.dsComp || 'avatar';
-    const goComp = id => this.setState({ dsComp: id });
+    const goComp = id => {
+      this.setState({ dsComp: id });
+      try { history.replaceState(null, '', '#module=design-system&comp=' + id); } catch (e) {}
+    };
 
     // ---- small building blocks dùng chung cho mọi trang component ----
     const codeBox = code => h('pre', {
@@ -1571,7 +1585,7 @@ class Component extends DCLogic {
     );
     const variantGroup = (title, ...items) => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
       h('div', { style: { fontSize: 12.5, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '0.03em' } }, title),
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 } }, ...items)
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16 } }, ...items)
     );
     const usageNote = text => h('div', { style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-info-bg)', borderRadius: 8 } },
       h(DS.Icon, { name: 'info-circle-line', size: 16, color: 'var(--color-info-text)', style: { flexShrink: 0, marginTop: 1 } }),
@@ -1728,11 +1742,11 @@ class Component extends DCLogic {
         usageNote('49 lượt dùng — mọi field có hint "tối đa N ký tự" phải dùng maxLength + bộ đếm đổi màu này (§13), không chỉ cảnh báo suông.')
       ],
       select: () => [
-        variantGroup('Tìm kiếm khi ≥5 lựa chọn (§11)',
+        variantGroup('Tìm kiếm khi ≥5 lựa chọn (§11) — nguyên mẫu thật: bộ lọc "Loại sản phẩm" ở Nội dung sản phẩm',
           h('div', { style: { width: 220 } }, h(DS.Select, {
-            size: 'sm', searchable: true, searchPlaceholder: 'Tìm component…', value: S.dsSelect || '',
-            options: ['Avatar', 'Badge', 'Button', 'Card', 'Input', 'Select', 'Switch'],
-            placeholder: 'Chọn component…', onChange: v => this.setState({ dsSelect: v })
+            searchable: true, searchPlaceholder: 'Tìm loại sản phẩm…', value: S.dsSelect || 'all',
+            options: [{ value: 'all', label: 'Loại sản phẩm' }, ...this.PKG_TYPE_CATEGORIES().map(g => ({ value: g, label: g }))],
+            onChange: v => this.setState({ dsSelect: v })
           }))
         ),
         variantGroup('Kích thước (size)',
@@ -1743,7 +1757,7 @@ class Component extends DCLogic {
           swatch('error', h('div', { style: { width: 150 } }, h(DS.Select, { size: 'sm', error: 'Vui lòng chọn', options: ['A', 'B'], placeholder: 'Chọn…' })))
         ),
         codeBox("h(DS.Select, { searchable: true, searchPlaceholder: 'Tìm…', options, value, onChange })  // §11"),
-        usageNote('113 lượt dùng — searchable là bắt buộc (không tuỳ chọn) khi danh sách ≥5 mục theo §11; size "sm" phổ biến nhất, phần còn lại dùng mặc định "md".')
+        usageNote('113 lượt dùng — searchable là bắt buộc (không tuỳ chọn) khi danh sách ≥5 mục theo §11; phần lớn dùng mặc định "md" (không set size), chỉ khoảng 4 lượt đặt rõ size "sm". Mục "đặt lại" dùng value rỗng/"all" + nhãn trùng tên field (vd. "Loại sản phẩm") thay vì "Tất cả…" — nút "×" bỏ chọn theo đó tự ẩn (§11).')
       ],
       checkbox: () => [
         variantGroup('Trạng thái',
@@ -1796,10 +1810,10 @@ class Component extends DCLogic {
       ],
       daterange: () => [
         variantGroup('Có chọn giờ (showTime) — mặc định',
-          h('div', { style: { width: '100%' } }, h(DS.DateRangePicker, { size: 'sm', placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))
+          h('div', { style: { width: '100%', display: 'flex' } }, h(DS.DateRangePicker, { size: 'sm', placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
         ),
         variantGroup('Chỉ chọn ngày, cho phép chọn quá khứ (showTime: false, allowPast: true)',
-          h('div', { style: { width: '100%' } }, h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%' } }))
+          h('div', { style: { width: '100%', display: 'flex' } }, h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
         ),
         variantGroup('Kích thước (size)',
           ...['sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.DateRangePicker, { size: sz, showTime: false, placeholderStart: 'Từ', placeholderEnd: 'Đến' })))
@@ -2055,7 +2069,11 @@ class Component extends DCLogic {
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' } },
               h(DS.Icon, { name: catIcon, size: 20, color: 'var(--color-accent)' }),
               h('span', { style: { fontWeight: 700, fontSize: 17, fontFamily: 'var(--font-dev)' } }, meta.name),
-              h(DS.Badge, { theme: 'neutral', size: 'sm' }, meta.count + ' lượt dùng')
+              h(DS.Badge, { theme: 'neutral', size: 'sm' }, meta.count + ' lượt dùng'),
+              h(DS.IconButton, {
+                icon: 'copy-docs-line', label: 'Sao chép liên kết đến component này', title: 'Sao chép liên kết đến component này',
+                level: 'tertiary', size: 'xs', onClick: () => this.copyCompLink(activeId)
+              })
             ),
             h('p', { style: { margin: '0 0 6px', fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } }, meta.desc),
             h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontFamily: 'var(--font-dev)' } }, 'Nguồn: ' + meta.path)
