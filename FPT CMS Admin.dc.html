@@ -54,9 +54,11 @@
     .fpt-library-swatch{display:flex;flex-direction:column;align-items:flex-start;gap:var(--gap-sm);min-width:0;max-width:100%}
     .fpt-library-swatch-preview{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-sm);min-height:var(--control-h-xs);min-width:0;max-width:100%}
     .fpt-library-swatch-preview>*{min-width:0;max-width:100%}
-    .fpt-library-feedback-preview{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap-lg);align-items:start}
+    .fpt-library-feedback-preview{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-lg);align-items:start}
+    .fpt-library-feedback-preview>[role=status]{width:100%!important;max-width:100%!important;min-width:0}
     .fpt-library-tooltip-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:112px;padding:36px var(--space-5) var(--space-4);border:1px dashed var(--color-border);border-radius:var(--radius-base);background:var(--color-surface-alt)}
-    .fpt-library-tooltip-bubble{position:absolute;top:var(--space-3);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--color-text);color:var(--color-surface);font-size:var(--fs-caption);line-height:1.4;text-align:center;box-shadow:var(--shadow-overlay);z-index:1}
+    .fpt-library-tooltip-bubble{position:absolute;top:var(--space-3);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--color-text);color:var(--color-surface);font-size:var(--fs-caption);line-height:1.4;text-align:center;box-shadow:var(--shadow-overlay);z-index:1;white-space:nowrap}
+    @media(max-width:700px){.fpt-library-feedback-preview{grid-template-columns:minmax(0,1fr)}}
     .fpt-library-modal-stage{width:100%;min-width:0;padding:var(--space-5);border-radius:var(--radius-base);background:var(--color-overlay);display:flex;justify-content:center;align-items:center}
     .fpt-library-modal-card{width:100%;max-width:460px;min-width:0;overflow:hidden;border:1px solid var(--color-border-pale);border-radius:var(--radius-xl);background:var(--color-surface);box-shadow:var(--shadow-overlay)}
     .fpt-library-modal-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 0}
@@ -2147,9 +2149,9 @@ class Component extends DCLogic {
       tooltip: () => [
         variantGroup('Vị trí (placement) — luôn hiển thị trong bản xem trước',
           h('div', { className: 'fpt-library-feedback-preview' },
-            ...['top', 'bottom', 'left', 'right'].map(p => h('div', { key: p, className: 'fpt-library-tooltip-stage' },
-              h('span', { className: 'fpt-library-tooltip-bubble', style: p === 'bottom' ? { top: 'auto', bottom: 8 } : p === 'left' ? { left: 8, top: '50%', transform: 'translateY(-50%)' } : p === 'right' ? { left: 'auto', right: 8, top: '50%', transform: 'translateY(-50%)' } : null }, 'Tooltip ' + p),
-              h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Trigger')
+            ...['top', 'bottom', 'left', 'right'].map(p => h('div', { key: p, className: 'fpt-library-tooltip-stage fpt-library-tooltip-stage-' + p },
+              h('span', { className: 'fpt-library-tooltip-bubble', style: p === 'bottom' ? { top: 'auto', bottom: 8 } : p === 'left' ? { left: 'calc(50% - 22px)', top: '50%', transform: 'translate(-100%, -50%)' } : p === 'right' ? { left: 'calc(50% + 22px)', top: '50%', transform: 'translateY(-50%)' } : null }, 'Tooltip ' + p),
+              h(DS.Button, { level: 'tertiary', size: 'sm', style: p === 'bottom' ? { transform: 'translateY(-12px)' } : null }, 'Trigger')
             ))
           )
         ),
@@ -2201,6 +2203,30 @@ class Component extends DCLogic {
             h('div', { className: 'fpt-library-modal-head' }, h('div', { style: { flex: 1, fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, 'Xóa bản ghi này?'), h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })),
             h('div', { className: 'fpt-library-modal-body' }, 'Hành động này không thể hoàn tác. Vui lòng kiểm tra trước khi tiếp tục.'),
             h('div', { className: 'fpt-library-modal-foot' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Button, { level: 'primary', size: 'sm', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' } }, 'Xóa'))
+          ))
+        ),
+        variantGroup('Cảnh báo có dữ liệu liên quan — Alert + danh sách',
+          h('div', { className: 'fpt-library-modal-stage' }, h('div', { className: 'fpt-library-modal-card' },
+            h('div', { className: 'fpt-library-modal-head' }, h('div', { style: { flex: 1, fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, 'Tắt URL đang có Landing Page chạy?'), h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })),
+            h('div', { className: 'fpt-library-modal-body', style: { display: 'flex', flexDirection: 'column', gap: 'var(--gap-md)' } },
+              h(DS.Alert, { theme: 'danger', title: 'Người truy cập có thể gặp lỗi 404' }, 'Landing Page đang chạy trên URL này. Nếu tiếp tục, trang sẽ chuyển sang Tạm ẩn.'),
+              h('div', { style: { fontSize: 'var(--fs-body-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--color-text)' } }, 'Landing Page đang chạy'),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 'var(--gap-md)', padding: 'var(--space-3) var(--space-4)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' } }, h(DS.Badge, { theme: 'neutral' }, 'LDP'), h('span', { style: { fontWeight: 'var(--fw-medium)' } }, 'Chương trình ưu đãi demo'))
+            ),
+            h('div', { className: 'fpt-library-modal-foot' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Button, { level: 'primary', size: 'sm', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' } }, 'Vẫn tắt URL'))
+          ))
+        ),
+        variantGroup('Xung đột dữ liệu — tiêu đề có icon cảnh báo',
+          h('div', { className: 'fpt-library-modal-stage' }, h('div', { className: 'fpt-library-modal-card' },
+            h('div', { className: 'fpt-library-modal-head' },
+              h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: 'var(--gap-md)', fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)' }), 'Route-name đang được sử dụng'),
+              h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })
+            ),
+            h('div', { className: 'fpt-library-modal-body' },
+              'Route-name ', h('strong', { style: { color: 'var(--color-danger-text)' } }, 'int-giga-fptvn'), ' đang được sử dụng tại gói ', h('strong', null, 'Internet Giga'), '. Mỗi route-name chỉ tồn tại ở một gói duy nhất.',
+              h('p', { style: { margin: 'var(--space-3) 0 0', color: 'var(--color-danger-text)' } }, 'Nếu tiếp tục, route-name sẽ được chuyển khỏi gói cũ.')
+            ),
+            h('div', { className: 'fpt-library-modal-foot' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Button, { level: 'primary', size: 'sm' }, 'Xác nhận áp dụng'))
           ))
         ),
         codeBox("this.confirm(title, message, onYes, danger)  // đơn giản, qua §17\nthis.openModal({ title, description, render: () => ... })  // modal có nội dung tùy biến"),
@@ -2326,7 +2352,6 @@ class Component extends DCLogic {
           )
         ),
         h('div', { className: 'fpt-table-doc-highlights' }, ...highlights.map(([value, label]) => h('div', { key: value }, h('strong', null, value), h('span', null, label)))),
-        h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: 'eye-line', onClick: () => jumpToDocSection(doc.slug + '-section-' + (isLayout ? 9 : 6)) }, isLayout ? 'Xem ảnh 20 bảng' : 'Xem ảnh Trước / Sau'),
         h('nav', { className: 'fpt-table-doc-toc', 'aria-label': 'Mục lục ' + doc.title },
           h('strong', null, 'Trong tài liệu này'),
           h('div', null, ...navSections.map(({ section, i }) => h('button', { key: i, type: 'button', 'data-doc-target': doc.slug + '-section-' + i, onClick: () => jumpToDocSection(doc.slug + '-section-' + i) }, section.title)))
