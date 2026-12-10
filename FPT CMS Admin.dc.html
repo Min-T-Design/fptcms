@@ -16049,8 +16049,8 @@ class Component extends DCLogic {
                   h2(DS2.Radio, { name: 'cc-features-tabmode', label: 'Không tab', checked: single, onChange: () => self.setState({ tabMode: 'single' }) })
                 )
               ),
-              h2('div', { key: 'listhdr', style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px', color: 'var(--color-text-subtle)', marginBottom: 10, paddingBottom: 6, borderBottom: '1px solid var(--color-border)' } }, 'DANH SÁCH TAB TÍNH NĂNG'),
-              items.map((it, i) => {
+              !single && h2('div', { key: 'listhdr', style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px', color: 'var(--color-text-subtle)', marginBottom: 10, paddingBottom: 6, borderBottom: '1px solid var(--color-border)' } }, 'DANH SÁCH TAB TÍNH NĂNG'),
+              (single ? items.slice(0, 1) : items).map((it, i) => {
                 const isOver = dragFrom >= 0 && dragFrom !== i && dragOver === i;
                 return h2('div', { key: it.id, draggable: !single,
                   onDragStart: () => { if (single) return; self.setState({ dragFrom: i }); },
@@ -16063,7 +16063,7 @@ class Component extends DCLogic {
                       !single && h2(DS2.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab' } }),
                       h2('span', { style: { fontSize: 12, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '.05em' } }, (single ? 'Ảnh ' : 'Tab ') + (i + 1))
                     ),
-                    items.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmIdx: i }) })
+                    !single && items.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmIdx: i }) })
                   ),
                   !single && fldF('Tên tab', h2(DS2.Input, { value: it.name || '', onChange: e => self.upd(it.id, { name: e.target.value }) }), true),
                   mFldF('Ảnh Desktop', 'URL ảnh desktop...', '≤200KB'),
@@ -16071,7 +16071,7 @@ class Component extends DCLogic {
                   fldF('URL', h2(FptUrlInput, { value: it.url || '', onChange: e => self.upd(it.id, { url: e.target.value }), placeholder: '/tinh-nang/...' }), false)
                 );
               }),
-              h2(DS2.Button, { level: 'secondary', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed', marginTop: 4 }, onClick: () => self.setState(s => ({ items: [...s.items, { id: s.nextId, name: 'Tab ' + (s.items.length + 1), imgDesktop: '', imgMobile: '', url: '' }], nextId: s.nextId + 1 })) }, 'Thêm Tab tính năng'),
+              !single && h2(DS2.Button, { level: 'secondary', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed', marginTop: 4 }, onClick: () => self.setState(s => ({ items: [...s.items, { id: s.nextId, name: 'Tab ' + (s.items.length + 1), imgDesktop: '', imgMobile: '', url: '' }], nextId: s.nextId + 1 })) }, 'Thêm Tab tính năng'),
               confirmIdx !== null && h2(DS2.Modal, { open: true, onClose: () => self.setState({ confirmIdx: null }), title: 'Xóa mục này?', description: 'Mục này sẽ bị xóa khỏi danh sách. Hành động này không thể hoàn tác.' },
                 h2('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
                   h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmIdx; self.setState(s => ({ items: s.items.filter((_, j) => j !== idx), confirmIdx: null })); } }, 'Xóa'),
