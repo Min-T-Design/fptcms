@@ -3158,7 +3158,9 @@ function Tabs({
   return /*#__PURE__*/React.createElement("div", _extends({
     role: "tablist",
     style: {
-      display: "flex",
+      display: pill && !fullWidth ? "inline-flex" : "flex",
+      width: pill && !fullWidth ? "fit-content" : "100%",
+      maxWidth: "100%",
       gap: pill ? 4 : 4,
       alignItems: "stretch",
       padding: pill ? 4 : 0,

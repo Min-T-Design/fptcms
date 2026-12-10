@@ -1,0 +1,4561 @@
+{
+ "meta": {
+  "title": "Chuẩn layout bảng — CMS",
+  "generated": "2026-10-29",
+  "measuredViewports": [
+   1920,
+   1440
+  ],
+  "updated": "2026-10-29: Quản lý Menu — Tên menu rộng 280 (tối thiểu cứng), thêm tuỳ chọn minWidth của cột; đo thêm Menu ở 1502px (MacBook 14 inch); tooltip nhanh cho chữ bị cắt (hiện sau 120ms thay cho tooltip mặc định ~1 giây).",
+  "source": "Bản demo FPT CMS Admin.dc.html + _ds/…/_ds_bundle.js (DS.Table). Số liệu đo bằng Chrome headless trên dữ liệu demo hiện tại (có hàng cực đoan).",
+  "scope": "15 module / 20 bảng: nhóm NỘI DUNG SẢN PHẨM + QUẢN LÝ NỘI DUNG (CMS). Ngoài phạm vi: Quản lý hệ thống, Báo cáo, Dashboards.",
+  "tableMinWidthRule": "min-width của bảng = Σ (max(width khai báo, minWidth) của từng cột, cột không khai báo = 150, cột Thao tác = 56). Bảng rộng = max(khung chứa, min-width).",
+  "columnMinWidth": "Cột ưu tiên khai báo thêm minWidth (cùng giá trị với width): trình duyệt không co cột này dưới mức đó, các cột khác co thay. Hiện chỉ Quản lý Menu › Tên menu dùng (280)."
+ },
+ "frame": {
+  "1440": {
+   "sidebar": 248,
+   "contentPadding": 28,
+   "tableContainer": 1134
+  },
+  "1920": {
+   "sidebar": 248,
+   "contentPadding": 28,
+   "tableContainer": 1614
+  }
+ },
+ "cell": {
+  "dense": true,
+  "th": {
+   "pad": "8px 12px",
+   "fs": "12px",
+   "fw": "700",
+   "ls": "0.36px",
+   "tt": "uppercase",
+   "color": "rgb(126, 126, 126)",
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  "td": {
+   "pad": "8px 12px",
+   "fs": "14px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(13, 13, 13)",
+   "bb": "1px solid rgb(234, 234, 234)",
+   "ff": "Inter, system-ui, -apple-system, \"Segoe "
+  },
+  "headerHeight": 32,
+  "rowMinHeight": 57,
+  "tokens": {
+   "--color-border": "rgb(226,226,226)",
+   "--color-border-pale": "rgb(234,234,234)",
+   "--color-surface": "rgb(255,255,255)",
+   "--color-surface-alt": "rgb(252,252,252)",
+   "--color-text": "rgb(13,13,13)",
+   "--color-text-subtle": "rgb(126,126,126)",
+   "--color-accent": "rgb(243,101,35)",
+   "--color-accent-text": "rgb(173,57,2)",
+   "--color-danger": "rgb(229,83,46)",
+   "--radius-base": "12px",
+   "--font-sans": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+   "--font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"
+  }
+ },
+ "tables": [
+  {
+   "id": "T01",
+   "moduleId": "pdh-sku",
+   "group": "NỘI DUNG SẢN PHẨM",
+   "module": "Nội dung sản phẩm",
+   "tab": null,
+   "name": "Nội dung sản phẩm",
+   "demoHash": "#module=pdh-sku",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 13,
+   "tableMinWidth": 1948,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1948,
+     "overflowPx": 814,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1948,
+     "overflowPx": 334,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 68
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "STT",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 55.7,
+     "width1440": 55.7,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên hệ thống",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 300,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 292,
+     "width1440": 292,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Internet Giga - Siêu tốc độ cho gia đìnhINT-"
+    },
+    {
+     "header": "Tên hiển thị",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 300,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 291.5,
+     "width1440": 291.5,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Internet Giga - Siêu tốc độ cho gia đình"
+    },
+    {
+     "header": "Route name",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 180,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 176.8,
+     "width1440": 176.8,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "int-giga-fptvn"
+    },
+    {
+     "header": "Loại sản phẩm",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.3,
+     "width1440": 139.3,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Gói Internet"
+    },
+    {
+     "header": "Hệ thống",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 100,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 99.6,
+     "width1440": 99.6,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "ECP"
+    },
+    {
+     "header": "Giá Min",
+     "align": "right",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 119.2,
+     "width1440": 119.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "215.000đ"
+    },
+    {
+     "header": "Giá Max",
+     "align": "right",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 119.3,
+     "width1440": 119.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "315.000đ"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.3,
+     "width1440": 139.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin User"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 147.4,
+     "width1440": 147.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "02/05/2026 09:10"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.7,
+     "width1440": 139.7,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 147.4,
+     "width1440": 147.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "20/05/2026 13:40"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 80.7,
+     "width1440": 80.7,
+     "kinds": [
+      "ghim phải",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T02",
+   "moduleId": "cms-display",
+   "group": "NỘI DUNG SẢN PHẨM",
+   "module": "Thông tin checkout",
+   "tab": "Chương trình Banner & Popup",
+   "name": "Thông tin checkout › Chương trình Banner & Popup",
+   "demoHash": "#module=cms-display",
+   "demoTab": "Chương trình Banner & Popup",
+   "rows": 4,
+   "columns": 11,
+   "tableMinWidth": 1532,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1532,
+     "overflowPx": 398,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 69,
+    "max": 97
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tên chương trình",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 161.1,
+     "width1440": 151.4,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Ưu đãi Combo Thể thao Hè 2026"
+    },
+    {
+     "header": "Gói bán áp dụng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 144.6,
+     "width1440": 137.9,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "INT-SKYSA-SMAX"
+    },
+    {
+     "header": "Trang đăng ký",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 141.2,
+     "width1440": 130.6,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Banner Hero Hè 2026; Popup Flash Sale"
+    },
+    {
+     "header": "Trang thanh toán",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 166.4,
+     "width1440": 157,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Banner Thanh toán An Tâm; Popup Ưu đãi Thanh"
+    },
+    {
+     "header": "Trang hoàn tất đơn hàng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 215.6,
+     "width1440": 208.6,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Banner Cảm ơn; Banner Tải App HiFPT; Popup T"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 111.1,
+     "width1440": 111.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 129.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 136,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 135.6,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 136,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T03",
+   "moduleId": "cms-payment",
+   "group": "NỘI DUNG SẢN PHẨM",
+   "module": "Phương thức Thanh toán",
+   "tab": null,
+   "name": "Phương thức Thanh toán",
+   "demoHash": "#module=cms-payment",
+   "demoTab": null,
+   "rows": 8,
+   "columns": 8,
+   "tableMinWidth": 1188,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1188,
+     "overflowPx": 54,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "STT",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 75,
+     "width1440": 55.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên cấu hình",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 220,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 294.6,
+     "width1440": 207.1,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Cấu hình 1"
+    },
+    {
+     "header": "Gói bán",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 280,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 375,
+     "width1440": 258,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "INT-GIGAINT-SKYINT-META"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 187.5,
+     "width1440": 138.8,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Đặng Xuân Phong"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 198.2,
+     "width1440": 145.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "16/07/2026 16:07"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 187.5,
+     "width1440": 139.2,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "tannn40"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 198.3,
+     "width1440": 145.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/07/2026 11:14"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T04",
+   "moduleId": "badge-tag",
+   "group": "NỘI DUNG SẢN PHẨM",
+   "module": "Quản lý Badge/Tag",
+   "tab": null,
+   "name": "Quản lý Badge/Tag",
+   "demoHash": "#module=badge-tag",
+   "demoTab": null,
+   "rows": 6,
+   "columns": 11,
+   "tableMinWidth": 1642,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1642,
+     "overflowPx": 508,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1642,
+     "overflowPx": 28,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 69,
+    "max": 97
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Xem trước",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 130,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 284,
+     "width1440": 284,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "HOT"
+    },
+    {
+     "header": "Tên Badge/Tag",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 190,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 153.4,
+     "width1440": 153.4,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "HOT"
+    },
+    {
+     "header": "Phân loại",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 240,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 168.2,
+     "width1440": 168.2,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Card góiCheck outMenu"
+    },
+    {
+     "header": "Màu nền",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 121.2,
+     "width1440": 121.2,
+     "kinds": [
+      "monospace"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "#ef4444"
+    },
+    {
+     "header": "Màu chữ",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 121.2,
+     "width1440": 121.2,
+     "kinds": [
+      "monospace"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "#ffffff"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 151,
+     "width1440": 151,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 129.3,
+     "width1440": 129.3,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin User"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.6,
+     "width1440": 139.6,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "02/05/2026 09:10"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 136.3,
+     "width1440": 136.3,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "24092 - Nguyễn"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.7,
+     "width1440": 139.7,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "20/05/2026 13:40"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T05",
+   "moduleId": "urls",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Quản lý URL",
+   "tab": null,
+   "name": "Quản lý URL",
+   "demoHash": "#module=urls",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 11,
+   "tableMinWidth": 1676,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1676,
+     "overflowPx": 542,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1676,
+     "overflowPx": 62,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 43.4,
+     "width1440": 43.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Slug URL",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 230,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 217.9,
+     "width1440": 217.9,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "└─dang-ky-moi-goi-internet-toc-do-cao-kem-th"
+    },
+    {
+     "header": "Loại",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 130,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 128.8,
+     "width1440": 128.8,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    },
+    {
+     "header": "Đường dẫn",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 300,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 284.2,
+     "width1440": 284.2,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "fpt.vn/chuong-trinh-uu-dai-dac-biet-danh-cho"
+    },
+    {
+     "header": "URL con",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 90,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 88.9,
+     "width1440": 88.9,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    },
+    {
+     "header": "Đang dùng bởi",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 250,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 247.2,
+     "width1440": 247.2,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trang · Chương trình ưu đãi đặc biệt dành ch"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 135.1,
+     "width1440": 135.1,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy Linh Phương Anh"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 146.5,
+     "width1440": 146.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "27/10/2026 09:15"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.3,
+     "width1440": 139.3,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy Linh Phương Anh"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 146.5,
+     "width1440": 146.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "27/10/2026 09:15"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T06",
+   "moduleId": "pages",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Quản lý Trang (Pages)",
+   "tab": null,
+   "name": "Quản lý Trang (Pages)",
+   "demoHash": "#module=pages",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 8,
+   "tableMinWidth": 976,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1134,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 68
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 44,
+     "width1440": 44,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Trang",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 448,
+     "width1440": 225.5,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "FPT Play detailtruyen-hinh-fpt-play/detail"
+    },
+    {
+     "header": "Tiêu đề",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 448,
+     "width1440": 190.5,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "FPT Play detail"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Văn An"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "05/04/2026 23:19"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Văn An"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "05/04/2026 23:19"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T07",
+   "moduleId": "sections",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Quản lý Sections",
+   "tab": null,
+   "name": "Quản lý Sections",
+   "demoHash": "#module=sections",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 10,
+   "tableMinWidth": 1646,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1646,
+     "overflowPx": 512,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1646,
+     "overflowPx": 32,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 69
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 43.2,
+     "width1440": 43.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Section",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 260,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 241.2,
+     "width1440": 241.2,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Khối ưu đãi chiến dịch mùa hèkhoi-uu-dai-chi"
+    },
+    {
+     "header": "Thuộc trang",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 320,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 309.9,
+     "width1440": 309.9,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Landing page chiến dịch khuyến mãi Internet "
+    },
+    {
+     "header": "Block",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 280,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 274.1,
+     "width1440": 274.1,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Block gói cước Internet Giga kèm Combo truyề"
+    },
+    {
+     "header": "Loại",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 108.8,
+     "width1440": 108.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "product_list"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 138.5,
+     "width1440": 138.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 146.5,
+     "width1440": 146.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "02/10/2026 08:45"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.3,
+     "width1440": 139.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 146.5,
+     "width1440": 146.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "02/10/2026 08:45"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T08",
+   "moduleId": "blocks",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Quản lý Blocks",
+   "tab": null,
+   "name": "Quản lý Blocks",
+   "demoHash": "#module=blocks",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 9,
+   "tableMinWidth": 1296,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1296,
+     "overflowPx": 162,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 69,
+    "max": 69
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 44,
+     "width1440": 44,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Block",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 419.8,
+     "width1440": 162.2,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Internet cá nhân trang danh mụcinternet-ca-n"
+    },
+    {
+     "header": "Tên section",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 320,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 320,
+     "width1440": 320,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Các gói nổi bật"
+    },
+    {
+     "header": "Loại",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 156.2,
+     "width1440": 95.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Slider · Internet"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/04/2026 14:31"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/04/2026 14:31"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T09",
+   "moduleId": "cms-menu",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Quản lý Menu",
+   "tab": null,
+   "name": "Quản lý Menu",
+   "demoHash": "#module=cms-menu",
+   "demoTab": null,
+   "rows": 10,
+   "columns": 11,
+   "tableMinWidth": 1372,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1372,
+     "overflowPx": 238,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 50.7,
+     "width1440": 41.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên menu",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 280,
+     "hardMinWidth": 280,
+     "declaredMode": "px",
+     "width1920": 322.5,
+     "width1440": 280,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Sản phẩm dịch vụ"
+    },
+    {
+     "header": "Loại",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 100,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 115.2,
+     "width1440": 97.6,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Category"
+    },
+    {
+     "header": "Link URL",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 161.3,
+     "width1440": 134.8,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "/san-pham"
+    },
+    {
+     "header": "Vị trí",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 92,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 106,
+     "width1440": 88.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Header"
+    },
+    {
+     "header": "Target",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 84,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 96.8,
+     "width1440": 79.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "_self"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 161.3,
+     "width1440": 133.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 170.5,
+     "width1440": 141.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "29/01/2026 09:40"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 161.3,
+     "width1440": 137,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 170.6,
+     "width1440": 141.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "29/01/2026 09:40"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T10",
+   "moduleId": "landing",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Cấu trúc Trang",
+   "module": "Landing Page (LDP)",
+   "tab": null,
+   "name": "Landing Page (LDP)",
+   "demoHash": "#module=landing",
+   "demoTab": null,
+   "rows": 8,
+   "columns": 11,
+   "tableMinWidth": 1612,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1612,
+     "overflowPx": 478,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 67,
+    "max": 76
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tên Trang (Campaign)",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 220,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 211.4,
+     "width1440": 211.1,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Khuyến mãi Internet Tháng 5Lead Gen"
+    },
+    {
+     "header": "Template",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 173.3,
+     "width1440": 173.3,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "LDP Internet"
+    },
+    {
+     "header": "Loại LDP",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 190,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 174,
+     "width1440": 173.5,
+     "kinds": [
+      "chip / badge",
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "LDP thường"
+    },
+    {
+     "header": "URL",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 160,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 136.2,
+     "width1440": 135.6,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "/khuyen-mai/internet-thang-5"
+    },
+    {
+     "header": "Thời gian hiệu lực",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 160.5,
+     "width1440": 160.5,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "01/05/26 – 31/05/26"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 112.5,
+     "width1440": 112.5,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Đang chạy"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 130.3,
+     "width1440": 130,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hà Linh"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 135.4,
+     "width1440": 135.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "28/04/26"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 138.6,
+     "width1440": 138.6,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hà Linh"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 143.8,
+     "width1440": 143.7,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "18/05/26"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T11",
+   "moduleId": "banner",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Media & Quảng bá",
+   "module": "Quản lý Banner",
+   "tab": null,
+   "name": "Quản lý Banner",
+   "demoHash": "#module=banner",
+   "demoTab": null,
+   "rows": 8,
+   "columns": 12,
+   "tableMinWidth": 1640,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1640,
+     "overflowPx": 506,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1640,
+     "overflowPx": 26,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 66,
+    "med": 66,
+    "max": 66
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "STT",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 55.2,
+     "width1440": 55.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên Banner",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 240,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 228.7,
+     "width1440": 228.7,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Banner Hero Trang Chủ Q3Trang thường"
+    },
+    {
+     "header": "Trang áp dụng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 170,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 165.5,
+     "width1440": 165.5,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trang chủ"
+    },
+    {
+     "header": "Link URL",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 190,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 183,
+     "width1440": 183,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "/khuyen-mai-quy-3"
+    },
+    {
+     "header": "Thời gian",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 170,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 161,
+     "width1440": 161,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "01/08/2026 – 31/08/2026"
+    },
+    {
+     "header": "Thứ tự",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 72,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 71.9,
+     "width1440": 71.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "1"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 111.1,
+     "width1440": 111.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 138.3,
+     "width1440": 138.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 142.1,
+     "width1440": 142.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "20/07/2026"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.3,
+     "width1440": 139.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 145.9,
+     "width1440": 145.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "20/07/2026"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T12",
+   "moduleId": "cms-popup",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Media & Quảng bá",
+   "module": "Quản lý Popup",
+   "tab": null,
+   "name": "Quản lý Popup",
+   "demoHash": "#module=cms-popup",
+   "demoTab": null,
+   "rows": 9,
+   "columns": 10,
+   "tableMinWidth": 1356,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1356,
+     "overflowPx": 222,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 71
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 51.3,
+     "width1440": 42.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên Popup",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 200,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 233.2,
+     "width1440": 185.8,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Flash Sale T5"
+    },
+    {
+     "header": "Trang áp dụng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 190,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 221.6,
+     "width1440": 182.6,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")",
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trang chủ"
+    },
+    {
+     "header": "Thời gian",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 170,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 198.2,
+     "width1440": 159.1,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "15/05/2026 – 20/05/2026"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.9,
+     "width1440": 119,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Đang chạy"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 163.3,
+     "width1440": 138,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 172.6,
+     "width1440": 146,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 163.3,
+     "width1440": 139.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 172.7,
+     "width1440": 146,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T13",
+   "moduleId": "ads",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Media & Quảng bá",
+   "module": "Quản lý Quảng cáo",
+   "tab": "Danh sách quảng cáo",
+   "name": "Quản lý Quảng cáo › Danh sách quảng cáo",
+   "demoHash": "#module=ads",
+   "demoTab": "Danh sách quảng cáo",
+   "rows": 6,
+   "columns": 11,
+   "tableMinWidth": 1686,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1686,
+     "overflowPx": 552,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1686,
+     "overflowPx": 72,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 39.3,
+     "width1440": 39.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tiêu đề",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 320,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 227.7,
+     "width1440": 227.7,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Combo Internet V.VIP chỉ từ 220K: Xem Ngoại "
+    },
+    {
+     "header": "Khung quảng cáo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 170,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 324,
+     "width1440": 324,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Combo Internet Ngoại Hạng Anh"
+    },
+    {
+     "header": "URL",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 200,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.9,
+     "width1440": 139.9,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "https://fpt.vn/shop/internet/register/combo-"
+    },
+    {
+     "header": "Thời gian quảng cáo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 190,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 182.4,
+     "width1440": 182.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Từ11/08/2026 00:00Đến31/12/2026 23:59"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 130,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 123,
+     "width1440": 123,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Đang chạy"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 130.9,
+     "width1440": 130.9,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin User"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 142.1,
+     "width1440": 142.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "11/08/2026 09:15"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 137.5,
+     "width1440": 137.5,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 141.2,
+     "width1440": 141.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "25/08/2026 14:30"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T14",
+   "moduleId": "ads",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Media & Quảng bá",
+   "module": "Quản lý Quảng cáo",
+   "tab": "Khung quảng cáo",
+   "name": "Quản lý Quảng cáo › Khung quảng cáo",
+   "demoHash": "#module=ads",
+   "demoTab": "Khung quảng cáo",
+   "rows": 5,
+   "columns": 9,
+   "tableMinWidth": 1292,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1292,
+     "overflowPx": 158,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tên khung quảng cáo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 220,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 267.2,
+     "width1440": 211.9,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Combo Internet Ngoại Hạng Anh"
+    },
+    {
+     "header": "Vị trí",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 200,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 242.9,
+     "width1440": 174.5,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trên header"
+    },
+    {
+     "header": "Số quảng cáo",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148.6,
+     "width1440": 122.3,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 130,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 157.9,
+     "width1440": 126.2,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 170,
+     "width1440": 130.8,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin User"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 179.7,
+     "width1440": 144.6,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "01/06/2026 09:00"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 170,
+     "width1440": 138.7,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 179.8,
+     "width1440": 144.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "12/08/2026 15:20"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T15",
+   "moduleId": "news",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý Tin tức",
+   "tab": "Danh sách Bài viết",
+   "name": "Quản lý Tin tức › Danh sách Bài viết",
+   "demoHash": "#module=news",
+   "demoTab": "Danh sách Bài viết",
+   "rows": 7,
+   "columns": 14,
+   "tableMinWidth": 1482,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1482,
+     "overflowPx": 348,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 69,
+    "med": 69,
+    "max": 69
+   },
+   "headerHeight": 37,
+   "cols": [
+    {
+     "header": "(không tiêu đề)",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 40,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 44,
+     "width1440": 44,
+     "kinds": [
+      "switch / checkbox"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    },
+    {
+     "header": "Ảnh",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 68,
+     "width1440": 68,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    },
+    {
+     "header": "Tiêu đề & Slug",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 220,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 207,
+     "width1440": 126.5,
+     "kinds": [
+      "monospace",
+      "cắt 2 dòng",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Lắp đặt mạng FPT khuyến mãi hè 2026 cực sốc/"
+    },
+    {
+     "header": "Nổi bật",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 64,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 75,
+     "width1440": 75,
+     "kinds": [
+      "switch / checkbox"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    },
+    {
+     "header": "Kênh",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 96,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 115.8,
+     "width1440": 115.8,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "FPT Telecom"
+    },
+    {
+     "header": "Chuyên mục",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 128.4,
+     "width1440": 128.4,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Tin khuyến mãi"
+    },
+    {
+     "header": "Ngày đăng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 90,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 103.4,
+     "width1440": 103.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "22/05/2026"
+    },
+    {
+     "header": "Lượt xem",
+     "align": "right",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 78,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 104,
+     "width1440": 104,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "342"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 96,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 102.8,
+     "width1440": 102.8,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Đã đăng"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 137,
+     "width1440": 118.2,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 146.1,
+     "width1440": 134.6,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "17/05/2026 00:00"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 139.2,
+     "width1440": 134,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 145.4,
+     "width1440": 129.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "22/05/2026"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T16",
+   "moduleId": "news",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý Tin tức",
+   "tab": "Chuyên mục",
+   "name": "Quản lý Tin tức › Chuyên mục",
+   "demoHash": "#module=news",
+   "demoTab": "Chuyên mục",
+   "rows": 10,
+   "columns": 14,
+   "tableMinWidth": 1650,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1650,
+     "overflowPx": 516,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1650,
+     "overflowPx": 36,
+     "scrollsHorizontally": true
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "#",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 44,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 42.8,
+     "width1440": 42.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Tên chuyên mục",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 220,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 202.8,
+     "width1440": 202.8,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Tin khuyến mãi"
+    },
+    {
+     "header": "Slug",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 129.6,
+     "width1440": 129.6,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "tin-khuyen-mai"
+    },
+    {
+     "header": "Chuyên mục cha",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148.3,
+     "width1440": 148.3,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "—"
+    },
+    {
+     "header": "Kiểu giao diện",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 121.3,
+     "width1440": 121.3,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "grid"
+    },
+    {
+     "header": "Cấp",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 64,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 61.1,
+     "width1440": 61.1,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "1"
+    },
+    {
+     "header": "Thứ tự",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 80,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 78.2,
+     "width1440": 78.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "1"
+    },
+    {
+     "header": "Số bài",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 80,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 84.7,
+     "width1440": 84.7,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "8"
+    },
+    {
+     "header": "Tình trạng",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 118.1,
+     "width1440": 118.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 136.8,
+     "width1440": 136.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 144.8,
+     "width1440": 144.8,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 138.6,
+     "width1440": 138.6,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 144.9,
+     "width1440": 144.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T17",
+   "moduleId": "news",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý Tin tức",
+   "tab": "Quản lý Tags",
+   "name": "Quản lý Tin tức › Quản lý Tags",
+   "demoHash": "#module=news",
+   "demoTab": "Quản lý Tags",
+   "rows": 5,
+   "columns": 9,
+   "tableMinWidth": 1232,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1232,
+     "overflowPx": 98,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tên Tag",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 361.2,
+     "width1440": 172,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "#internet"
+    },
+    {
+     "header": "Slug",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 361.1,
+     "width1440": 168.2,
+     "kinds": [
+      "monospace",
+      "cắt 1 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "internet"
+    },
+    {
+     "header": "Số bài dùng",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 106.6,
+     "width1440": 106.6,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "2"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 111.1,
+     "width1440": 111.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Minh Khoa"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "23/02/2026 10:43"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T18",
+   "moduleId": "news",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý Tin tức",
+   "tab": "Cấu hình Thông tin hay",
+   "name": "Quản lý Tin tức › Cấu hình Thông tin hay",
+   "demoHash": "#module=news",
+   "demoTab": "Cấu hình Thông tin hay",
+   "rows": 3,
+   "columns": 7,
+   "tableMinWidth": 932,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1134,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tag",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 246.6,
+     "width1440": 122.9,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "#camera"
+    },
+    {
+     "header": "SKUs liên kết",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": null,
+     "hardMinWidth": null,
+     "declaredMode": "auto",
+     "width1920": 710.7,
+     "width1440": 354.4,
+     "kinds": [
+      "nhiều chip (≤3 + \"+N\")"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "CAM-IQ3CAM-IQ4S"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "21/02/2026 14:59"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 140,
+     "width1440": 140,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Thị Thùy"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 148,
+     "width1440": 148,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "21/02/2026 14:59"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 80.7,
+     "width1440": 80.7,
+     "kinds": [
+      "ghim phải",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T19",
+   "moduleId": "faq",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý FAQ",
+   "tab": "Danh sách Câu hỏi (FAQ)",
+   "name": "Quản lý FAQ › Danh sách Câu hỏi (FAQ)",
+   "demoHash": "#module=faq",
+   "demoTab": "Danh sách Câu hỏi (FAQ)",
+   "rows": 10,
+   "columns": 8,
+   "tableMinWidth": 1242,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1242,
+     "overflowPx": 108,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 64,
+    "med": 64,
+    "max": 80
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Câu hỏi",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 340,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 417.7,
+     "width1440": 275.4,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Làm thế nào để thanh toán cước trực tuyến?FP"
+    },
+    {
+     "header": "Danh mục",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 150,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 205.2,
+     "width1440": 167.1,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Thanh toán cước"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 185.5,
+     "width1440": 151,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 172,
+     "width1440": 133.9,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Văn An"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 181.8,
+     "width1440": 135,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "14/01/2026"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 172,
+     "width1440": 138.4,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Trần Thị Bích"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 181.9,
+     "width1440": 143.2,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "20/03/2026"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  },
+  {
+   "id": "T20",
+   "moduleId": "faq",
+   "group": "QUẢN LÝ NỘI DUNG (CMS) › Bài viết & Nội dung",
+   "module": "Quản lý FAQ",
+   "tab": "Danh mục (Categories)",
+   "name": "Quản lý FAQ › Danh mục (Categories)",
+   "demoHash": "#module=faq",
+   "demoTab": "Danh mục (Categories)",
+   "rows": 5,
+   "columns": 9,
+   "tableMinWidth": 1222,
+   "frame": {
+    "1440": {
+     "wrap": 1134,
+     "table": 1222,
+     "overflowPx": 88,
+     "scrollsHorizontally": true
+    },
+    "1920": {
+     "wrap": 1614,
+     "table": 1614,
+     "overflowPx": 0,
+     "scrollsHorizontally": false
+    }
+   },
+   "rowHeight1920": {
+    "min": 57,
+    "med": 57,
+    "max": 57
+   },
+   "headerHeight": 32,
+   "cols": [
+    {
+     "header": "Tên danh mục",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 260,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 338,
+     "width1440": 238.9,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Thanh toán cước"
+    },
+    {
+     "header": "Ngôn ngữ",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 110,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 143,
+     "width1440": 107.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Tiếng Việt"
+    },
+    {
+     "header": "Số câu hỏi",
+     "align": "center",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 100,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 130,
+     "width1440": 99.7,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "4"
+    },
+    {
+     "header": "Trạng thái",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 120,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 156,
+     "width1440": 118.6,
+     "kinds": [
+      "chip / badge"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Hoạt động"
+    },
+    {
+     "header": "Người tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 182,
+     "width1440": 135.9,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Admin User"
+    },
+    {
+     "header": "Ngày tạo",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 192.4,
+     "width1440": 139.4,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "01/01/2026"
+    },
+    {
+     "header": "Người cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 140,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 182,
+     "width1440": 139,
+     "kinds": [
+      "cắt 2 dòng"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "Nguyễn Văn An"
+    },
+    {
+     "header": "Ngày cập nhật",
+     "align": "left",
+     "sticky": false,
+     "fit": false,
+     "declaredWidth": 148,
+     "hardMinWidth": null,
+     "declaredMode": "px",
+     "width1920": 192.5,
+     "width1440": 145,
+     "kinds": [],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": "18/05/2026"
+    },
+    {
+     "header": "Thao tác",
+     "align": "right",
+     "sticky": true,
+     "fit": true,
+     "declaredWidth": 56,
+     "hardMinWidth": null,
+     "declaredMode": "fit-min",
+     "width1920": 98,
+     "width1440": 98,
+     "kinds": [
+      "ghim phải",
+      "switch / checkbox",
+      "nút"
+     ],
+     "lines": null,
+     "chips": null,
+     "noClamp": false,
+     "maxWidth": null,
+     "sample": ""
+    }
+   ]
+  }
+ ]
+}

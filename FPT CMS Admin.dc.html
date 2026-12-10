@@ -34,8 +34,105 @@
   <link rel="stylesheet" href="_ds/fpt-design-system-4069b42b-a7c3-46ff-acb7-dddf8f633b9e/styles.css">
   <script src="_ds/fpt-design-system-4069b42b-a7c3-46ff-acb7-dddf8f633b9e/_ds_bundle.js"></script>
   <script src="./DatePicker.js"></script>
+  <script src="./docs/tables/guidelines.js"></script>
   <style>
     *{box-sizing:border-box}
+    /* Component reference: token-based layout, independent navigation scroll. */
+    .fpt-library{display:flex;flex-direction:column;gap:var(--gap-xl)}
+    .fpt-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-lg);flex-wrap:wrap}
+    .fpt-library-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:var(--gap-xl);align-items:start}
+    .fpt-library-nav{position:sticky;top:0;max-height:calc(100dvh - 112px);display:flex;flex-direction:column;min-height:0;padding:var(--space-4);gap:var(--gap-md);border:1px solid var(--color-border);border-radius:var(--radius-base);background:var(--color-surface)}
+    .fpt-library-nav-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--gap-md)}
+    .fpt-library-nav-item{width:100%;text-align:left;border:0;font:inherit;font-size:var(--fs-body-sm);padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);cursor:pointer;transition:background var(--dur-base)}
+    .fpt-library-nav-item:hover{background:var(--color-surface-alt)!important}
+    .fpt-library-nav-item:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+    .fpt-library-body{display:flex;flex-direction:column;gap:var(--gap-lg);min-width:0}
+    .fpt-library-group{width:100%;min-width:0;display:flex;flex-direction:column;gap:var(--gap-lg);padding:var(--space-6);border:1px solid var(--color-border);border-radius:var(--radius-base);background:var(--color-surface)}
+    .fpt-library-group-title{margin:0;font-size:var(--fs-body-sm);font-weight:var(--fw-bold);color:var(--color-text);line-height:var(--lh-normal)}
+    .fpt-library-examples{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--gap-lg);min-width:0}
+    .fpt-library-examples>*{max-width:100%;min-width:0}
+    .fpt-library-swatch{display:flex;flex-direction:column;align-items:flex-start;gap:var(--gap-sm);min-width:0;max-width:100%}
+    .fpt-library-swatch-preview{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-sm);min-height:var(--control-h-xs);min-width:0;max-width:100%}
+    .fpt-library-swatch-preview>*{min-width:0;max-width:100%}
+    .fpt-library-feedback-preview{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap-lg);align-items:start}
+    .fpt-library-tooltip-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:112px;padding:36px var(--space-5) var(--space-4);border:1px dashed var(--color-border);border-radius:var(--radius-base);background:var(--color-surface-alt)}
+    .fpt-library-tooltip-bubble{position:absolute;top:var(--space-3);left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--color-text);color:var(--color-surface);font-size:var(--fs-caption);line-height:1.4;text-align:center;box-shadow:var(--shadow-overlay);z-index:1}
+    .fpt-library-modal-stage{width:100%;min-width:0;padding:var(--space-5);border-radius:var(--radius-base);background:var(--color-overlay);display:flex;justify-content:center;align-items:center}
+    .fpt-library-modal-card{width:100%;max-width:460px;min-width:0;overflow:hidden;border:1px solid var(--color-border-pale);border-radius:var(--radius-xl);background:var(--color-surface);box-shadow:var(--shadow-overlay)}
+    .fpt-library-modal-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 0}
+    .fpt-library-modal-body{padding:12px 20px 18px;color:var(--color-text-muted);font-size:var(--fs-body-sm);line-height:1.55}
+    .fpt-library-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 18px}
+    .fpt-library-examples [role=tablist]{max-width:100%;min-width:0;flex-wrap:wrap;overflow:visible}
+    .fpt-library-examples nav[aria-label=Pagination]{max-width:100%;flex-wrap:wrap}
+    .fpt-table-docs{display:flex;flex-direction:column;gap:var(--gap-lg);min-width:0}
+    .fpt-table-docs h2{margin:0;font-size:var(--fs-subheading)}
+    .fpt-table-docs p{margin:0;line-height:var(--lh-relaxed);overflow-wrap:anywhere}
+    .fpt-table-doc{padding:var(--space-6);border:1px solid var(--color-border);border-radius:var(--radius-base);background:var(--color-surface);min-width:0;font-size:var(--fs-body-sm)}
+    .fpt-table-doc-header{display:flex;justify-content:space-between;align-items:start;gap:var(--gap-lg);flex-wrap:wrap}
+    .fpt-table-doc-highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--gap-md);margin:var(--space-6) 0}
+    .fpt-table-doc-highlights>div{display:flex;flex-direction:column;gap:var(--gap-sm);padding:var(--space-4);background:var(--color-surface-alt);border:1px solid var(--color-border);border-radius:var(--radius-sm)}
+    .fpt-table-doc-highlights strong{font-size:var(--fs-subheading);color:var(--color-text)}
+    .fpt-table-doc-highlights span{font-size:var(--fs-caption);color:var(--color-text-muted);line-height:var(--lh-relaxed)}
+    .fpt-table-doc-toc{position:sticky;top:calc(-1 * var(--space-7));z-index:20;margin:0 calc(-1 * var(--space-6)) var(--space-6);padding:var(--space-4) var(--space-6);background:var(--color-surface);border-block:1px solid var(--color-border);box-shadow:var(--shadow-sm);border-radius:0}
+    .fpt-table-doc-toc>div{display:flex;flex-wrap:wrap;gap:var(--gap-sm);margin-top:var(--space-3)}
+    .fpt-table-doc-toc button{font:inherit;font-size:var(--fs-caption);color:var(--color-accent-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);cursor:pointer;text-align:left}
+    .fpt-table-doc-toc button[aria-current="location"]{background:var(--color-accent-bg);border-color:var(--color-accent);font-weight:var(--fw-bold)}
+    .fpt-table-doc-toc button:hover{background:var(--color-accent-bg)}
+    .fpt-table-doc-toc button:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+    .fpt-table-doc-section{padding:var(--space-6) 0;border-top:1px solid var(--color-border);scroll-margin-top:var(--space-6)}
+    .fpt-table-doc-section h4{margin:0 0 var(--space-4);font-size:var(--fs-subheading);line-height:var(--lh-normal)}
+    .fpt-table-doc-section .fpt-table-doc-content h4{font-size:var(--fs-body-sm)}
+    .fpt-table-doc-intro{padding-top:0;border-top:0;color:var(--color-text-muted)}
+    .fpt-table-doc-spec{scroll-margin-top:var(--space-6)}
+    .fpt-table-doc-spec summary>span:first-child{margin-right:var(--space-3)}
+    .fpt-table-doc-spec-hint{font-size:var(--fs-caption);color:var(--color-text-muted);font-weight:var(--fw-normal)}
+    .fpt-table-doc-spec-controls{display:flex;align-items:center;flex-wrap:wrap;gap:var(--gap-sm);margin-bottom:var(--space-4)}
+    .fpt-table-doc-spec-controls p{flex-basis:100%}
+    .fpt-table-doc-source{font-size:var(--fs-caption);color:var(--color-text-muted);line-height:var(--lh-relaxed)}
+    .fpt-table-doc-source summary{cursor:pointer;margin-bottom:var(--space-3)}
+    .fpt-table-doc h3{margin:0 0 var(--space-3);font-size:var(--fs-subheading)}
+    .fpt-table-doc a{color:var(--color-accent-text);overflow-wrap:anywhere}
+    .fpt-table-doc details{border-top:1px solid var(--color-border);margin-top:var(--space-4);min-width:0}
+    .fpt-table-doc summary{padding:var(--space-4) 0;cursor:pointer;font-weight:var(--fw-bold);overflow-wrap:anywhere}
+    .fpt-table-doc summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+    .fpt-table-doc-content{display:flex;flex-direction:column;gap:var(--gap-md);min-width:0}
+    .fpt-table-doc-content ul{margin:0;padding-left:var(--space-6);line-height:var(--lh-relaxed)}
+    .fpt-table-doc-content code{font-family:var(--font-dev);font-size:var(--fs-caption);overflow-wrap:anywhere}
+    .fpt-table-doc-imagegroup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--gap-lg);align-items:start;min-width:0}
+    .fpt-table-doc-shot{margin:0;min-width:0;max-width:100%}
+    .fpt-table-doc-shot a{display:block;max-width:100%;border:1px solid var(--color-border);border-radius:var(--radius-sm);overflow:hidden;cursor:zoom-in}
+    .fpt-table-doc-shot img{display:block;width:auto;max-width:100%;height:auto}
+    .fpt-table-doc-shot figcaption{margin-top:var(--space-3);font-size:var(--fs-caption);color:var(--color-text-muted);line-height:var(--lh-relaxed);overflow-wrap:anywhere}
+    .fpt-table-doc-links{display:flex;flex-wrap:wrap;gap:var(--gap-lg);margin-top:var(--space-3)}
+    .fpt-table-doc-rows{display:flex;flex-direction:column;gap:var(--gap-sm)}
+    .fpt-table-doc-rows dl{margin:0;padding:var(--space-4);background:var(--color-surface-alt);border-radius:var(--radius-sm);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--gap-md)}
+    .fpt-table-doc-rows dl>div{min-width:0;overflow-wrap:anywhere}
+    .fpt-table-doc-rows dt{color:var(--color-text-muted);font-size:var(--fs-caption);margin-bottom:var(--space-2)}
+    .fpt-table-doc-rows dd{margin:0;line-height:var(--lh-relaxed)}
+    .fpt-library-rules{display:flex;flex-direction:column;gap:var(--gap-lg);min-width:0}
+    .fpt-library-rules h2{margin:0;font-size:var(--fs-subheading);font-weight:var(--fw-bold);line-height:var(--lh-normal)}
+    .fpt-library-rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--gap-lg);align-items:stretch}
+    .fpt-library-rule{min-width:0;padding:var(--space-6);border:1px solid;border-radius:var(--radius-base)}
+    .fpt-library-rule-do{background:var(--color-success-bg);border-color:color-mix(in srgb,var(--color-success) 35%,var(--color-success-bg))}
+    .fpt-library-rule-dont{background:var(--color-danger-bg);border-color:color-mix(in srgb,var(--color-danger) 35%,var(--color-danger-bg))}
+    .fpt-library-rule h3{margin:0 0 var(--space-3);font-size:var(--fs-body-sm);font-weight:var(--fw-bold);line-height:var(--lh-normal)}
+    .fpt-library-rule-do h3{color:var(--color-success-text)}
+    .fpt-library-rule-dont h3{color:var(--color-danger-text)}
+    .fpt-library-rule ul{margin:0;padding-left:var(--space-6);display:flex;flex-direction:column;gap:var(--gap-sm);font-size:var(--fs-body-sm);line-height:var(--lh-relaxed);color:var(--color-text);overflow-wrap:anywhere}
+    .fpt-library-code-card{border:1px solid var(--color-border);border-radius:var(--radius-base);box-shadow:var(--shadow-xs);background:var(--color-bg)}
+    .fpt-library-code-header{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-md);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-border);border-radius:var(--radius-base) var(--radius-base) 0 0;background:var(--color-surface-alt)}
+    .fpt-library-code-filename{font-family:var(--font-dev);font-size:var(--fs-caption);color:var(--color-text-muted)}
+    .fpt-library-code{margin:0;padding:var(--space-6);font-family:var(--font-dev);font-size:var(--fs-caption);line-height:var(--lh-relaxed);color:var(--color-text);white-space:pre-wrap;overflow-wrap:anywhere}
+    .fpt-library-code code{font:inherit}
+    .fpt-library-code .token-comment{color:var(--color-text-muted)}
+    .fpt-library-code .token-string{color:var(--color-info-text)}
+    .fpt-library-code .token-component,.fpt-library-code .token-keyword{color:var(--color-accent-text)}
+    .fpt-library-code .token-number{color:var(--color-success-text)}
+    .fpt-library-date-example{width:340px;max-width:100%;min-width:0}
+    .fpt-library-date-example>.fpt-library-swatch-preview{width:100%}
+    .fpt-library-wide{grid-column:1/-1;min-width:0}
+    @media(max-width:900px){.fpt-library-layout{grid-template-columns:minmax(0,1fr)}.fpt-library-nav{position:static;max-height:320px}}
+
     html,body{margin:0;padding:0}
     button,input,select,textarea{font-family:inherit}
     body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--color-bg);color:var(--color-text);-webkit-font-smoothing:antialiased}
@@ -1569,6 +1666,126 @@ class Component extends DCLogic {
       fpttagpicker: { name: 'FptTagPicker', count: 5, path: 'module-scope trong FPT CMS Admin.dc.html', desc: 'Multi-select menu nổi position:fixed, không bị cắt bởi overflow:hidden (§8).' },
     };
 
+    // Project guidance: reference layout with rules tailored to each component.
+    const USAGE_RULES = {
+      avatar: {
+        do: ['Dùng ảnh đại diện hoặc chữ viết tắt để nhận diện người dùng.', 'Giữ kích thước nhất quán trong cùng một danh sách.'],
+        dont: ['Dùng avatar thay cho tên khi cần phân biệt người dùng.', 'Chỉ dùng chấm màu để truyền đạt trạng thái.']
+      },
+      badge: {
+        do: ['Dùng nhãn ngắn, mô tả rõ trạng thái của bản ghi.', 'Dùng cùng theme cho cùng trạng thái trong mọi module.'],
+        dont: ['Chỉ dùng màu mà không có nội dung trạng thái.', 'Dùng badge làm nút thực hiện hành động.']
+      },
+      button: {
+        do: ['Dùng một nút primary cho hành động chính trong mỗi vùng.', 'Viết nhãn ngắn, bắt đầu bằng động từ như Lưu hoặc Thêm mới.'],
+        dont: ['Đặt nhiều nút primary cạnh nhau trong cùng nhóm hành động.', 'Bỏ trạng thái focus khi sử dụng bàn phím.']
+      },
+      card: {
+        do: ['Gom nội dung liên quan vào cùng một card có tiêu đề rõ ràng.', 'Dùng khoảng cách và bo góc theo design system.'],
+        dont: ['Lồng nhiều card khi không có thêm ý nghĩa phân nhóm.', 'Dùng overflow để che lỗi nội dung bị tràn khung.']
+      },
+      iconbutton: {
+        do: ['Đặt label mô tả hành động cho nút chỉ có icon.', 'Dùng cùng icon cho cùng hành động ở mọi bảng.'],
+        dont: ['Dùng icon khó hiểu cho hành động cần giải thích bằng chữ.', 'Ẩn hành động quan trọng khi bảng cuộn ngang.']
+      },
+      tag: {
+        do: ['Dùng tag để phân loại nội dung hoặc thể hiện lựa chọn.', 'Giữ tên tag ngắn và nhất quán.'],
+        dont: ['Dùng tag thay cho nhãn trạng thái của bản ghi.', 'Chỉ phân biệt các tag bằng màu sắc.']
+      },
+      divider: {
+        do: ['Dùng đường phân cách giữa các nhóm nội dung có ý nghĩa khác nhau.', 'Kết hợp khoảng cách để giữ bố cục dễ đọc.'],
+        dont: ['Thêm đường kẻ giữa mọi trường trong cùng một nhóm.', 'Dùng divider thay cho tiêu đề nhóm cần được giải thích.']
+      },
+      input: {
+        do: ['Luôn có nhãn rõ ràng, giải thích định dạng khi cần.', 'Hiển thị lỗi cụ thể ngay cạnh trường nhập.'],
+        dont: ['Dùng placeholder làm nhãn duy nhất.', 'Báo lỗi chỉ bằng viền đỏ mà không có hướng dẫn sửa.']
+      },
+      textarea: {
+        do: ['Dùng cho nội dung nhiều dòng, chọn số dòng phù hợp.', 'Khi giới hạn ký tự, đặt maxLength và hiển thị bộ đếm.'],
+        dont: ['Dùng textarea cho dữ liệu chỉ cần một dòng.', 'Chỉ ghi giới hạn trong hint mà không kiểm soát ký tự nhập.']
+      },
+      select: {
+        do: ['Dùng DS.Select và bật tìm kiếm khi có từ 5 lựa chọn.', 'Giữ menu neo theo trigger, tự lật hướng khi thiếu chỗ.'],
+        dont: ['Đặt menu trong vùng overflow khiến các lựa chọn bị cắt.', 'Tự dựng dropdown riêng cho từng module.']
+      },
+      checkbox: {
+        do: ['Dùng khi người dùng được chọn nhiều mục độc lập.', 'Dùng trạng thái indeterminate khi chỉ chọn một phần danh sách.'],
+        dont: ['Dùng checkbox cho nhóm chỉ được chọn một lựa chọn.', 'Để checkbox không có nhãn mô tả.']
+      },
+      radio: {
+        do: ['Dùng cho các lựa chọn loại trừ nhau trong cùng một nhóm.', 'Đặt tên nhóm và nhãn từng lựa chọn rõ ràng.'],
+        dont: ['Dùng radio khi người dùng cần chọn nhiều mục.', 'Tách các lựa chọn cùng nhóm ra các vùng khó đối chiếu.']
+      },
+      switch: {
+        do: ['Dùng cho trạng thái bật hoặc tắt và thể hiện rõ giá trị hiện tại.', 'Trong bảng, đặt cột Bật/Tắt ghim ngay trước cột Thao tác.'],
+        dont: ['Dùng switch cho hành động như Lưu hoặc Xóa.', 'Hiển thị trạng thái switch mâu thuẫn với badge của bản ghi.']
+      },
+      slider: {
+        do: ['Ghi rõ nhãn, giới hạn và đơn vị của giá trị.', 'Hiển thị giá trị hiện tại khi điều chỉnh mức thu phóng.'],
+        dont: ['Dùng slider khi cần nhập một con số chính xác khó kéo chọn.', 'Thay đổi giá trị mà không cho người dùng biết kết quả.']
+      },
+      daterange: {
+        do: ['Giữ nhãn trường cho cả trạng thái bắt buộc và disabled.', 'Dùng chế độ chỉ ngày cho bộ lọc; bật giờ khi cần thời điểm hiệu lực.'],
+        dont: ['Cho phép ngày kết thúc sớm hơn ngày bắt đầu.', 'Ép ô chọn ngày vào khung hẹp khiến các trường chồng lấn.']
+      },
+      table: {
+        do: ['Click dòng để mở drawer chỉ đọc; nút Sửa mở editor toàn trang.', 'Ghim cột Bật/Tắt và Thao tác, giữ bộ lọc và vị trí cuộn khi xem chi tiết.'],
+        dont: ['Chỉnh sửa trực tiếp trong dòng, modal hoặc drawer.', 'Để thao tác của dòng biến mất khi cuộn bảng ngang.']
+      },
+      accordion: {
+        do: ['Dùng tiêu đề mô tả được nội dung bên trong.', 'Gom nội dung phụ để người dùng mở khi cần.'],
+        dont: ['Ẩn thông tin bắt buộc để hoàn thành công việc.', 'Lồng nhiều cấp accordion làm khó tìm nội dung.']
+      },
+      stat: {
+        do: ['Hiển thị tên chỉ số, giá trị và đơn vị đi cùng nhau.', 'Ghi rõ mốc so sánh khi thể hiện mức tăng hoặc giảm.'],
+        dont: ['Hiển thị số liệu thiếu đơn vị hoặc ngữ cảnh.', 'Chỉ dùng màu xanh hoặc đỏ để giải thích xu hướng.']
+      },
+      alert: {
+        do: ['Đặt thông báo gần nội dung bị ảnh hưởng.', 'Nêu rõ vấn đề, hệ quả và cách xử lý khi cần.'],
+        dont: ['Dùng mức nguy hiểm cho thông tin tham khảo thông thường.', 'Cho phép đóng cảnh báo rồi mất luôn hướng dẫn xử lý lỗi.']
+      },
+      toast: {
+        do: ['Dùng toast để xác nhận kết quả của thao tác vừa thực hiện.', 'Giữ nội dung ngắn và mô tả cụ thể kết quả.'],
+        dont: ['Chỉ dùng toast cho lỗi nhập liệu cần sửa tại trường.', 'Hiện nhiều toast trùng lặp cho một thao tác.']
+      },
+      tooltip: {
+        do: ['Dùng để bổ sung chú giải ngắn cho icon hoặc thuật ngữ.', 'Cho phép xem chú giải khi focus bằng bàn phím.'],
+        dont: ['Đặt thông tin bắt buộc chỉ trong tooltip.', 'Dùng tooltip để chứa form hoặc nội dung tương tác dài.']
+      },
+      tabs: {
+        do: ['Dùng tab cho các nhóm nội dung ngang cấp.', 'Giữ nhãn ngắn; tab pill ôm nội dung khi không bật fullWidth.'],
+        dont: ['Kéo nền pill hết chiều ngang khi chỉ có ít lựa chọn.', 'Tạo thanh cuộn trong khung demo cho vài tab ngắn.']
+      },
+      segmented: {
+        do: ['Dùng cho một nhóm nhỏ các chế độ hiển thị loại trừ nhau.', 'Giữ lựa chọn hiện tại dễ nhận biết.'],
+        dont: ['Dùng cho danh sách dài hoặc nhãn quá nhiều chữ.', 'Đặt hành động độc lập như Xóa vào nhóm chọn chế độ.']
+      },
+      pagination: {
+        do: ['Giữ trang hiện tại nổi bật và vô hiệu hóa nút ở giới hạn đầu/cuối.', 'Giữ trạng thái trang khi đóng drawer xem chi tiết.'],
+        dont: ['Để dãy số trang tràn ra ngoài khung chứa.', 'Cho bấm chuyển đến trang không có dữ liệu.']
+      },
+      modal: {
+        do: ['Dùng cho bước xác nhận ngắn trước hành động cần cân nhắc.', 'Nêu rõ đối tượng và hệ quả của hành động.'],
+        dont: ['Dùng modal để tạo mới hoặc chỉnh sửa bản ghi.', 'Mở nhiều modal chồng lên nhau.']
+      },
+      icon: {
+        do: ['Chọn icon có trong bộ DS và giữ ý nghĩa nhất quán.', 'Thêm tên truy cập khi icon là nội dung duy nhất của nút.'],
+        dont: ['Dùng tên icon chưa được đăng ký khiến icon không hiển thị.', 'Dùng emoji thay thế icon của design system.']
+      },
+      fptuploadslot: {
+        do: ['Ghi rõ định dạng và giới hạn dung lượng trước khi tải lên.', 'Cho xem ảnh đã chọn và thông báo lỗi tải lên rõ ràng.'],
+        dont: ['Chấp nhận tệp vượt giới hạn được ghi trong hướng dẫn.', 'Xóa ảnh hiện tại khi tệp thay thế tải lên thất bại.']
+      },
+      fpturlinput: {
+        do: ['Dùng FptUrlInput cho trường URL đích.', 'Hiển thị lỗi định dạng ngay tại trường để người dùng sửa.'],
+        dont: ['Chấp nhận URL có giao thức javascript: hoặc data:.', 'Bỏ kiểm tra URL trước khi lưu nội dung.']
+      },
+      fpttagpicker: {
+        do: ['Dùng picker chung cho các trường chọn nhiều mục.', 'Hiển thị lựa chọn hiện tại và cho bỏ chọn từng mục.'],
+        dont: ['Đặt menu trong vùng overflow khiến danh sách bị cắt.', 'Làm mất các mục đã chọn khi người dùng tìm kiếm.']
+      }
+    };
+
     const activeId = S.dsComp || 'avatar';
     const goComp = id => {
       this.setState({ dsComp: id });
@@ -1576,24 +1793,52 @@ class Component extends DCLogic {
     };
 
     // ---- small building blocks dùng chung cho mọi trang component ----
-    const codeBox = code => h('pre', {
-      style: { margin: 0, padding: '12px 14px', background: 'var(--gray-12)', color: 'var(--gray-2)', borderRadius: 8, fontFamily: 'var(--font-dev)', fontSize: 12.5, lineHeight: 1.6, overflowX: 'auto', whiteSpace: 'pre' }
-    }, code);
-    const swatch = (caption, ...node) => h('div', { key: caption, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 } },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 } }, ...node),
-      h('span', { style: { fontSize: 11, color: 'var(--color-text-subtle)', whiteSpace: 'nowrap' } }, caption)
+    // Render tokens as React text nodes, keeping the original code intact for Copy.
+    const highlightCode = code => {
+      const tokens = [];
+      const pattern = /\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:DS\.[A-Za-z_$][\w$]*|Fpt[A-Za-z_$][\w$]*)\b|\b(?:true|false|null|undefined|const|let|return|new)\b|\b\d+(?:\.\d+)?\b/g;
+      let offset = 0;
+      for (const match of code.matchAll(pattern)) {
+        if (match.index > offset) tokens.push(code.slice(offset, match.index));
+        const value = match[0];
+        const kind = value.startsWith('//') ? 'comment' : /^["']/.test(value) ? 'string' : /^(DS\.|Fpt)/.test(value) ? 'component' : /^\d/.test(value) ? 'number' : 'keyword';
+        tokens.push(h('span', { key: match.index, className: 'token-' + kind }, value));
+        offset = match.index + value.length;
+      }
+      if (offset < code.length) tokens.push(code.slice(offset));
+      return tokens;
+    };
+    const codeBox = code => h('section', { className: 'fpt-library-wide fpt-library-code-card', 'aria-label': 'Code mẫu' },
+      h('div', { className: 'fpt-library-code-header' },
+        h('span', { className: 'fpt-library-code-filename' }, 'usage.tsx'),
+        h(DS.Button, {
+          level: 'secondary', size: 'xs', leadingIcon: 'copy-docs-line',
+          'aria-label': 'Sao chép code mẫu',
+          style: { borderRadius: 'var(--radius-sm)' },
+          onClick: () => this.copyText(code, 'Đã sao chép code', 'Bạn có thể dán vào trình soạn thảo.')
+        }, 'Copy')
+      ),
+      h('pre', { className: 'fpt-library-code' }, h('code', null, ...highlightCode(code)))
     );
-    const variantGroup = (title, ...items) => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-      h('div', { style: { fontSize: 12.5, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '0.03em' } }, title),
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 16 } }, ...items)
+    const swatch = (caption, ...node) => h('div', { key: caption, className: 'fpt-library-swatch' + (activeId === 'daterange' ? ' fpt-library-date-example' : '') },
+      h('div', { className: 'fpt-library-swatch-preview' }, ...node),
+      h('span', { style: { fontSize: 'var(--fs-caption)', color: 'var(--color-text-subtle)', whiteSpace: 'nowrap' } }, caption)
     );
-    const usageNote = text => h('div', { style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-info-bg)', borderRadius: 8 } },
+    const variantGroup = (title, ...items) => {
+      const parts = title.split(' — ');
+      return h('section', { className: 'fpt-library-group' },
+        h('h3', { className: 'fpt-library-group-title' }, parts[0]),
+        parts.length > 1 && h('p', { style: { margin: 0, fontSize: 'var(--fs-body-sm)', color: 'var(--color-text-muted)', lineHeight: 'var(--lh-normal)' } }, parts.slice(1).join(' — ')),
+        h('div', { className: 'fpt-library-examples' }, ...items)
+      );
+    };
+    const usageNote = text => h('div', { className: 'fpt-library-wide', style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-info-bg)', borderRadius: 8 } },
       h(DS.Icon, { name: 'info-circle-line', size: 16, color: 'var(--color-info-text)', style: { flexShrink: 0, marginTop: 1 } }),
-      h('span', { style: { fontSize: 12.5, color: 'var(--color-info-text)', lineHeight: 1.5 } }, text)
+      h('span', { style: { fontSize: 'var(--fs-body-sm)', color: 'var(--color-info-text)', lineHeight: 1.5 } }, text)
     );
-    const usageWarn = text => h('div', { style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-danger-bg)', borderRadius: 8 } },
+    const usageWarn = text => h('div', { className: 'fpt-library-wide', style: { display: 'flex', gap: 8, padding: '10px 12px', background: 'var(--color-danger-bg)', borderRadius: 8 } },
       h(DS.Icon, { name: 'alert-triangle-line', size: 16, color: 'var(--color-danger-text)', style: { flexShrink: 0, marginTop: 1 } }),
-      h('span', { style: { fontSize: 12.5, color: 'var(--color-danger-text)', lineHeight: 1.5 } }, text)
+      h('span', { style: { fontSize: 'var(--fs-body-sm)', color: 'var(--color-danger-text)', lineHeight: 1.5 } }, text)
     );
 
     // ---- nội dung từng component (biến thể đầy đủ + cách dùng + đối chiếu với dự án) ----
@@ -1810,17 +2055,17 @@ class Component extends DCLogic {
       ],
       daterange: () => [
         variantGroup('Có chọn giờ (showTime) — mặc định',
-          h('div', { style: { width: '100%', display: 'flex' } }, h(DS.DateRangePicker, { size: 'sm', placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
+          h('div', { className: 'fpt-library-date-example' }, h(DS.DateRangePicker, { size: 'sm', placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
         ),
         variantGroup('Chỉ chọn ngày, cho phép chọn quá khứ (showTime: false, allowPast: true)',
-          h('div', { style: { width: '100%', display: 'flex' } }, h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
+          h('div', { className: 'fpt-library-date-example' }, h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc', containerStyle: { width: '100%', flex: 1, minWidth: 0 } }))
         ),
         variantGroup('Kích thước (size)',
-          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.DateRangePicker, { size: sz, showTime: false, placeholderStart: 'Từ', placeholderEnd: 'Đến' })))
+          ...['sm', 'md', 'lg'].map(sz => swatch(sz, h(DS.DateRangePicker, { size: sz, showTime: false, placeholderStart: 'Từ', placeholderEnd: 'Đến', containerStyle: { width: '100%', maxWidth: '100%', minWidth: 0 } })))
         ),
         variantGroup('Bắt buộc / disabled',
-          swatch('required', h(DS.DateRangePicker, { size: 'sm', label: 'Thời gian áp dụng', required: true, showTime: false })),
-          swatch('disabled', h(DS.DateRangePicker, { size: 'sm', disabled: true, showTime: false }))
+          swatch('required', h(DS.DateRangePicker, { size: 'sm', label: 'Thời gian áp dụng', required: true, showTime: false, containerStyle: { width: '100%', maxWidth: '100%', minWidth: 0 } })),
+          swatch('disabled', h(DS.DateRangePicker, { size: 'sm', label: 'Thời gian áp dụng', disabled: true, showTime: false, containerStyle: { width: '100%', maxWidth: '100%', minWidth: 0 } }))
         ),
         codeBox("h(DS.DateRangePicker, { size: 'sm', showTime: false, allowPast: true, startDate, endDate, onChange: ({start,end}) => … })"),
         usageNote('9 lượt dùng — showTime:false + allowPast:true dùng cho bộ lọc "Ngày tạo" (Báo cáo, Thanh toán — không cần giờ, cho phép chọn quá khứ); showTime mặc định (có giờ) dùng cho khoảng thời gian hiệu lực/hiển thị (Banner, Popup, Quảng cáo…). required/disabled có trong component nhưng dự án chưa dùng ở đâu.')
@@ -1891,20 +2136,25 @@ class Component extends DCLogic {
         usageNote('12 lượt dùng — chỉ theme info/warning/danger xuất hiện (neutral/brand/success chưa dùng); variant luôn mặc định "subtle", chưa nơi nào dùng "solid"/"outline".')
       ],
       toast: () => [
-        variantGroup('Theme — kích hoạt qua this.toast(theme, title, message)',
-          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-            ...['success', 'danger', 'warning', 'info'].map(t => h(DS.Button, { key: t, level: 'secondary', size: 'sm', onClick: () => this.toast(t, 'Ví dụ ' + t, 'Đây là demo cho DS.Toast theme "' + t + '".') }, 'Hiện toast ' + t))
+        variantGroup('Theme — hiển thị trực tiếp để so sánh',
+          h('div', { className: 'fpt-library-feedback-preview' },
+            ...[['success','Thành công'],['danger','Có lỗi'],['warning','Cảnh báo'],['info','Thông tin']].map(([t,title]) => h(DS.Toast, { key: t, theme: t, title }, 'Nội dung thông báo minh họa cho trạng thái này.'))
           )
         ),
         codeBox("this.toast('success', 'Đã lưu', 'Thay đổi đã được ghi nhận.')"),
-        usageNote('1 lượt dùng trực tiếp — toast chỉ kích hoạt qua this.toast(), chưa nơi nào gọi DS.Toast trần hoặc dùng action/onClose riêng.')
+        usageNote('Ví dụ được ghim trực tiếp trong thư viện để dễ xem. Trong sản phẩm, toast vẫn xuất hiện tạm thời qua this.toast().')
       ],
       tooltip: () => [
-        variantGroup('Vị trí (placement)',
-          ...['top', 'bottom', 'left', 'right'].map(p => swatch(p, h(DS.Tooltip, { label: 'Tooltip ở vị trí ' + p, placement: p }, h(DS.Button, { level: 'tertiary', size: 'sm' }, p))))
+        variantGroup('Vị trí (placement) — luôn hiển thị trong bản xem trước',
+          h('div', { className: 'fpt-library-feedback-preview' },
+            ...['top', 'bottom', 'left', 'right'].map(p => h('div', { key: p, className: 'fpt-library-tooltip-stage' },
+              h('span', { className: 'fpt-library-tooltip-bubble', style: p === 'bottom' ? { top: 'auto', bottom: 8 } : p === 'left' ? { left: 8, top: '50%', transform: 'translateY(-50%)' } : p === 'right' ? { left: 'auto', right: 8, top: '50%', transform: 'translateY(-50%)' } : null }, 'Tooltip ' + p),
+              h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Trigger')
+            ))
+          )
         ),
         codeBox("h(DS.Tooltip, { label: 'Nội dung tooltip' }, h(DS.Button, ...))"),
-        usageNote('2 lượt dùng, cả hai đều dùng placement mặc định "top".')
+        usageNote('Bản xem trước ghim tooltip để nhìn đủ bốn vị trí. Khi dùng thực tế, tooltip mở khi hover hoặc focus và tự canh theo viewport.')
       ],
       tabs: () => [
         variantGroup('Biến thể (variant)',
@@ -1912,7 +2162,7 @@ class Component extends DCLogic {
           h('div', { style: { width: '100%', marginTop: 10 } }, h(DS.Tabs, { variant: 'pill', value: S.dsTab2 || 'a', onChange: v => this.setState({ dsTab2: v }), items: [{ value: 'a', label: 'Tab A' }, { value: 'b', label: 'Tab B' }] }))
         ),
         variantGroup('Có icon / có badge',
-          h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: 'a', items: [{ value: 'a', label: 'Đơn hàng', icon: 'file-doc-line', badge: 3 }, { value: 'b', label: 'Lịch sử', icon: 'clock-line' }] }))
+          h('div', { style: { width: '100%' } }, h(DS.Tabs, { value: S.dsTabIcons || 'a', onChange: v => this.setState({ dsTabIcons: v }), items: [{ value: 'a', label: 'Đơn hàng', icon: 'file-doc-line', badge: 3 }, { value: 'b', label: 'Lịch sử', icon: 'clock-line' }] }))
         ),
         codeBox("h(DS.Tabs, { value, onChange, items: [{ value, label, icon?, badge? }] })"),
         usageNote('11 lượt dùng — toàn bộ dùng biến thể "underline" (mặc định); "pill" có trong DS nhưng chưa module nào dùng.')
@@ -1939,51 +2189,22 @@ class Component extends DCLogic {
         usageNote('1 lượt dùng trực tiếp — dựng trong this.renderPagBar(), dùng chung cho mọi bảng có phân trang; siblingCount luôn mặc định (1).')
       ],
       modal: () => [
-        variantGroup('Xác nhận đơn giản — nút chính ở cuối (§17)',
-          h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Bật lại mục này?', 'Đây là xác nhận đơn giản, nút chính nằm bên phải.', () => { this.closeModal(); this.toast('success', 'Đã bật', 'Mục đã được bật lại.'); }) }, 'Mở modal xác nhận thường')
+        variantGroup('Xác nhận đơn giản — bản xem trước cố định',
+          h('div', { className: 'fpt-library-modal-stage' }, h('div', { className: 'fpt-library-modal-card' },
+            h('div', { className: 'fpt-library-modal-head' }, h('div', { style: { flex: 1, fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, 'Bật lại mục này?'), h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })),
+            h('div', { className: 'fpt-library-modal-body' }, 'Bạn có chắc muốn bật lại mục này? Trạng thái sẽ được cập nhật ngay sau khi xác nhận.'),
+            h('div', { className: 'fpt-library-modal-foot' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Button, { level: 'primary', size: 'sm' }, 'Xác nhận'))
+          ))
         ),
-        variantGroup('Xác nhận nghiêm trọng — nút chính ở đầu (§17)',
-          h(DS.Button, { level: 'secondary', size: 'sm', onClick: () => this.confirm('Xóa bản ghi này?', 'Hành động không thể hoàn tác.', () => { this.closeModal(); this.toast('success', 'Đã xóa', 'Bản ghi đã được xóa.'); }, true) }, 'Mở modal xác nhận nghiêm trọng')
+        variantGroup('Xác nhận nguy hiểm — cảnh báo và nút destructive',
+          h('div', { className: 'fpt-library-modal-stage' }, h('div', { className: 'fpt-library-modal-card' },
+            h('div', { className: 'fpt-library-modal-head' }, h('div', { style: { flex: 1, fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, 'Xóa bản ghi này?'), h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })),
+            h('div', { className: 'fpt-library-modal-body' }, 'Hành động này không thể hoàn tác. Vui lòng kiểm tra trước khi tiếp tục.'),
+            h('div', { className: 'fpt-library-modal-foot' }, h(DS.Button, { level: 'tertiary', size: 'sm' }, 'Hủy'), h(DS.Button, { level: 'primary', size: 'sm', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' } }, 'Xóa'))
+          ))
         ),
-        variantGroup('Nghiêm trọng, kèm Alert + danh sách liên quan (openModal + render, vd. tắt URL đang có LDP chạy)',
-          h(DS.Button, {
-            level: 'secondary', size: 'sm', onClick: () => this.openModal({
-              title: 'Tắt URL đang có Landing Page chạy?',
-              description: 'Bạn sắp tắt URL "fpt.vn/khuyen-mai/vi-du".',
-              render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
-                h(DS.Alert, { theme: 'danger', title: 'Người truy cập sẽ gặp lỗi 404', style: { borderRadius: 10 } },
-                  'Landing Page bên dưới đang chạy trên URL này. Nếu tắt, người truy cập đường dẫn sẽ nhận lỗi 404 và Landing Page sẽ chuyển sang Tạm ẩn.'),
-                h('div', { style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' } }, 'Landing Page đang chạy'),
-                h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
-                  h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', fontSize: 13 } },
-                    h(DS.Badge, { theme: 'neutral', style: { flexShrink: 0 } }, 'LDP'),
-                    h('div', { style: { fontWeight: 600 } }, 'Chương trình ưu đãi demo'))),
-                h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 } },
-                  h(DS.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { this.closeModal(); this.toast('success', 'Đã tắt', 'URL demo đã được tắt.'); } }, 'Vẫn tắt URL'),
-                  h(DS.Button, { level: 'tertiary', onClick: () => this.closeModal() }, 'Hủy')))
-            })
-          }, 'Mở modal (Alert + danh sách)')
-        ),
-        variantGroup('Cảnh báo xung đột dữ liệu, tiêu đề có icon (openModal + render, vd. route-name trùng)',
-          h(DS.Button, {
-            level: 'secondary', size: 'sm', onClick: () => this.openModal({
-              title: h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
-                h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)' }),
-                'Route-name đang được sử dụng'),
-              render: () => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-                h('div', { style: { fontSize: 14, lineHeight: 1.7 } },
-                  'Route-name ', h('span', { style: { fontFamily: 'var(--font-dev)', fontWeight: 700, color: 'var(--color-danger-text)' } }, '"int-giga-fptvn"'),
-                  ' đang được sử dụng tại gói ', h('strong', { style: { fontWeight: 700 } }, 'Internet Giga'), '. Mỗi route-name chỉ tồn tại ở 1 gói duy nhất.'),
-                h('div', { style: { fontSize: 14, lineHeight: 1.7, color: 'var(--color-danger-text)' } },
-                  'Nếu ', h('strong', { style: { fontWeight: 700 } }, 'Xác nhận áp dụng'), ' route-name cho gói này, gói cũ sẽ bị gỡ route-name.'),
-                h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
-                  h(DS.Button, { level: 'primary', onClick: () => { this.closeModal(); this.toast('success', 'Đã áp dụng', 'Route-name đã chuyển sang gói mới.'); } }, 'Xác nhận áp dụng'),
-                  h(DS.Button, { level: 'tertiary', onClick: () => this.closeModal() }, 'Hủy')))
-            })
-          }, 'Mở modal (tiêu đề có icon)')
-        ),
-        codeBox("this.confirm(title, message, onYes, danger)  // đơn giản, qua §17\nthis.openModal({ title, description, render: () => ... })  // dựng tay khi cần Alert/danh sách/đoạn nhấn mạnh"),
-        usageNote('19 lượt dùng — 2 kiểu: xác nhận đơn giản qua this.confirm(), và dựng tay qua this.openModal({ title, description, render }) khi cần thêm Alert/danh sách/đoạn văn nhấn mạnh (vd. urlConfirmDeactivate, askRouteTransfer) — cả hai đều theo đúng thứ tự nút của §17. showClose luôn giữ mặc định true.')
+        codeBox("this.confirm(title, message, onYes, danger)  // đơn giản, qua §17\nthis.openModal({ title, description, render: () => ... })  // modal có nội dung tùy biến"),
+        usageNote('Hai khung là bản xem trước tĩnh để luôn nhìn được bố cục. Modal thật vẫn mở theo thao tác; 19 lượt dùng trong dự án qua this.confirm() hoặc this.openModal().')
       ],
       icon: () => [
         variantGroup('Kích thước (size, đơn vị px)',
@@ -2031,38 +2252,144 @@ class Component extends DCLogic {
     const bodyNodes = (BODY[activeId] || BODY.avatar)();
     const catIcon = (CAT_OF[activeId] || CATS[0]).icon;
 
-    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
-      h(DS.Card, { style: { padding: '18px 20px' } },
-        h('p', { style: { margin: 0, fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } },
-          'Toàn bộ component của FPT Design System (nguồn ',
-          h('code', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5 } }, '_ds/fpt-design-system-4069b42b-a7c3-46ff-acb7-dddf8f633b9e/'),
-          ') đang được dùng trong dự án, chọn 1 component ở danh sách bên trái để xem đầy đủ biến thể, kích thước và cách dùng — kèm đối chiếu với cách dự án đang dùng thực tế. Trang chỉ để tham khảo, không có dữ liệu nào được lưu ở đây.'
-        )
-      ),
-      h('div', { style: { display: 'flex', gap: 20, alignItems: 'flex-start' } },
-        h('div', {
-          style: {
-            width: 224, flexShrink: 0, position: 'sticky', top: 0, alignSelf: 'flex-start',
-            display: 'flex', flexDirection: 'column', gap: 10,
-            maxHeight: 'calc(100vh - 140px)', overflowY: 'auto',
-            border: '1px solid var(--color-border)', borderRadius: 10, padding: 10, background: 'var(--color-surface)'
-          }
-        },
-          ...CATS.map(cat => h('div', { key: cat.id, style: { display: 'flex', flexDirection: 'column', gap: 1 } },
-            h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px', fontSize: 11, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '0.03em' } },
-              h(DS.Icon, { name: cat.icon, size: 13 }), cat.title
+    const rules = USAGE_RULES[activeId] || USAGE_RULES.avatar;
+    const rulePanel = (kind, title, items) => h('div', { className: 'fpt-library-rule fpt-library-rule-' + kind },
+      h('h3', null, title),
+      h('ul', null, ...items.map((text, index) => h('li', { key: index }, text)))
+    );
+    const usageRules = h('section', { className: 'fpt-library-rules', 'aria-label': 'Hướng dẫn sử dụng ' + meta.name },
+      h('h2', null, 'Usage rules'),
+      h('div', { className: 'fpt-library-rules-grid' },
+        rulePanel('do', 'Nên làm', rules.do),
+        rulePanel('dont', 'Không nên làm', rules.dont)
+      )
+    );
+    // Documentation only: imported guidance does not mutate application table behavior.
+    const docInline = text => String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
+      part.startsWith('`') ? h('code', { key: i }, part.slice(1, -1)) : part.startsWith('**') ? h('strong', { key: i }, part.slice(2, -2)) : part);
+    const docBlock = (block, index) => {
+      const props = { key: index };
+      if (block.type === 'imagegroup') return h('div', { ...props, className: 'fpt-table-doc-imagegroup' }, ...block.images.map(docBlock));
+      if (block.type === 'image') return h('figure', { ...props, className: 'fpt-table-doc-shot' },
+        h('a', { href: './docs/tables/' + block.src, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Mở ảnh kích thước gốc: ' + block.alt },
+          h('img', { src: './docs/tables/' + block.src, alt: block.alt, loading: 'lazy', decoding: 'async' })),
+        h('figcaption', null, block.caption, ' · Bấm ảnh để xem kích thước gốc.')
+      );
+      if (block.type === 'code') return h('div', props, codeBox(block.text));
+      if (block.type === 'heading') return h('h4', props, ...docInline(block.text));
+      if (block.type === 'list') return h('ul', props, ...block.items.map((item, i) => h('li', { key: i }, ...docInline(item))));
+      if (block.type === 'table') {
+        const [headers, ...rows] = block.rows;
+        return h('div', { ...props, className: 'fpt-table-doc-rows' }, ...rows.map((row, i) => h('dl', { key: i }, ...row.map((cell, j) => h('div', { key: j },
+          h('dt', null, ...docInline(headers[j] || 'Giá trị')), h('dd', null, ...docInline(cell)))))));
+      }
+      return h('p', props, ...docInline(block.text));
+    };
+    const guidelineDocs = window.FPT_TABLE_GUIDELINES || [];
+    const selectedDoc = guidelineDocs.find(doc => doc.slug === S.dsTableDoc) || guidelineDocs[0];
+    const jumpToDocSection = id => {
+      const target = document.getElementById(id);
+      if (target) {
+        const toc = target.closest('article').querySelector('.fpt-table-doc-toc');
+        if (toc) {
+          target.style.scrollMarginTop = (toc.getBoundingClientRect().height + 16) + 'px';
+          toc.querySelectorAll('button[data-doc-target]').forEach(button => {
+            if (button.dataset.docTarget === id) button.setAttribute('aria-current', 'location');
+            else button.removeAttribute('aria-current');
+          });
+        }
+        if (target.tagName === 'DETAILS') target.open = true;
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.focus({ preventScroll: true });
+      }
+    };
+    const renderTableDoc = doc => {
+      const isLayout = doc.slug === 'cms-table-layout';
+      const highlights = isLayout ? [
+        ['20 bảng', '15 module CMS và nội dung sản phẩm'],
+        ['1614 / 1134px', 'Khung bảng tại màn hình 1920 / 1440px'],
+        ['2 dòng / 1 dòng', 'Chữ dài / mã, slug và URL'],
+        ['Ghim phải', 'Cột Thao tác luôn nằm cuối bảng']
+      ] : [
+        ['Một cột', 'Switch gộp cùng icon Thao tác'],
+        ['81 / 98 / 140px', 'Độ rộng theo số thao tác'],
+        ['Căn phải · 8px', 'Tiêu đề luôn hiện, cùng lề với icon'],
+        ['Vạch 1px', 'Phân cách cột ghim, không dùng bóng đổ']
+      ];
+      const navSections = doc.sections.map((section, i) => ({ section, i })).filter(({ i }) => isLayout ? i > 0 && (i < 10 || i > 29) : [1, 6, 10, 11, 23].includes(i));
+      return h('article', { key: doc.slug, className: 'fpt-table-doc' },
+        h('header', { className: 'fpt-table-doc-header' },
+          h('div', null, h('h3', null, doc.title), h('p', null, doc.description)),
+          h('div', { className: 'fpt-table-doc-links' },
+            h('a', { href: './docs/tables/' + doc.slug + '.md', download: doc.slug + '.md' }, 'Tải Markdown'),
+            isLayout && h('a', { href: './docs/tables/table-layout-spec.json', download: 'table-layout-spec.json' }, 'Tải JSON')
+          )
+        ),
+        h('div', { className: 'fpt-table-doc-highlights' }, ...highlights.map(([value, label]) => h('div', { key: value }, h('strong', null, value), h('span', null, label)))),
+        h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: 'eye-line', onClick: () => jumpToDocSection(doc.slug + '-section-' + (isLayout ? 9 : 6)) }, isLayout ? 'Xem ảnh 20 bảng' : 'Xem ảnh Trước / Sau'),
+        h('nav', { className: 'fpt-table-doc-toc', 'aria-label': 'Mục lục ' + doc.title },
+          h('strong', null, 'Trong tài liệu này'),
+          h('div', null, ...navSections.map(({ section, i }) => h('button', { key: i, type: 'button', 'data-doc-target': doc.slug + '-section-' + i, onClick: () => jumpToDocSection(doc.slug + '-section-' + i) }, section.title)))
+        ),
+        ...doc.sections.map((section, i) => {
+          const id = doc.slug + '-section-' + i;
+          const isTableSpec = isLayout && i >= 10 && i <= 29;
+          if (isTableSpec) return h('section', { key: i, id, tabIndex: -1, className: 'fpt-table-doc-section' },
+            h('h4', null, 'T' + String(i - 9).padStart(2, '0') + ' · ' + section.title),
+            h('div', { className: 'fpt-table-doc-content' }, ...section.blocks.filter(block => block.type === 'image' || block.type === 'imagegroup').map(docBlock)),
+            h('details', { className: 'fpt-table-doc-spec' },
+              h('summary', null, 'Thông số chi tiết từng cột'),
+              h('div', { className: 'fpt-table-doc-content' }, ...section.blocks.filter(block => block.type !== 'image' && block.type !== 'imagegroup').map(docBlock))
+            )
+          );
+          return h('section', { key: i, id, tabIndex: -1, className: 'fpt-table-doc-section' + (i === 0 ? ' fpt-table-doc-intro' : '') },
+            i > 0 && h('h4', null, ...docInline(section.title)),
+            isLayout && i === 9 && h('div', { className: 'fpt-table-doc-spec-controls' },
+              h('p', null, 'Ảnh của 20 bảng hiển thị ngay bên dưới. Mở phần thông số khi cần đối chiếu từng cột.'),
+              ...[true, false].map(open => h(DS.Button, { key: String(open), level: 'secondary', size: 'xs', onClick: e => e.currentTarget.closest('article').querySelectorAll('.fpt-table-doc-spec').forEach(detail => { detail.open = open; }) }, open ? 'Mở tất cả thông số' : 'Thu gọn thông số'))
             ),
-            ...cat.items.map(id => h('div', {
-              key: id,
-              onClick: () => goComp(id),
-              style: {
-                padding: '7px 10px 7px 26px', borderRadius: 8, cursor: 'pointer', fontSize: 12.5,
-                fontWeight: activeId === id ? 700 : 500,
-                color: activeId === id ? 'var(--color-accent-text)' : 'var(--color-text-muted)',
-                background: activeId === id ? 'var(--color-accent-bg)' : 'transparent'
-              }
-            }, META[id].name))
-          ))
+            h('div', { className: 'fpt-table-doc-content' }, ...section.blocks.map(docBlock))
+          );
+        })
+      );
+    };
+    const tableDocs = activeId === 'table' && h('section', { className: 'fpt-table-docs', 'aria-label': 'Quy chuẩn bảng CMS' },
+      h('h2', null, 'Quy chuẩn bảng CMS'),
+      h('p', null, 'Xem tổng quan, đọc quy tắc và đối chiếu ảnh minh họa. Số đo trong tài liệu được ghi nhận tháng 10/2026.'),
+      h(DS.Tabs, { value: selectedDoc && selectedDoc.slug, onChange: value => this.setState({ dsTableDoc: value }), items: guidelineDocs.map(doc => ({ value: doc.slug, label: doc.title })) }),
+      selectedDoc && renderTableDoc(selectedDoc),
+      h('details', { className: 'fpt-table-doc-source' }, h('summary', null, 'Thông tin nguồn & đối chiếu quy tắc'),
+        h('p', null, 'Hai tài liệu do chủ dự án cung cấp; số đo chưa được đo lại trong lần bổ sung này. Tài liệu mô tả switch gộp vào cột Thao tác, tiêu đề luôn hiện và vạch phân cách 1px. AGENTS.md §9 còn mô tả hai cột ghim và bóng phân cách. Phần tài liệu không thay đổi quy tắc dự án hoặc hành vi bảng.')
+      )
+    );
+    const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    const query = normalize(S.dsSearch || '').trim();
+    const filteredCats = CATS.map(cat => ({ ...cat, items: cat.items.filter(id => normalize(META[id].name + ' ' + META[id].desc + ' ' + cat.title).includes(query)) })).filter(cat => cat.items.length);
+    const resultCount = filteredCats.reduce((sum, cat) => sum + cat.items.length, 0);
+    return h('div', { className: 'fpt-library' },
+      h('div', { className: 'fpt-library-toolbar' },
+        h('div', null,
+          h('h2', { style: { margin: '0 0 var(--space-2)', fontSize: 'var(--fs-subheading)', fontWeight: 'var(--fw-bold)' } }, 'FPT Design System'),
+          h('p', { style: { margin: 0, fontSize: 'var(--fs-body-sm)', color: 'var(--color-text-muted)', lineHeight: 'var(--lh-normal)' } }, 'Tra cứu component, thử các biến thể và xem cách dùng trong dự án.')
+        ),
+        h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: 'menu-01-line', onClick: () => this.setState({ sidebarCollapsed: !S.sidebarCollapsed, sidebarHovered: false }) }, S.sidebarCollapsed ? 'Mở menu CMS' : 'Thu gọn menu CMS')
+      ),
+      h('div', { className: 'fpt-library-layout' },
+        h('nav', { className: 'fpt-library-nav', 'aria-label': 'Danh sách component' },
+          h(DS.Input, { size: 'sm', 'aria-label': 'Tìm component', placeholder: 'Tìm component…', leadingIcon: 'search-medium-line', value: S.dsSearch || '', onChange: e => this.setState({ dsSearch: e.target ? e.target.value : e }) }),
+          h('div', { role: 'status', style: { fontSize: 'var(--fs-caption)', color: 'var(--color-text-muted)' } }, resultCount + ' component'),
+          h('div', { className: 'fpt-library-nav-list fpt-scroll' },
+            ...filteredCats.map(cat => h('div', { key: cat.id },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 'var(--gap-sm)', padding: 'var(--space-3)', fontSize: 'var(--fs-caption)', fontWeight: 'var(--fw-bold)', color: 'var(--color-text-muted)' } }, h(DS.Icon, { name: cat.icon, size: 16 }), cat.title),
+              ...cat.items.map(id => h('button', {
+                key: id, type: 'button', className: 'fpt-library-nav-item', 'aria-current': activeId === id ? 'page' : undefined,
+                onClick: () => goComp(id),
+                style: { fontWeight: activeId === id ? 600 : 400, color: activeId === id ? 'var(--color-accent-text)' : 'var(--color-text-muted)', background: activeId === id ? 'var(--color-accent-bg)' : 'transparent' }
+              }, META[id].name))
+            )),
+            !resultCount && h('p', { style: { margin: 0, fontSize: 'var(--fs-body-sm)', color: 'var(--color-text-muted)' } }, 'Không tìm thấy component.'),
+            query && h(DS.Button, { level: 'tertiary', size: 'sm', onClick: () => this.setState({ dsSearch: '' }) }, 'Xóa tìm kiếm')
+          )
         ),
         h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 } },
           h(DS.Card, { style: { padding: '20px 22px' } },
@@ -2076,9 +2403,11 @@ class Component extends DCLogic {
               })
             ),
             h('p', { style: { margin: '0 0 6px', fontSize: 13.5, color: 'var(--color-text-muted)', lineHeight: 1.6 } }, meta.desc),
-            h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontFamily: 'var(--font-dev)' } }, 'Nguồn: ' + meta.path)
+            h('div', { style: { fontSize: 'var(--fs-caption)', color: 'var(--color-text-muted)', fontFamily: 'var(--font-dev)', overflowWrap: 'anywhere' } }, 'Nguồn: ' + meta.path)
           ),
-          h(DS.Card, { style: { padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 22 } }, ...bodyNodes)
+          h('div', { key: activeId, className: 'fpt-library-body' }, ...bodyNodes),
+          usageRules,
+          tableDocs
         )
       )
     );
