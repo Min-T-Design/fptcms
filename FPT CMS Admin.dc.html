@@ -41,12 +41,12 @@
     .fpt-library{display:flex;flex-direction:column;gap:var(--gap-xl)}
     .fpt-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-lg);flex-wrap:wrap}
     .fpt-library-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:var(--gap-xl);align-items:start}
-    .fpt-library-nav{position:sticky;top:0;max-height:calc(100dvh - 112px);display:flex;flex-direction:column;min-height:0;padding:var(--space-4) var(--space-2);gap:var(--gap-md);border:1px solid var(--color-border);border-radius:var(--radius-base);background:var(--color-surface)}
+    .fpt-library-nav{position:sticky;top:0;max-height:calc(100dvh - 112px);display:flex;flex-direction:column;min-height:0;padding:var(--space-4) 10px;gap:var(--gap-md);border:1px solid var(--color-border);border-radius:var(--radius-base);background:var(--color-surface)}
     .fpt-library-nav-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:var(--gap-md)}
     .fpt-library-nav-group{min-width:0}
-    .fpt-library-nav-category{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:9px var(--space-2);margin:1px 0;border-radius:10px;font-size:14px;font-weight:700;color:var(--color-text);background:transparent}
+    .fpt-library-nav-category{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:9px 10px;margin:1px 0;border-radius:10px;font-size:14px;font-weight:700;color:var(--color-text);background:transparent}
     .fpt-library-nav-items{position:relative;margin:0 0 4px var(--space-3);border-left:2px solid var(--color-border);animation:fptNavGroup .2s cubic-bezier(.2,0,0,1)}
-    .fpt-library-nav-item{position:relative;width:100%;display:flex;align-items:center;text-align:left;border:0;font:inherit;font-size:14px;padding:8px var(--space-2);border-radius:0;cursor:pointer;transition:background .15s cubic-bezier(.2,0,0,1),color .15s cubic-bezier(.2,0,0,1)}
+    .fpt-library-nav-item{position:relative;width:100%;display:flex;align-items:center;text-align:left;border:0;font:inherit;font-size:14px;padding:8px var(--space-2) 8px var(--space-4);border-radius:0;cursor:pointer;transition:background .15s cubic-bezier(.2,0,0,1),color .15s cubic-bezier(.2,0,0,1)}
     .fpt-library-nav-item:hover{background:var(--color-surface-alt)!important}
     .fpt-library-nav-item:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
     .fpt-library-body{display:flex;flex-direction:column;gap:var(--gap-lg);min-width:0}
@@ -2417,7 +2417,6 @@ class Component extends DCLogic {
               const open = !!query || !S.dsLibraryNavOpen || S.dsLibraryNavOpen[cat.id] !== false;
               return h('section', { key: cat.id, className: 'fpt-library-nav-group', 'aria-label': cat.title },
               h('div', { className: 'fpt-library-nav-category fpt-navitem fpt-sidebar-item', onClick: () => this.setState(s => ({ dsLibraryNavOpen: { ...(s.dsLibraryNavOpen || {}), [cat.id]: !(s.dsLibraryNavOpen ? s.dsLibraryNavOpen[cat.id] !== false : true) } })) },
-                h(DS.Icon, { name: cat.icon, size: 20, color: cat.items.some(id => id === activeId) ? 'var(--color-accent)' : 'var(--color-text-subtle)' }),
                 h('span', { style: { flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, cat.title),
                 h('span', { className: 'fpt-chevron' + (open ? ' fpt-chevron-open' : '') }, h(DS.Icon, { name: 'chevron-down-line', size: 18, color: 'var(--color-text-subtle)' }))
               ),
