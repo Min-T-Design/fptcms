@@ -16748,11 +16748,10 @@ class Component extends DCLogic {
                 ),
                 fldK('Nội dung gói bán', h2(DS2.Textarea, { rows: 3, value: sel.content || '', onChange: e => self.upd(sel.id, { content: e.target.value }), placeholder: 'Mô tả nội dung gói, mỗi dòng 1 ý...' }), true),
                 h2('div', { style: { padding: '8px 10px', border: '1px solid var(--color-border)', borderRadius: 8, marginBottom: 10 } },
-                  h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: sel.ctaMainOn ? 8 : 0 } },
-                    h2('span', { style: { fontSize: 12, fontWeight: 600 } }, 'CTA chính (luồng toàn trình)'),
-                    h2(DS2.Switch, { size: 'sm', checked: sel.ctaMainOn, onChange: v => self.upd(sel.id, { ctaMainOn: v }), label: sel.ctaMainOn ? 'Bật' : 'Tắt' })
+                  h2('div', { style: { marginBottom: 8 } },
+                    h2('span', { style: { fontSize: 12, fontWeight: 600 } }, 'CTA chính (luồng toàn trình)')
                   ),
-                  sel.ctaMainOn && g2K(
+                  g2K(
                     fldK('Text', h2(DS2.Input, { value: sel.ctaMainText || '', onChange: e => self.upd(sel.id, { ctaMainText: e.target.value }) }), true),
                     fldK('Màu nút khi hover', ccColorField(sel.ctaMainColor, v => self.upd(sel.id, { ctaMainColor: v })), true)
                   )
