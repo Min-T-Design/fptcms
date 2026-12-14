@@ -5974,7 +5974,7 @@ class Component extends DCLogic {
       { id: 'internet',   label: 'LDP Internet',          image: 'assets/ldp-tpl-internet.png', icon: 'globe-01-line',  hdrBg: '#fff7ed', hdrColor: '#ea580c', sections: 12,  desc: 'Cáp quang cá nhân / gia đình, thu lead',              tags: ['internet'] },
       { id: 'sa',         label: 'LDP SA (FPT Play)',     image: 'assets/ldp-tpl-sa.png',       icon: 'star-01-line',   hdrBg: '#f5f3ff', hdrColor: '#6d28d9', sections: 10,  desc: 'Dịch vụ giải trí FPT Play / SA',                      tags: ['entertainment'] },
       { id: 'thulead',    label: 'LDP Thu Lead',          image: 'assets/ldp-tpl-thulead.png',  icon: 'file-check-line',hdrBg: '#ecfdf5', hdrColor: '#065f46', sections: 10,   desc: 'Tối ưu chuyển đổi thu thập lead',                     tags: ['lead'] },
-      { id: 'charmcam',   label: 'LDP Charm Camera',      image: 'assets/ldp-tpl-charmcam.png', icon: 'stars-01-line',  hdrBg: '#fdf2f8', hdrColor: '#be185d', sections: 11,  desc: 'Camera thông minh có thể tuỳ biến charm trang trí',   tags: ['product'] },
+      { id: 'charmcam',   label: 'LDP Charm Camera',      image: 'assets/ldp-tpl-charmcam.png', icon: 'stars-01-line',  hdrBg: '#fdf2f8', hdrColor: '#be185d', sections: 12,  desc: 'Camera thông minh có thể tuỳ biến charm trang trí',   tags: ['product'] },
     ];
   }
   LDP_SECTION_DATA() {
@@ -6051,6 +6051,7 @@ class Component extends DCLogic {
         { id: 'cc-guide',      name: 'Guide - Hướng dẫn Lắp đặt & Kích hoạt',        desc: 'Tab hướng dẫn, mỗi tab 1 danh sách bước (Steps)',  type: 'GuideTabs',   emoji: '📋',  ec: 'rgba(20,184,166,0.15)',  tc: '#2dd4bf' },
         { id: 'cc-gallery',    name: 'Gallery - Đặt đâu cũng hợp',                   desc: 'Slider ảnh không gian thực tế đặt Camera',          type: 'GallerySlider', emoji: '🖼', ec: 'rgba(99,102,241,0.15)',  tc: '#818cf8' },
         { id: 'cc-faq',        name: 'FAQ - Accordion Câu hỏi thường gặp',           desc: 'Câu hỏi đồng bộ từ kho FAQ chung',                 type: 'FAQ',         emoji: '❓',  ec: 'rgba(139,92,246,0.15)',  tc: '#a78bfa' },
+        { id: 'cc-leadform',   name: 'Form Thu Lead - Nhận tư vấn miễn phí',        desc: 'Form thu lead: họ tên, SĐT, khu vực, dịch vụ quan tâm', type: 'LeadForm',   emoji: '📝',  ec: 'rgba(220,38,38,0.15)',   tc: '#dc2626' },
       ],
       customhtml: [
         { id: 'customhtml-code', name: 'Mã HTML tùy chỉnh', desc: 'Dán mã HTML, CSS, JS tùy chỉnh', type: 'Code', emoji: '💻', ec: 'rgba(245,158,11,0.15)', tc: '#fbbf24' },
@@ -13991,16 +13992,12 @@ class Component extends DCLogic {
        // Vì vậy bên trong chỉ dùng mainThis (instance app) và dữ liệu tĩnh của CFG — không dùng biến cục bộ của từng lần render.
        const mkCard1Class = (CFG) => {
         const mainThis = this;
-        const INET_PKGS = [
-          { code:'INT-LUX500', name:'Internet Lux 500',    speed:'500 Mbps',  price:'399.000đ/tháng', cat:'cao-cap',  active:true },
-          { code:'INT-LUX800', name:'Internet Lux 800',    speed:'800 Mbps',  price:'499.000đ/tháng', cat:'cao-cap',  active:true },
-          { code:'INT-ULTRA',  name:'Internet Ultra Fast', speed:'1 Gbps',    price:'599.000đ/tháng', cat:'cao-cap',  active:true },
-          { code:'INT-GIGA',   name:'Internet Giga',       speed:'150 Mbps',  price:'165.000đ/tháng', cat:'ca-nhan',  active:true },
-          { code:'INT-SKY',    name:'Internet Sky',        speed:'500 Mbps',  price:'249.000đ/tháng', cat:'ca-nhan',  active:true },
-          { code:'INT-META',   name:'Internet Meta',       speed:'1 Gbps',    price:'349.000đ/tháng', cat:'gia-dinh', active:true },
-          { code:'INT-HOME',   name:'Internet Home',       speed:'100 Mbps',  price:'135.000đ/tháng', cat:'gia-dinh', active:true },
-          { code:'INT-PLUS',   name:'Internet Plus',       speed:'200 Mbps',  price:'195.000đ/tháng', cat:'gia-dinh', active:true },
-        ];
+        // Danh sách gói Internet lấy thẳng từ SKUS() (lọc nhóm "Gói Internet" — cùng cách phân loại với module Nội dung sản phẩm),
+        // không còn danh sách demo riêng của LDP — để nút "Đồng bộ nội dung" (Card_1/4/5/6, cờ CFG.syncBtn) luôn tìm được
+        // đúng bản ghi Nội dung sản phẩm theo mã gói đã chọn.
+        const INET_PKGS = mainThis.SKUS()
+          .filter(s => mainThis.PKG_TYPE_CATEGORY(s) === 'Gói Internet')
+          .map(s => ({ code: s.code, name: s.name, price: s.price + '/tháng', cat: 'all' }));
         const PKG_CATS_I = [
           { id:'all',      label:'Tất cả' },
           { id:'cao-cap',  label:'Cao cấp' },
@@ -14135,6 +14132,45 @@ class Component extends DCLogic {
           setPkgImg(tid, pidx, field, v) {
             this.setState(s => ({ tabs: s.tabs.map(t => t.id!==tid ? t : {...t, pkgs: t.pkgs.map((p,i) => i!==pidx ? p : {...p, [field]: typeof v === 'function' ? v(p[field]) : v})}) }));
           }
+          // Đồng bộ nội dung (CFG.syncBtn, chỉ Card_1/4/5/6): lấy Tên gói + Nội dung gói bán + Tooltip ghi chú giá (+ Ảnh nếu card có nhóm "Hình ảnh card")
+          // từ bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng mã gói đã chọn. Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu —
+          // không xoá trắng trường đang có nội dung chỉ vì nguồn chưa có gì (vd Internet/Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị).
+          syncFromPkg(tid, pidx) {
+            const tab = this.state.tabs.find(t => t.id === tid);
+            const pkg = tab && tab.pkgs[pidx];
+            if (!pkg) return;
+            const sku = mainThis.SKUS().find(s => s.code === pkg.code);
+            const matches = sku ? mainThis.PKG_CONTENTS().filter(c => c.skuCode === pkg.code) : [];
+            const picked = matches.find(c => c.channel === 'fptvn') || matches[0];
+            if (!sku || !picked) {
+              mainThis.toast('danger', 'Không tìm thấy nội dung', 'Chưa có nội dung sản phẩm tương ứng với mã "' + pkg.code + '" trong module Nội dung sản phẩm.');
+              return;
+            }
+            const patch = {};
+            const nm = mainThis.PKG_CHANNEL_NAME_OF(picked) || picked.displayName;
+            if (fptHasTxt(nm)) patch.name = nm;
+            if (fptHasTxt(picked.pkgDesc)) patch.features = picked.pkgDesc;
+            if (fptHasTxt(picked.priceTooltip)) patch.priceTooltip = picked.priceTooltip;
+            if (!CFG.noImage) {
+              const imgs = picked.images || {};
+              if (imgs.cardDesktop) patch.imgDesktop = imgs.cardDesktop;
+              if (imgs.cardMobile) patch.imgMobile = imgs.cardMobile;
+            }
+            if (!Object.keys(patch).length) {
+              mainThis.toast('info', 'Chưa có dữ liệu', 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có nội dung nào để đồng bộ.');
+              return;
+            }
+            mainThis.confirm(
+              'Đồng bộ nội dung từ Nội dung sản phẩm?',
+              'Nội dung của gói "' + (pkg.name || pkg.code) + '" trong card sẽ bị ghi đè bằng dữ liệu mới nhất từ Nội dung sản phẩm (mã ' + pkg.code + '). Thao tác này không thể hoàn tác.',
+              () => {
+                this.updPkg(tid, pidx, patch);
+                mainThis.closeModal();
+                mainThis.toast('success', 'Đã đồng bộ', 'Đã đồng bộ nội dung gói "' + (patch.name || pkg.name) + '" từ Nội dung sản phẩm.');
+              },
+              true
+            );
+          }
           render() {
             const { tabs, defaultTab, tabDragFrom, tabDragOver, tabMode } = this.state;
             const single = tabMode === 'single';
@@ -14263,6 +14299,16 @@ class Component extends DCLogic {
                       h('div',{style:{flex:1,minWidth:0}},
                         h('div',{style:{fontWeight:700,fontSize:14}},sel.name),
                         h('div',{style:{fontSize:11.5,color:'var(--color-text-subtle)',marginTop:2}},sel.code)
+                      ),
+                      CFG.syncBtn && h(DS.Button,{level:'secondary',size:'sm',onClick:()=>this.syncFromPkg(tab.id,selIdx)},
+                        h('span',{style:{display:'inline-flex',alignItems:'center',gap:6}},
+                          h('svg',{width:14,height:14,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
+                            h('polyline',{points:'23 4 23 10 17 10'}),
+                            h('polyline',{points:'1 20 1 14 7 14'}),
+                            h('path',{d:'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'})
+                          ),
+                          'Đồng bộ nội dung'
+                        )
                       ),
                       h(DS.Button,{level:'tertiary',size:'sm',leadingIcon:'trash-line',style:{color:'var(--color-danger-text)'},onClick:()=>{
                         const np=pkgs.filter((_,i)=>i!==selIdx);
@@ -14485,7 +14531,7 @@ class Component extends DCLogic {
                               h('div',{style:{display:'flex',alignItems:'center',gap:6}},
                                 h('div',{style:{fontWeight:700,fontSize:13}},pkg.name)
                               ),
-                              h('div',{style:{fontSize:12,color:'var(--color-text-subtle)'}},pkg.code+' · '+pkg.speed+' · '+pkg.price)
+                              h('div',{style:{fontSize:12,color:'var(--color-text-subtle)'}},pkg.code+' · '+pkg.price)
                             )
                           );
                         })
@@ -14585,6 +14631,27 @@ class Component extends DCLogic {
         key:'inet-products-ed',
         title:'Chọn gói phù hợp với bạn',
         tagline:'',
+        syncBtn:true,
+        makeTabs: mkTab => [
+          mkTab('t1', 'Cá nhân', [
+            { id:'p1', code:'INT-GIGA', name:'Internet Giga', price:'165.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'150 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+            { id:'p2', code:'INT-SKY',  name:'Internet Sky',  price:'249.000đ/tháng', tagOn:true, tagBadgeId:'bdg-suggest', dlSpeed:'500 Mbps', ulSpeed:'200 Mbps', speedIcon:'80%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+          ]),
+          mkTab('t2', 'Gia đình', [
+            { id:'p3', code:'INT-COMBO200', name:'Internet Combo Gia Đình (200Mbps)', price:'250.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+          ]),
+          mkTab('t3', 'Combo Internet + Play Box', []),
+        ]
+       });
+      })(),
+      // ── LEAD-PRICING ([Card_1] - Danh sách gói internet, bản Thu Lead): trước đây KHÔNG có entry riêng nên tự rơi về extraByType['Products']
+      // và dùng chung đúng 1 instance/cache key với inet-products (cùng tiêu đề "Chọn gói phù hợp với bạn", cùng dữ liệu mẫu) — dù comment ở ldpLibraryPool()
+      // đã ghi rõ ý định ban đầu là 3 bản gốc tách biệt (inet-products/camp-products/lead-pricing). Tách thành entry riêng ở đây để không còn dùng chung cache
+      // với inet-products (không đổi giao diện/dữ liệu mẫu hiện có) — và quan trọng hơn: để KHÔNG vô tình kế thừa luôn cờ syncBtn của inet-products.
+      'lead-pricing': buildCard1Editor({
+        key:'lead-pricing-ed',
+        title:'Chọn gói phù hợp với bạn',
+        tagline:'',
         makeTabs: mkTab => [
           mkTab('t1', 'Cá nhân', [
             { id:'p1', code:'INT-GIGA', name:'Internet Giga', price:'165.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'150 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
@@ -14595,8 +14662,7 @@ class Component extends DCLogic {
           ]),
           mkTab('t3', 'Combo Internet + Play Box', []),
         ]
-       });
-      })(),
+      }),
       // ── CAMP-PRODUCTS ([Card_1] - Các gói cước Wi-Fi 7): dùng chung editor Card_1, khác dữ liệu mẫu ──
       'camp-products': buildCard1Editor({
         key:'camp-products-ed',
@@ -14655,13 +14721,14 @@ class Component extends DCLogic {
         key:'inet-card4-ed',
         title:'Chọn gói phù hợp với bạn',
         tagline:'',
+        syncBtn:true,
         makeTabs: mkTab => [
           mkTab('t1', 'Cá nhân', [
             { id:'p1', code:'INT-GIGA', name:'Internet Giga', price:'165.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'150 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
             { id:'p2', code:'INT-SKY',  name:'Internet Sky',  price:'249.000đ/tháng', tagOn:true, tagBadgeId:'bdg-suggest', dlSpeed:'500 Mbps', ulSpeed:'200 Mbps', speedIcon:'80%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
           ]),
           mkTab('t2', 'Gia đình', [
-            { id:'p3', code:'INT-HOME', name:'Internet Home', price:'135.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+            { id:'p3', code:'INT-COMBO200', name:'Internet Combo Gia Đình (200Mbps)', price:'250.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
           ]),
         ]
       }),
@@ -14671,13 +14738,14 @@ class Component extends DCLogic {
         title:'Chọn gói phù hợp với bạn',
         tagline:'',
         noImage:true,
+        syncBtn:true,
         makeTabs: mkTab => [
           mkTab('t1', 'Cá nhân', [
             { id:'p1', code:'INT-GIGA', name:'Internet Giga', price:'165.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'150 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
             { id:'p2', code:'INT-SKY',  name:'Internet Sky',  price:'249.000đ/tháng', tagOn:true, tagBadgeId:'bdg-suggest', dlSpeed:'500 Mbps', ulSpeed:'200 Mbps', speedIcon:'80%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Router Wi-Fi 6 miễn phí\nLắp đặt trong ngày', tooltipOn:false, tooltipContent:'' },
           ]),
           mkTab('t2', 'Gia đình', [
-            { id:'p3', code:'INT-HOME', name:'Internet Home', price:'135.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+            { id:'p3', code:'INT-COMBO200', name:'Internet Combo Gia Đình (200Mbps)', price:'250.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
           ]),
         ]
       }),
@@ -14686,13 +14754,14 @@ class Component extends DCLogic {
         key:'inet-card6-ed',
         title:'Chọn gói phù hợp với bạn',
         tagline:'',
+        syncBtn:true,
         makeTabs: mkTab => [
           mkTab('t1', 'Cá nhân', [
             { id:'p1', code:'INT-GIGA', name:'Internet Giga', price:'165.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'150 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
             { id:'p2', code:'INT-SKY',  name:'Internet Sky',  price:'249.000đ/tháng', tagOn:true, tagBadgeId:'bdg-suggest', dlSpeed:'500 Mbps', ulSpeed:'200 Mbps', speedIcon:'80%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
           ]),
           mkTab('t2', 'Gia đình', [
-            { id:'p3', code:'INT-HOME', name:'Internet Home', price:'135.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
+            { id:'p3', code:'INT-COMBO200', name:'Internet Combo Gia Đình (200Mbps)', price:'250.000đ/tháng', tagOn:false, tagBadgeId:'', dlSpeed:'100 Mbps', ulSpeed:'50 Mbps',  speedIcon:'60%', ctaPrimaryOn:true, ctaSecondaryOn:true, ctaText:'Đăng ký ngay', ctaUrl:'#', ctaAlt:'Xem chi tiết', ctaAltUrl:'', features:'Miễn phí lắp đặt\nHỗ trợ 24/7', tooltipOn:false, tooltipContent:'' },
           ]),
         ]
       }),
@@ -17115,6 +17184,83 @@ class Component extends DCLogic {
         return [
           divr('DANH SÁCH CỤM NỘI DUNG CHẠY NGANG'),
           h(CcMarqueeEd, { key: 'cc-marquee-ed' })
+        ];
+      })(),
+      // ── CC-LEADFORM (FORM THU LEAD - NHẬN TƯ VẤN MIỄN PHÍ) ──
+      'cc-leadform': (() => {
+        class CcLeadFormEd extends React.Component {
+          constructor(p) { super(p); this.state = {
+            khuVucOn: true,
+            dichVuOn: true,
+            dichVuItems: [
+              { id: 1, text: 'Internet', icon: '' },
+              { id: 2, text: 'Truyền hình FPT Play', icon: '' },
+              { id: 3, text: 'Combo Internet - FPT Play', icon: '' },
+              { id: 4, text: 'Camera', icon: '' },
+              { id: 5, text: 'Combo Internet - Camera', icon: '' },
+            ],
+            nextDvId: 6, confirmDvIdx: null
+          }; }
+          updDv(id, patch) { this.setState(s => ({ dichVuItems: s.dichVuItems.map(x => x.id === id ? { ...x, ...patch } : x) })); }
+          render() {
+            const { khuVucOn, dichVuOn, dichVuItems, confirmDvIdx } = this.state;
+            const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
+            const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
+            return h2('div', null,
+              h2('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8, marginBottom: 10 } },
+                'Mặc định có 2 trường: ', h2('b', null, 'Nhập họ và tên'), ' và ', h2('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
+              ),
+              h2('div', { style: { width: '50%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
+                h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Chọn khu vực'),
+                h2(DS2.Switch, { size: 'sm', checked: khuVucOn, onChange: v => self.setState({ khuVucOn: v }), label: khuVucOn ? 'Bật' : 'Tắt' })
+              ),
+              h2('div', { style: { width: '50%', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
+                h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: dichVuOn ? 10 : 0 } },
+                  h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Dịch vụ tư vấn'),
+                  h2(DS2.Switch, { size: 'sm', checked: dichVuOn, onChange: v => self.setState({ dichVuOn: v }), label: dichVuOn ? 'Bật' : 'Tắt' })
+                ),
+                dichVuOn && h2('div', null,
+                  h2('label', { style: lb }, 'Danh sách dịch vụ tư vấn'),
+                  dichVuItems.map((it, i) => h2('div', { key: it.id, style: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } },
+                    h2('label', { title: 'Tải icon dịch vụ — Tỉ lệ 1:1', style: { position: 'relative', flexShrink: 0, width: 48, height: 48, borderRadius: 'var(--radius-base)', overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: it.icon ? '1px solid var(--color-border)' : '1.5px dashed var(--color-border-strong)', background: it.icon ? 'transparent' : 'var(--color-surface)' } },
+                      it.icon
+                        ? h2('img', { src: it.icon, style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } })
+                        : h2(DS2.Icon, { name: 'image-line', size: 18, color: 'var(--color-text-subtle)' }),
+                      h2('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onChange: e => {
+                        const file = e.target.files && e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = ev => self.updDv(it.id, { icon: ev.target.result });
+                        reader.readAsDataURL(file);
+                      } })
+                    ),
+                    h2('div', { style: { flex: 1, minWidth: 0 } },
+                      h2(DS2.Input, { value: it.text || '', onChange: e => self.updDv(it.id, { text: e.target.value }), placeholder: 'VD: Internet' })
+                    ),
+                    dichVuItems.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmDvIdx: i }) })
+                  )),
+                  h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed' }, onClick: () => self.setState(s => ({ dichVuItems: [...s.dichVuItems, { id: s.nextDvId, text: '', icon: '' }], nextDvId: s.nextDvId + 1 })) }, 'Thêm dịch vụ')
+                )
+              ),
+              confirmDvIdx !== null && h2(DS2.Modal, { open: true, onClose: () => self.setState({ confirmDvIdx: null }), title: 'Xóa dịch vụ?', description: 'Dịch vụ này sẽ bị xóa khỏi danh sách lựa chọn của form.' },
+                h2('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
+                  h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmDvIdx; self.setState(s => ({ dichVuItems: s.dichVuItems.filter((_, j) => j !== idx), confirmDvIdx: null })); } }, 'Xóa'),
+                  h2(DS2.Button, { level: 'tertiary', onClick: () => self.setState({ confirmDvIdx: null }) }, 'Hủy')
+                )
+              )
+            );
+          }
+        }
+        return [
+          fld('Tên section', h(DS.Input, { placeholder: 'VD: Form Thu Lead - Nhận tư vấn miễn phí' })),
+          fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
+          divr('ẢNH NỀN SAU (BACKGROUND)'),
+          mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
+          mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
+          divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
+          h(CcLeadFormEd, { key: 'cc-leadform-ed' }),
+          divr('NÚT CTA'),
+          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
         ];
       })(),
       // Nội dung văn bản: chỉ 1 vùng soạn thảo (nằm trong nhóm "Thông tin cơ bản" cùng Tên section). Bắt buộc có nội dung — kiểm tra ở validateLdpSecFields (đọc DOM vùng soạn thảo).
