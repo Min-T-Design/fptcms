@@ -1288,6 +1288,7 @@ class Component extends DCLogic {
         { id: 'cms-popup', label: 'Quản lý Popup' },
         { id: 'ads', label: 'Quản lý Quảng cáo' },
         { id: 'app-banner', label: 'Cài đặt ứng dụng' },
+        { id: 'chat-widget', label: 'Quản lý bóng chat' },
       ]},
       { type: 'group', id: 'g-content', label: 'Bài viết & Nội dung', icon: 'edit-01-line', children: [
         { id: 'news', label: 'Quản lý Tin tức' },
@@ -1311,7 +1312,7 @@ class Component extends DCLogic {
       'cms-payment': 'Phương thức Thanh toán', 'urls': 'Quản lý URL', 'pages': 'Quản lý Trang (Pages)', 'sections': 'Quản lý Sections',
       'blocks': 'Quản lý Blocks', 'landing': 'Landing Page (LDP)', 'ldp-approval': 'Duyệt LDP', 'cms-menu': 'Quản lý Menu',
       'omisell-campaign': 'Quản lý chiến dịch',
-      'banner': 'Quản lý Banner', 'cms-popup': 'Quản lý Popup', 'ads': 'Quản lý Quảng cáo', 'app-banner': 'Cài đặt ứng dụng', 'news': 'Quản lý Tin tức', 'faq': 'Quản lý FAQ',
+      'banner': 'Quản lý Banner', 'cms-popup': 'Quản lý Popup', 'ads': 'Quản lý Quảng cáo', 'app-banner': 'Cài đặt ứng dụng', 'chat-widget': 'Quản lý bóng chat', 'news': 'Quản lý Tin tức', 'faq': 'Quản lý FAQ',
       'sys-roles': 'Quản lý Vai trò', 'sys-users': 'Quản lý Người dùng', 'sys-permissions': 'Phân quyền tính năng',
       'sales-report': 'Báo cáo bán hàng', 'sales-report-online': 'Báo cáo đăng ký Online',
       'design-system': 'Thư viện Component',
@@ -1595,6 +1596,7 @@ class Component extends DCLogic {
       case 'cms-popup': return this.renderPopup();
       case 'ads': return this.renderAds();
       case 'app-banner': return this.renderAppBannerModule();
+      case 'chat-widget': return this.renderChatWidget();
       case 'news': return this.renderNews();
       case 'faq': return this.renderFaq();
       case 'sys-roles': return this.renderRoles();
@@ -11126,6 +11128,290 @@ class Component extends DCLogic {
     );
   }
 
+  // ===== Quản lý bóng chat (Media & Quảng bá) =====
+  // Ẩn/hiện bóng chat theo từng trang — gộp Trang danh mục + Trang LDP (đang xuất bản) vào 1 bảng, thao tác DUY NHẤT
+  // là Switch bật/tắt ở cột "Thao tác" (không Sửa/Xóa). Riêng "Trang chi tiết gói" không có bản ghi trang riêng (mỗi SKU
+  // active là 1 trang chi tiết) nên đổi sang danh sách gói bán đang active, bố cục mượn từ renderPaySkuPicker (tab nguồn
+  // ECP/FCP + danh mục + tìm kiếm) — chỉ đổi checkbox chọn gói thành Switch bật/tắt bóng chat + hiện thêm URL/người-ngày cập nhật.
+  CHAT_WIDGET_CATEGORY_PAGES() {
+    return [
+      { id: 901, name: 'Chương trình ưu đãi đặc biệt dành cho khách hàng thân thiết đăng ký mới gói Internet tốc độ cao kèm thiết bị Wi-Fi 6 và camera an ninh thông minh áp dụng toàn quốc', url: '/chuong-trinh-uu-dai-dac-biet-danh-cho-khach-hang-than-thiet-2026/dang-ky-moi-goi-internet-toc-do-cao-kem-thiet-bi-wi-fi-6-va-camera-an-ninh-thong-minh', createdBy: 'Nguyễn Thị Thùy Linh Phương Anh', createdAt: '27/10/2026 09:15' },
+      { id: 1, name: 'Trang chủ', url: '/' },
+      { id: 2, name: 'Danh mục Camera an ninh', url: '/camera-an-ninh' },
+      { id: 3, name: 'Danh mục Internet - Wifi', url: '/internet' },
+      { id: 4, name: 'Danh mục Truyền hình FPT Play', url: '/truyen-hinh-fpt-play' },
+      { id: 5, name: 'Danh mục Thiết bị thông minh', url: '/thiet-bi-thong-minh' },
+      { id: 6, name: 'Danh mục Dịch vụ số', url: '/dich-vu-so' },
+    ];
+  }
+  // Suy bật/tắt mặc định theo key (ổn định giữa các lần render) khi trang/gói đó chưa từng được thao tác — chỉ để demo có đủ cả 2 trạng thái,
+  // cùng kiểu băm chuỗi→số như this.audit() dùng cho Người/Ngày cập nhật suy mặc định.
+  chatWidgetDefaultOn(key) {
+    let n = 0; for (let i = 0; i < key.length; i++) n = (n * 31 + key.charCodeAt(i)) >>> 0;
+    return n % 4 !== 0;
+  }
+  // Trạng thái bóng chat hiện tại của 1 trang/gói: ưu tiên thao tác bật/tắt gần nhất (state.chatWidgetOverride, ghi Người/Ngày
+  // cập nhật = this.nowStr()/"Admin User" như mọi module khác), chưa thao tác lần nào thì suy mặc định theo id/code. Người/Ngày
+  // cập nhật khi đó đọc qua this.audit() — bản ghi LDP/SKU gốc đã có sẵn lastEdit/updatedAt riêng nên audit() tự nhận đúng.
+  chatWidgetState(key, raw, auditOpts) {
+    const ov = (this.state.chatWidgetOverride || {})[key];
+    const a = this.audit(ov ? { ...raw, updatedAt: ov.updatedAt, updatedBy: ov.updatedBy } : raw, auditOpts);
+    return { on: ov ? ov.on : this.chatWidgetDefaultOn(key), updatedBy: a.updatedBy, updatedAt: a.updatedAt };
+  }
+  chatWidgetToggle(key, on, label) {
+    this.setState(s => ({ chatWidgetOverride: { ...(s.chatWidgetOverride || {}), [key]: { on, updatedBy: 'Admin User', updatedAt: this.nowStr() } } }));
+    this.toast(on ? 'success' : 'neutral', on ? 'Đã bật bóng chat' : 'Đã tắt bóng chat', label ? 'Trang "' + label + '".' : undefined);
+  }
+  chatWidgetBulkToggle(keys, on) {
+    if (!keys.length) return;
+    const now = this.nowStr();
+    this.setState(s => {
+      const ov = { ...(s.chatWidgetOverride || {}) };
+      keys.forEach(k => { ov[k] = { on, updatedBy: 'Admin User', updatedAt: now }; });
+      return { chatWidgetOverride: ov, chatWidgetSel: {} };
+    });
+    this.toast(on ? 'success' : 'neutral', on ? 'Đã bật bóng chat' : 'Đã tắt bóng chat', keys.length + ' mục đã chọn.');
+  }
+  chatWidgetStatusBadge(on) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    return h('div', { style: { display: 'flex' } }, h(DS.Badge, { theme: on ? 'success' : 'neutral', dot: true, style: { whiteSpace: 'nowrap' } }, on ? 'Đang bật' : 'Đang tắt'));
+  }
+  chatWidgetTypeBadge(kind) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const map = { category: ['info', 'Trang danh mục'], ldp: ['danger', 'LDP'], pkg: ['brand', 'Trang chi tiết gói'] };
+    const [theme, label] = map[kind] || ['neutral', kind];
+    return h(DS.Badge, { theme, size: 'sm' }, label);
+  }
+  // Danh sách hợp nhất Trang danh mục + LDP đang xuất bản (bao gồm cả Trang thường và LDP — đúng mô tả module);
+  // khoá key duy nhất theo loại trang + id để lưu trạng thái/chọn hàng loạt không lẫn giữa 2 nguồn.
+  chatWidgetPageRows(typeF) {
+    const cat = this.CHAT_WIDGET_CATEGORY_PAGES().map(p => {
+      const key = 'cat-' + p.id;
+      const st = this.chatWidgetState(key, p);
+      return { key, kind: 'category', name: p.name, url: p.url, on: st.on, updatedBy: st.updatedBy, updatedAt: st.updatedAt };
+    });
+    const ldp = this.LDP_LIST().filter(l => l.status === 'publish').map(l => {
+      const key = 'ldp-' + l.id;
+      const st = this.chatWidgetState(key, l);
+      return { key, kind: 'ldp', name: l.name, url: l.url, on: st.on, updatedBy: st.updatedBy, updatedAt: st.updatedAt };
+    });
+    if (typeF === 'category') return cat;
+    if (typeF === 'ldp') return ldp;
+    return [...cat, ...ldp];
+  }
+  // Thanh "N mục được chọn" nổi đáy màn hình, dùng chung cho cả 2 chế độ xem (bảng Trang danh mục/LDP và danh sách gói) —
+  // cùng bố cục floating pill với bulkBar của Quản lý Tin tức.
+  chatWidgetBulkBar() {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const sel = this.state.chatWidgetSel || {};
+    const keys = Object.keys(sel).filter(k => sel[k]);
+    if (!keys.length) return null;
+    return h('div', { style: { position: 'fixed', bottom: 40, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '10px 10px 10px 20px', background: 'var(--color-surface)', border: '1px solid var(--color-border-strong)', borderRadius: 100, boxShadow: '0 8px 32px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.08)', animation: 'fptScaleIn .18s cubic-bezier(.2,0,0,1)', whiteSpace: 'nowrap' } },
+      h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--fpt-11)', paddingRight: 6 } }, keys.length + ' mục được chọn'),
+      h('div', { style: { width: 1, height: 20, background: 'var(--color-border)', margin: '0 2px' } }),
+      h(DS.Button, { size: 'sm', level: 'secondary', leadingIcon: 'check-circle-line', onClick: () => this.chatWidgetBulkToggle(keys, true) }, 'Bật bóng chat'),
+      h(DS.Button, { size: 'sm', level: 'secondary', leadingIcon: 'x-circle-line', onClick: () => this.chatWidgetBulkToggle(keys, false) }, 'Tắt bóng chat'),
+      h(DS.Button, { size: 'sm', level: 'tertiary', onClick: () => this.setState({ chatWidgetSel: {} }) }, 'Bỏ chọn')
+    );
+  }
+  // Drawer chi tiết dùng chung cho cả 3 loại trang (đúng §2/§16: chỉ xem, không có nút Sửa — bản ghi không có editor
+  // riêng, thao tác bật/tắt vốn đã làm trực tiếp ngay trên bảng/danh sách).
+  openChatWidgetDetail(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    this.openDrawer({
+      title: r.name.length > 70 ? r.name.slice(0, 70) + '…' : r.name, subtitle: 'Chi tiết hiển thị bóng chat', width: 420,
+      render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
+        this.detailRow('Tên trang', r.name),
+        this.detailRow('Loại trang', this.chatWidgetTypeBadge(r.kind)),
+        this.detailRow('URL trang', r.url || '—'),
+        this.detailRow('Trạng thái bóng chat', this.chatWidgetStatusBadge(r.on)),
+        this.detailRow('Người cập nhật', r.updatedBy),
+        this.detailRow('Ngày cập nhật', r.updatedAt)
+      ),
+      footer: () => h('div', { style: { display: 'flex', justifyContent: 'flex-end' } },
+        h(DS.Button, { level: 'tertiary', onClick: () => this.closeDrawer() }, 'Đóng')
+      )
+    });
+  }
+  renderChatWidget() {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const tab = this.state.chatWidgetTab || 'pages';
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      h(DS.Tabs, { value: tab, onChange: v => this.setState({ chatWidgetTab: v, chatWidgetSel: {} }), items: [
+        { value: 'pages', label: 'Trang danh mục & LDP', icon: 'file-doc-line' },
+        { value: 'pkg', label: 'Trang chi tiết gói', icon: 'apps-2-line' },
+      ] }),
+      tab === 'pkg' ? this.renderChatWidgetPkgTab() : this.renderChatWidgetPagesTab()
+    );
+  }
+  renderChatWidgetPagesTab() {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const q = (this.state.chatWidgetSearch || '').toLowerCase();
+    const statusF = this.state.chatWidgetStatusFilter || 'all';
+    const typeF = this.state.chatWidgetTypeFilter || 'all';
+    const setTypeF = v => this.setState({ chatWidgetTypeFilter: v, chatWidgetSel: {}, chatWidget_pg: 1 });
+    const setStatusF = v => this.setState({ chatWidgetStatusFilter: v, chatWidgetSel: {}, chatWidget_pg: 1 });
+    const typeOpts = [
+      { value: 'all', label: 'Tất cả loại trang' },
+      { value: 'category', label: 'Trang danh mục' },
+      { value: 'ldp', label: 'Trang LDP' },
+    ];
+    const statusOpts = [
+      { value: 'all', label: 'Tất cả trạng thái bóng chat' },
+      { value: 'on', label: 'Đang bật' },
+      { value: 'off', label: 'Đang tắt' },
+    ];
+    const sel = this.state.chatWidgetSel || {};
+    const data = this.chatWidgetPageRows(typeF).filter(r =>
+      (!q || r.name.toLowerCase().includes(q) || (r.url || '').toLowerCase().includes(q)) &&
+      (statusF === 'all' || (statusF === 'on') === r.on)
+    );
+    const pageRows = this.sliceData(data, 'chatWidget');
+    // "Chọn tất cả" áp dụng cho TOÀN BỘ danh sách đang lọc (mọi trang), không chỉ trang hiện tại — cùng hành vi với bulk-select của Quản lý Tin tức.
+    const allFilteredSel = data.length > 0 && data.every(r => sel[r.key]);
+    const columns = [
+      { key: 'chk',
+        header: h('div', { style: { display: 'flex', justifyContent: 'center' } },
+          h(DS.Checkbox, { checked: allFilteredSel, onChange: v => { const ns = { ...sel }; data.forEach(r => { if (v) ns[r.key] = true; else delete ns[r.key]; }); this.setState({ chatWidgetSel: ns }); }, label: '' })
+        ), width: 40, align: 'center',
+        render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
+          h(DS.Checkbox, { checked: !!sel[r.key], onChange: v => this.setState(s => { const ns = { ...(s.chatWidgetSel || {}) }; if (v) ns[r.key] = true; else delete ns[r.key]; return { chatWidgetSel: ns }; }), label: '' })
+        ) },
+      { key: 'name', header: 'Tên trang', width: 280, minWidth: 240, render: (_, r) => h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 } },
+          h('span', { style: { fontWeight: 600 } }, r.name),
+          this.chatWidgetTypeBadge(r.kind)
+        ) },
+      { key: 'url', header: 'URL trang', width: 230, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)' } }, r.url || '—') },
+      { key: 'status', header: 'Trạng thái bóng chat', width: 160, render: (_, r) => this.chatWidgetStatusBadge(r.on) },
+      ...this.auditCols({ only: ['updatedBy', 'updatedAt'] }),
+      { key: 'act', header: 'Thao tác', width: 56, align: 'right', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'flex-end' } },
+          h(DS.Switch, { key: 'sw-' + r.key, checked: r.on, size: 'sm', onChange: v => this.chatWidgetToggle(r.key, v, r.name) })
+        ) },
+    ];
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+      this.listCard(
+        this.toolbar(
+          h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+            h('div', { style: { width: 240 } }, h(DS.Input, { placeholder: 'Tìm theo tên trang/URL…', leadingIcon: 'search-medium-line', value: this.state.chatWidgetSearch || '', onChange: e => this.setState({ chatWidgetSearch: e && e.target ? e.target.value : e, chatWidget_pg: 1 }) })),
+            h('div', { style: { width: 220 } }, h(DS.Select, { options: statusOpts, value: statusF, onChange: setStatusF })),
+            h('div', { style: { width: 190 } }, h(DS.Select, { options: typeOpts, value: typeF, onChange: setTypeF }))
+          )
+        ),
+        this.filterChipsBar([
+          q && this.filterChip('Tìm: ' + this.state.chatWidgetSearch, 'neutral', () => this.setState({ chatWidgetSearch: '', chatWidget_pg: 1 })),
+          statusF !== 'all' && this.filterChip('Trạng thái bóng chat: ' + (statusOpts.find(o => o.value === statusF) || {}).label, 'brand', () => setStatusF('all')),
+          typeF !== 'all' && this.filterChip('Loại trang: ' + (typeOpts.find(o => o.value === typeF) || {}).label, 'brand', () => setTypeF('all')),
+        ]),
+        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r)) : this.empty('Không tìm thấy trang nào.'),
+        data.length ? this.renderPagBar(data.length, 'chatWidget', 'trang') : null
+      ),
+      this.chatWidgetBulkBar()
+    );
+  }
+  // Tab "Trang chi tiết gói": danh sách gói bán đang active, hiển thị dạng BẢNG riêng với đủ 6 mục yêu cầu
+  // (Tên trang/URL trang/Trạng thái bóng chat/Người cập nhật/Ngày cập nhật/chọn hàng loạt) — cùng khuôn cột với
+  // tab Trang danh mục & LDP; chỉ thêm hàng bộ lọc tab nguồn ECP/FCP + danh mục mượn từ renderPaySkuPicker để
+  // thu hẹp danh sách gói trước khi hiện bảng.
+  renderChatWidgetPkgTab() {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const q = (this.state.chatWidgetPkgSearch || '').toLowerCase();
+    const statusF = this.state.chatWidgetPkgStatusFilter || 'all';
+    const skuSource = this.state.chatWidgetSkuSource || 'ecp';
+    const catF = this.state.chatWidgetSkuCat || 'internet';
+    const sourceTabDefs = [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }];
+    const isInternetSku = s => s.group === 'Internet' && s.kind === 'Dịch vụ';
+    const isCameraSku = s => s.group === 'Camera';
+    const isSaSku = s => s.group === 'Truyền hình' && s.kind === 'Dịch vụ';
+    const catDefs = [
+      { id: 'internet', label: 'Gói internet', match: isInternetSku },
+      { id: 'camera', label: 'Camera', match: isCameraSku },
+      { id: 'sa', label: 'Gói SA', match: isSaSku },
+      { id: 'other', label: 'Thiết bị khác', match: s => !isInternetSku(s) && !isCameraSku(s) && !isSaSku(s) },
+    ];
+    const activeCatDef = catDefs.find(c => c.id === catF) || catDefs[0];
+    const pkgLbl = this.PKG_SKU_PICKER_LABELS();
+    const statusOpts = [
+      { value: 'all', label: 'Tất cả trạng thái bóng chat' },
+      { value: 'on', label: 'Đang bật' },
+      { value: 'off', label: 'Đang tắt' },
+    ];
+    const rows = this.SKUS().filter(s => s.status === 'active' && (s.source || 'ECP').toLowerCase() === skuSource).map(s => {
+      const key = 'pkg-' + s.code;
+      const st = this.chatWidgetState(key, s);
+      const lbl = pkgLbl.get(s.code);
+      return { key, kind: 'pkg', sku: s, name: lbl.name || s.name, url: lbl.route || '', on: st.on, updatedBy: st.updatedBy, updatedAt: st.updatedAt };
+    });
+    const data = rows.filter(r => activeCatDef.match(r.sku) &&
+      (!q || r.name.toLowerCase().includes(q) || (r.url || '').toLowerCase().includes(q) || r.sku.code.toLowerCase().includes(q)) &&
+      (statusF === 'all' || (statusF === 'on') === r.on)
+    );
+    const sel = this.state.chatWidgetSel || {};
+    const pageRows = this.sliceData(data, 'chatWidgetPkg');
+    const allFilteredSel = data.length > 0 && data.every(r => sel[r.key]);
+    const columns = [
+      { key: 'chk',
+        header: h('div', { style: { display: 'flex', justifyContent: 'center' } },
+          h(DS.Checkbox, { checked: allFilteredSel, onChange: v => { const ns = { ...sel }; data.forEach(r => { if (v) ns[r.key] = true; else delete ns[r.key]; }); this.setState({ chatWidgetSel: ns }); }, label: '' })
+        ), width: 40, align: 'center',
+        render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
+          h(DS.Checkbox, { checked: !!sel[r.key], onChange: v => this.setState(s => { const ns = { ...(s.chatWidgetSel || {}) }; if (v) ns[r.key] = true; else delete ns[r.key]; return { chatWidgetSel: ns }; }), label: '' })
+        ) },
+      { key: 'name', header: 'Tên trang', width: 280, minWidth: 240, render: (_, r) => h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 } },
+          h('span', { style: { fontWeight: 600 } }, r.name || r.sku.code),
+          h('span', { style: { fontSize: 10, color: 'var(--color-text-subtle)', background: 'var(--color-surface-alt)', padding: '1px 5px', borderRadius: 4, fontWeight: 500 } }, r.sku.group)
+        ) },
+      { key: 'url', header: 'URL trang', width: 230, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)' } }, r.url || '—') },
+      { key: 'status', header: 'Trạng thái bóng chat', width: 160, render: (_, r) => this.chatWidgetStatusBadge(r.on) },
+      ...this.auditCols({ only: ['updatedBy', 'updatedAt'] }),
+      { key: 'act', header: 'Thao tác', width: 56, align: 'right', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'flex-end' } },
+          h(DS.Switch, { key: 'sw-' + r.key, checked: r.on, size: 'sm', onChange: v => this.chatWidgetToggle(r.key, v, r.name) })
+        ) },
+    ];
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+      this.listCard(
+        this.toolbar(
+          h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+            h('div', { style: { width: 240 } }, h(DS.Input, { placeholder: 'Tìm theo tên gói/URL…', leadingIcon: 'search-medium-line', value: this.state.chatWidgetPkgSearch || '', onChange: e => this.setState({ chatWidgetPkgSearch: e && e.target ? e.target.value : e, chatWidgetPkg_pg: 1 }) })),
+            h('div', { style: { width: 220 } }, h(DS.Select, { options: statusOpts, value: statusF, onChange: v => this.setState({ chatWidgetPkgStatusFilter: v, chatWidgetSel: {}, chatWidgetPkg_pg: 1 }) }))
+          )
+        ),
+        h('div', { style: { padding: '12px 16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)' } },
+          h('div', {
+            role: 'tablist',
+            style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)', maxWidth: 280, flexShrink: 0 }
+          },
+            sourceTabDefs.map(t => {
+              const active = t.id === skuSource;
+              return h('button', {
+                key: t.id, type: 'button', role: 'tab', 'aria-selected': active,
+                onClick: () => this.setState({ chatWidgetSkuSource: t.id, chatWidgetSkuCat: 'internet', chatWidgetPkg_pg: 1 }),
+                style: {
+                  flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                  color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                  background: active ? 'var(--color-surface)' : 'transparent',
+                  border: 'none', borderRadius: 'var(--radius-full)',
+                  boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                  cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                }
+              }, t.label);
+            })
+          ),
+          h('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' } },
+            catDefs.map(f => h(DS.Tag, { key: f.id, size: 'sm', selected: catF === f.id, onClick: () => this.setState({ chatWidgetSkuCat: f.id, chatWidgetPkg_pg: 1 }) }, f.label))
+          )
+        ),
+        this.filterChipsBar([
+          q && this.filterChip('Tìm: ' + this.state.chatWidgetPkgSearch, 'neutral', () => this.setState({ chatWidgetPkgSearch: '', chatWidgetPkg_pg: 1 })),
+          statusF !== 'all' && this.filterChip('Trạng thái bóng chat: ' + (statusOpts.find(o => o.value === statusF) || {}).label, 'brand', () => this.setState({ chatWidgetPkgStatusFilter: 'all', chatWidgetPkg_pg: 1 })),
+        ]),
+        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r)) : this.empty('Không tìm thấy gói nào.'),
+        data.length ? this.renderPagBar(data.length, 'chatWidgetPkg', 'gói') : null
+      ),
+      this.chatWidgetBulkBar()
+    );
+  }
+
   // ===== FAQ =====
   renderFaq() {
     if (this.state.faqEditor !== undefined) return this.renderFaqEditor(this.state.faqEditor);
@@ -13490,7 +13776,7 @@ class Component extends DCLogic {
       }
     }
     // ── Section background panel (Camera sections 2,3,4,6) ─────────────────
-    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','card1-common','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq'];
+    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','card1-common','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq','cc-leadform'];
     const CAM_BG_DEFAULTS = {
       'lead-top-header': { mode:'color', color:'#1e2a5c', image:'' },
       'cam-usp':        { mode:'color', color:'#ffffff', image:'' },
@@ -13546,6 +13832,7 @@ class Component extends DCLogic {
       'cc-guide':        { mode:'color', color:'#f0fdfa', image:'' },
       'cc-gallery':      { mode:'color', color:'#eef2ff', image:'' },
       'cc-faq':          { mode:'color', color:'#f8fafc', image:'' },
+      'cc-leadform':     { mode:'color', color:'#fef2f2', image:'' },
     };
     const BG_PRESETS = ['#ffffff','#f8fafc','#fff4ed','#f0fdf4','#eff6ff','#0f172a','#1e293b','#f36523'];
     const mainThisRef = this;
@@ -14132,10 +14419,12 @@ class Component extends DCLogic {
           setPkgImg(tid, pidx, field, v) {
             this.setState(s => ({ tabs: s.tabs.map(t => t.id!==tid ? t : {...t, pkgs: t.pkgs.map((p,i) => i!==pidx ? p : {...p, [field]: typeof v === 'function' ? v(p[field]) : v})}) }));
           }
-          // Đồng bộ nội dung (CFG.syncBtn, chỉ Card_1/4/5/6): lấy Tên gói + Nội dung gói bán + Tooltip ghi chú giá (+ Ảnh nếu card có nhóm "Hình ảnh card")
-          // từ bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng mã gói đã chọn. Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu —
-          // không xoá trắng trường đang có nội dung chỉ vì nguồn chưa có gì (vd Internet/Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị).
-          syncFromPkg(tid, pidx) {
+          // Đồng bộ (CFG.syncBtn, chỉ Card_1/4/5/6): 2 nút riêng đặt ngay trong nhóm liên quan trên giao diện (không còn 1 nút chung ở đầu panel gói) —
+          // mode 'image' (nhóm "Hình ảnh card", ẩn khi CFG.noImage): chỉ đồng bộ Ảnh Desktop/Mobile; mode 'content' (nhóm "Nội dung gói bán", luôn có):
+          // đồng bộ Tên gói + Nội dung gói bán + Tooltip ghi chú giá. Lấy từ bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng
+          // mã gói đã chọn. Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu — không xoá trắng trường đang có nội dung chỉ vì nguồn chưa có gì (vd Internet/
+          // Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị — nên nút "Đồng bộ ảnh" báo "chưa có dữ liệu").
+          syncFromPkg(tid, pidx, mode) {
             const tab = this.state.tabs.find(t => t.id === tid);
             const pkg = tab && tab.pkgs[pidx];
             if (!pkg) return;
@@ -14147,26 +14436,31 @@ class Component extends DCLogic {
               return;
             }
             const patch = {};
-            const nm = mainThis.PKG_CHANNEL_NAME_OF(picked) || picked.displayName;
-            if (fptHasTxt(nm)) patch.name = nm;
-            if (fptHasTxt(picked.pkgDesc)) patch.features = picked.pkgDesc;
-            if (fptHasTxt(picked.priceTooltip)) patch.priceTooltip = picked.priceTooltip;
-            if (!CFG.noImage) {
+            if (mode === 'image') {
               const imgs = picked.images || {};
               if (imgs.cardDesktop) patch.imgDesktop = imgs.cardDesktop;
               if (imgs.cardMobile) patch.imgMobile = imgs.cardMobile;
+            } else {
+              const nm = mainThis.PKG_CHANNEL_NAME_OF(picked) || picked.displayName;
+              if (fptHasTxt(nm)) patch.name = nm;
+              if (fptHasTxt(picked.pkgDesc)) patch.features = picked.pkgDesc;
+              if (fptHasTxt(picked.priceTooltip)) patch.priceTooltip = picked.priceTooltip;
             }
             if (!Object.keys(patch).length) {
-              mainThis.toast('info', 'Chưa có dữ liệu', 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có nội dung nào để đồng bộ.');
+              mainThis.toast('info', 'Chưa có dữ liệu', mode === 'image'
+                ? 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có ảnh card để đồng bộ.'
+                : 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có nội dung nào để đồng bộ.');
               return;
             }
             mainThis.confirm(
-              'Đồng bộ nội dung từ Nội dung sản phẩm?',
-              'Nội dung của gói "' + (pkg.name || pkg.code) + '" trong card sẽ bị ghi đè bằng dữ liệu mới nhất từ Nội dung sản phẩm (mã ' + pkg.code + '). Thao tác này không thể hoàn tác.',
+              mode === 'image' ? 'Đồng bộ ảnh card từ Nội dung sản phẩm?' : 'Đồng bộ nội dung từ Nội dung sản phẩm?',
+              (mode === 'image' ? 'Ảnh card' : 'Nội dung') + ' của gói "' + (pkg.name || pkg.code) + '" trong card sẽ bị ghi đè bằng dữ liệu mới nhất từ Nội dung sản phẩm (mã ' + pkg.code + '). Thao tác này không thể hoàn tác.',
               () => {
                 this.updPkg(tid, pidx, patch);
                 mainThis.closeModal();
-                mainThis.toast('success', 'Đã đồng bộ', 'Đã đồng bộ nội dung gói "' + (patch.name || pkg.name) + '" từ Nội dung sản phẩm.');
+                mainThis.toast('success', 'Đã đồng bộ', mode === 'image'
+                  ? 'Đã đồng bộ ảnh card của gói "' + pkg.name + '" từ Nội dung sản phẩm.'
+                  : 'Đã đồng bộ nội dung gói "' + (patch.name || pkg.name) + '" từ Nội dung sản phẩm.');
               },
               true
             );
@@ -14196,9 +14490,11 @@ class Component extends DCLogic {
               enabled ? content : null
             );
             // Nhóm thông tin trong panel gói — thứ tự theo đúng thứ tự thị giác của card: tag → giá → ảnh → tính năng → nút CTA.
-            const grp = (title, ...content) => h('div',{style:{marginBottom:18}},
-              h('div',{style:{marginBottom:10,paddingBottom:6,borderBottom:'1px solid var(--color-border)'}},
-                h('span',{style:{fontSize:10.5,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.7px',color:'var(--color-text-subtle)'}},title)
+            // 2 tham số đầu: tiêu đề nhóm + (tuỳ chọn) 1 phần tử đặt ở góc phải cùng hàng tiêu đề (vd nút "Đồng bộ nội dung"/"Đồng bộ ảnh" của CFG.syncBtn).
+            const grp = (title, headerExtra, ...content) => h('div',{style:{marginBottom:18}},
+              h('div',{style:{marginBottom:10,paddingBottom:6,borderBottom:'1px solid var(--color-border)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}},
+                h('span',{style:{fontSize:10.5,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.7px',color:'var(--color-text-subtle)'}},title),
+                headerExtra || null
               ),
               ...content
             );
@@ -14292,6 +14588,21 @@ class Component extends DCLogic {
                   );
                 };
 
+                // Nút "Đồng bộ" (CFG.syncBtn, chỉ Card_1/4/5/6) — đặt ngay trong từng nhóm liên quan (góc phải tiêu đề nhóm, qua
+                // tham số headerExtra của grp()), KHÔNG còn 1 nút chung ở đầu panel gói: nhóm "Hình ảnh card" chỉ đồng bộ ảnh
+                // (mode 'image'), nhóm "Nội dung gói bán" đồng bộ phần còn lại (mode 'content'). Cỡ 'xs' + đúng 1 chữ "Đồng bộ"
+                // cho gọn (người dùng xem ảnh thật thấy 2 nút cỡ 'sm' quá to).
+                const syncBtn = mode => h(DS.Button,{level:'secondary',size:'xs',onClick:()=>this.syncFromPkg(tab.id,selIdx,mode)},
+                  h('span',{style:{display:'inline-flex',alignItems:'center',gap:4}},
+                    h('svg',{width:12,height:12,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
+                      h('polyline',{points:'23 4 23 10 17 10'}),
+                      h('polyline',{points:'1 20 1 14 7 14'}),
+                      h('path',{d:'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'})
+                    ),
+                    'Đồng bộ'
+                  )
+                );
+
                 const rightPanel = h('div',{style:{flex:1,paddingLeft:14,minWidth:0,overflowY:'auto'}},
                   sel ? h('div',null,
                     // Không kẻ đường dưới tiêu đề gói: nhóm đầu tiên ngay dưới ("Thông tin hiển thị trên card") đã có đường kẻ riêng, thêm đường nữa sẽ thành 2 đường liền nhau.
@@ -14300,23 +14611,13 @@ class Component extends DCLogic {
                         h('div',{style:{fontWeight:700,fontSize:14}},sel.name),
                         h('div',{style:{fontSize:11.5,color:'var(--color-text-subtle)',marginTop:2}},sel.code)
                       ),
-                      CFG.syncBtn && h(DS.Button,{level:'secondary',size:'sm',onClick:()=>this.syncFromPkg(tab.id,selIdx)},
-                        h('span',{style:{display:'inline-flex',alignItems:'center',gap:6}},
-                          h('svg',{width:14,height:14,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
-                            h('polyline',{points:'23 4 23 10 17 10'}),
-                            h('polyline',{points:'1 20 1 14 7 14'}),
-                            h('path',{d:'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'})
-                          ),
-                          'Đồng bộ nội dung'
-                        )
-                      ),
                       h(DS.Button,{level:'tertiary',size:'sm',leadingIcon:'trash-line',style:{color:'var(--color-danger-text)'},onClick:()=>{
                         const np=pkgs.filter((_,i)=>i!==selIdx);
                         this.updTab(tab.id,{pkgs:np,selIdx:Math.min(selIdx,np.length-1)});
                       }},'Xóa')
                     ),
 
-                    grp('Thông tin hiển thị trên card',
+                    grp('Thông tin hiển thị trên card', null,
                       (() => {
                         const priceF = fld0('Giá cước', h('div',{style:{padding:'0 12px',height:48,background:'var(--color-surface-sunken)',borderRadius:12,fontSize:13,color:'var(--color-text-muted)',border:'1px solid var(--color-border)',display:'flex',alignItems:'center'}},sel.price));
                         // Tooltip ghi chú giá (mọi Card gói): nằm kế ô giá, dùng chung nhãn/chú thích/trường dữ liệu priceTooltip với "Cài đặt web" của Nội dung sản phẩm. Không bắt buộc (như bên đó).
@@ -14401,7 +14702,7 @@ class Component extends DCLogic {
                       })()
                     ),
 
-                    !CFG.noImage && grp('Hình ảnh card',
+                    !CFG.noImage && grp('Hình ảnh card', CFG.syncBtn && syncBtn('image'),
                       h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))',gap:12}},
                         upl('imgDesktop','Ảnh Desktop','JPG, PNG, WEBP · ≤200KB',200),
                         upl('imgMobile','Ảnh Mobile','JPG, PNG, WEBP · ≤150KB',150)
@@ -14410,7 +14711,7 @@ class Component extends DCLogic {
 
                     // Card_3 (CFG.cardBg): "Biến thể card gói" Mặc định / Nổi bật — chỉ biến thể Nổi bật mới chỉnh được màu nền card.
                     // Solid: chọn màu + 4 màu đề xuất · Gradient: Màu 1 → Màu 2 + 4 gradient đề xuất, hướng cố định 135deg.
-                    CFG.cardBg && grp('Biến thể card gói', (() => {
+                    CFG.cardBg && grp('Biến thể card gói', null, (() => {
                       const variant = sel.cardVariant === 'featured' ? 'featured' : 'default';
                       const mode = sel.cardBgMode === 'gradient' ? 'gradient' : 'solid';
                       const solid = sel.cardBgColor || CARD_BG_PRESETS.solid[0].c;
@@ -14457,7 +14758,7 @@ class Component extends DCLogic {
                       );
                     })()),
 
-                    grp(h(React.Fragment,null,'Nội dung gói bán',star),
+                    grp(h(React.Fragment,null,'Nội dung gói bán',star), CFG.syncBtn && syncBtn('content'),
                       CFG.richFeatures
                         ? fld(null, h(PkgRichText,{key:'rt'+tab.id+selIdx,html:sel.featuresHtml||'',onChange:html=>this.updPkg(tab.id,selIdx,{featuresHtml:html})}), E('features'), {mb:0})
                         : h('div',null,
@@ -14465,7 +14766,7 @@ class Component extends DCLogic {
                             h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'info-circle-line',size:12,color:'var(--color-text-subtle)'}), 'Mỗi dòng là 1 mục — xuống dòng bằng Enter, không phải word-wrap'))
                     ),
 
-                    grp('Nút kêu gọi hành động (CTA)',
+                    grp('Nút kêu gọi hành động (CTA)', null,
                       h('div',{style:{display:'flex',flexWrap:'wrap',gap:12}},
                         ctaBox('CTA luồng toàn trình', sel.ctaPrimaryOn !== false, v=>this.updPkg(tab.id,selIdx,{ctaPrimaryOn:v}),
                           fld('CTA luồng toàn trình — Text', h(DS.Input,{key:'ct'+tab.id+selIdx,defaultValue:sel.ctaText,onChange:e=>this.updPkg(tab.id,selIdx,{ctaText:e.target.value})}), E('ctaText'))
@@ -17210,11 +17511,11 @@ class Component extends DCLogic {
               h2('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8, marginBottom: 10 } },
                 'Mặc định có 2 trường: ', h2('b', null, 'Nhập họ và tên'), ' và ', h2('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
               ),
-              h2('div', { style: { width: '50%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
+              h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
                 h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Chọn khu vực'),
                 h2(DS2.Switch, { size: 'sm', checked: khuVucOn, onChange: v => self.setState({ khuVucOn: v }), label: khuVucOn ? 'Bật' : 'Tắt' })
               ),
-              h2('div', { style: { width: '50%', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
+              h2('div', { style: { padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
                 h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: dichVuOn ? 10 : 0 } },
                   h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Dịch vụ tư vấn'),
                   h2(DS2.Switch, { size: 'sm', checked: dichVuOn, onChange: v => self.setState({ dichVuOn: v }), label: dichVuOn ? 'Bật' : 'Tắt' })
@@ -17252,7 +17553,6 @@ class Component extends DCLogic {
           }
         }
         return [
-          fld('Tên section', h(DS.Input, { placeholder: 'VD: Form Thu Lead - Nhận tư vấn miễn phí' })),
           fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
           divr('ẢNH NỀN SAU (BACKGROUND)'),
           mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
