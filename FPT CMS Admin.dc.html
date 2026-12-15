@@ -5327,14 +5327,14 @@ class Component extends DCLogic {
   // Nếu bảng còn có cột bật/tắt "Hoạt động"/"Hiển thị" (key 'active' | 'visible') thì Switch được GỘP vào chính cột này, đứng bên
   // trái icon: [Switch 36][gap 6][icon…] (cả cụm căn phải) — không còn cột "Bật/Tắt" riêng.
   // Hàm render gốc của từng module (switch, icon, tooltip, khóa quyền…) được gọi nguyên vẹn, không đổi chức năng.
-  stickyCols(columns) {
+  stickyCols(columns, actAlign) {
     const h = React.createElement;
     const TOGGLE_KEYS = ['active', 'visible'];
     const act = columns.find(c => c.key === 'act');
     if (!act) return columns;
     const tog = columns.find(c => TOGGLE_KEYS.includes(c.key));
     const rest = columns.filter(c => c !== act && c !== tog);
-    const std = { sticky: true, fit: true, width: 56, align: 'right', header: 'Thao tác' };
+    const std = { sticky: true, fit: true, width: 56, align: actAlign || 'right', header: 'Thao tác' };
     if (!tog) return [...rest, { ...act, ...std }];
     const merged = {
       ...act, ...std,
@@ -5346,9 +5346,9 @@ class Component extends DCLogic {
     };
     return [...rest, merged];
   }
-  tbl(columns, data, rowKey, onRowClick) {
+  tbl(columns, data, rowKey, onRowClick, actAlign) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const cols = this.stickyCols(columns);
+    const cols = this.stickyCols(columns, actAlign);
     const minW = cols.reduce((s, c) => s + Math.max(c.width || 150, c.minWidth || 0), 0);
     return h('div', {
       className: 'fpt-scroll fpt-drag-scroll',
@@ -11284,7 +11284,7 @@ class Component extends DCLogic {
       { key: 'url', header: 'URL trang', width: 230, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)' } }, r.url || '—') },
       { key: 'status', header: 'Trạng thái bóng chat', width: 160, render: (_, r) => this.chatWidgetStatusBadge(r.on) },
       ...this.auditCols({ only: ['updatedBy', 'updatedAt'] }),
-      { key: 'act', header: 'Thao tác', width: 56, align: 'right', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'flex-end' } },
+      { key: 'act', header: 'Thao tác', width: 56, align: 'center', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
           h(DS.Switch, { key: 'sw-' + r.key, checked: r.on, size: 'sm', onChange: v => this.chatWidgetToggle(r.key, v, r.name) })
         ) },
     ];
@@ -11302,7 +11302,7 @@ class Component extends DCLogic {
           statusF !== 'all' && this.filterChip('Trạng thái bóng chat: ' + (statusOpts.find(o => o.value === statusF) || {}).label, 'brand', () => setStatusF('all')),
           typeF !== 'all' && this.filterChip('Loại trang: ' + (typeOpts.find(o => o.value === typeF) || {}).label, 'brand', () => setTypeF('all')),
         ]),
-        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r)) : this.empty('Không tìm thấy trang nào.'),
+        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r), 'center') : this.empty('Không tìm thấy trang nào.'),
         data.length ? this.renderPagBar(data.length, 'chatWidget', 'trang') : null
       ),
       this.chatWidgetBulkBar()
@@ -11363,7 +11363,7 @@ class Component extends DCLogic {
       { key: 'url', header: 'URL trang', width: 230, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)' } }, r.url || '—') },
       { key: 'status', header: 'Trạng thái bóng chat', width: 160, render: (_, r) => this.chatWidgetStatusBadge(r.on) },
       ...this.auditCols({ only: ['updatedBy', 'updatedAt'] }),
-      { key: 'act', header: 'Thao tác', width: 56, align: 'right', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'flex-end' } },
+      { key: 'act', header: 'Thao tác', width: 56, align: 'center', render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
           h(DS.Switch, { key: 'sw-' + r.key, checked: r.on, size: 'sm', onChange: v => this.chatWidgetToggle(r.key, v, r.name) })
         ) },
     ];
@@ -11405,7 +11405,7 @@ class Component extends DCLogic {
           q && this.filterChip('Tìm: ' + this.state.chatWidgetPkgSearch, 'neutral', () => this.setState({ chatWidgetPkgSearch: '', chatWidgetPkg_pg: 1 })),
           statusF !== 'all' && this.filterChip('Trạng thái bóng chat: ' + (statusOpts.find(o => o.value === statusF) || {}).label, 'brand', () => this.setState({ chatWidgetPkgStatusFilter: 'all', chatWidgetPkg_pg: 1 })),
         ]),
-        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r)) : this.empty('Không tìm thấy gói nào.'),
+        data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r), 'center') : this.empty('Không tìm thấy gói nào.'),
         data.length ? this.renderPagBar(data.length, 'chatWidgetPkg', 'gói') : null
       ),
       this.chatWidgetBulkBar()
