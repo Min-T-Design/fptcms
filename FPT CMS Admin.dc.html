@@ -11199,19 +11199,30 @@ class Component extends DCLogic {
     if (typeF === 'ldp') return ldp;
     return [...cat, ...ldp];
   }
-  // Thanh "N mục được chọn" nổi đáy màn hình, dùng chung cho cả 2 chế độ xem (bảng Trang danh mục/LDP và danh sách gói) —
-  // cùng bố cục floating pill với bulkBar của Quản lý Tin tức.
-  chatWidgetBulkBar() {
+  // "N mục được chọn" + Bật/Tắt bóng chat nằm NGAY TRONG CÙNG HÀNG với toolbar (search/filter) — truyền làm đối số
+  // `right` cho this.toolbar(left, right), đẩy sát lề phải nhờ spacer có sẵn của toolbar() (góp ý UX 2026-12-16,
+  // thay cho bản trước là 1 hàng riêng dưới toolbar). Không tự vẽ nền/viền riêng vì đã nằm trong hàng toolbar
+  // (padding/border-bottom của toolbar() lo phần đó). Bỏ nút "Bỏ chọn" riêng — người dùng bỏ chọn bằng cách bấm
+  // lại checkbox header/từng dòng, hoặc chọn tự hết sau khi Bật/Tắt xong. Dùng chung cho cả 2 chế độ xem (bảng
+  // Trang danh mục/LDP và danh sách gói).
+  // `rows`: danh sách đang lọc hiện tại của tab (để tra trạng thái on/off của từng mục đã chọn) — CHỈ HIỆN 1 NÚT
+  // (không phải 2 nút, nút nào thừa thì disable) — đúng kiểu toggle "Nổi bật/Bỏ nổi bật" 1 nút của bulk bar Tin
+  // tức: toàn bộ mục đã chọn đang Bật → hiện riêng "Tắt bóng chat"; còn lại (đang Tắt hết hoặc selection hỗn hợp)
+  // → hiện riêng "Bật bóng chat" (góp ý UX 2026-12-16, thay cho bản disable-nút-thừa trước đó).
+  chatWidgetBulkBar(rows) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const sel = this.state.chatWidgetSel || {};
     const keys = Object.keys(sel).filter(k => sel[k]);
     if (!keys.length) return null;
-    return h('div', { style: { position: 'fixed', bottom: 40, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '10px 10px 10px 20px', background: 'var(--color-surface)', border: '1px solid var(--color-border-strong)', borderRadius: 100, boxShadow: '0 8px 32px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.08)', animation: 'fptScaleIn .18s cubic-bezier(.2,0,0,1)', whiteSpace: 'nowrap' } },
-      h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--fpt-11)', paddingRight: 6 } }, keys.length + ' mục được chọn'),
-      h('div', { style: { width: 1, height: 20, background: 'var(--color-border)', margin: '0 2px' } }),
-      h(DS.Button, { size: 'sm', level: 'secondary', leadingIcon: 'check-circle-line', onClick: () => this.chatWidgetBulkToggle(keys, true) }, 'Bật bóng chat'),
-      h(DS.Button, { size: 'sm', level: 'secondary', leadingIcon: 'x-circle-line', onClick: () => this.chatWidgetBulkToggle(keys, false) }, 'Tắt bóng chat'),
-      h(DS.Button, { size: 'sm', level: 'tertiary', onClick: () => this.setState({ chatWidgetSel: {} }) }, 'Bỏ chọn')
+    const selSet = new Set(keys);
+    const selRows = (rows || []).filter(r => selSet.has(r.key));
+    const allOn = selRows.length > 0 && selRows.every(r => r.on);
+    return h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+      h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--fpt-11)', whiteSpace: 'nowrap' } }, keys.length + ' mục được chọn'),
+      h('div', { style: { width: 1, height: 20, background: 'var(--color-border)' } }),
+      allOn
+        ? h(DS.Button, { size: 'md', level: 'secondary', leadingIcon: 'x-circle-line', onClick: () => this.confirm('Tắt bóng chat hàng loạt?', keys.length + ' mục đã chọn sẽ tắt hiển thị bóng chat trên trang. Bạn có thể bật lại bất kỳ lúc nào.', () => { this.closeModal(); this.chatWidgetBulkToggle(keys, false); }, true) }, 'Tắt bóng chat')
+        : h(DS.Button, { size: 'md', level: 'secondary', leadingIcon: 'check-circle-line', onClick: () => this.chatWidgetBulkToggle(keys, true) }, 'Bật bóng chat')
     );
   }
   // Drawer chi tiết dùng chung cho cả 3 loại trang (đúng §2/§16: chỉ xem, không có nút Sửa — bản ghi không có editor
@@ -11295,7 +11306,8 @@ class Component extends DCLogic {
             h('div', { style: { width: 240 } }, h(DS.Input, { placeholder: 'Tìm theo tên trang/URL…', leadingIcon: 'search-medium-line', value: this.state.chatWidgetSearch || '', onChange: e => this.setState({ chatWidgetSearch: e && e.target ? e.target.value : e, chatWidget_pg: 1 }) })),
             h('div', { style: { width: 220 } }, h(DS.Select, { options: statusOpts, value: statusF, onChange: setStatusF })),
             h('div', { style: { width: 190 } }, h(DS.Select, { options: typeOpts, value: typeF, onChange: setTypeF }))
-          )
+          ),
+          this.chatWidgetBulkBar(data)
         ),
         this.filterChipsBar([
           q && this.filterChip('Tìm: ' + this.state.chatWidgetSearch, 'neutral', () => this.setState({ chatWidgetSearch: '', chatWidget_pg: 1 })),
@@ -11304,8 +11316,7 @@ class Component extends DCLogic {
         ]),
         data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r), 'center') : this.empty('Không tìm thấy trang nào.'),
         data.length ? this.renderPagBar(data.length, 'chatWidget', 'trang') : null
-      ),
-      this.chatWidgetBulkBar()
+      )
     );
   }
   // Tab "Trang chi tiết gói": danh sách gói bán đang active, hiển thị dạng BẢNG riêng với đủ 6 mục yêu cầu
@@ -11373,7 +11384,8 @@ class Component extends DCLogic {
           h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
             h('div', { style: { width: 240 } }, h(DS.Input, { placeholder: 'Tìm theo tên gói/URL…', leadingIcon: 'search-medium-line', value: this.state.chatWidgetPkgSearch || '', onChange: e => this.setState({ chatWidgetPkgSearch: e && e.target ? e.target.value : e, chatWidgetPkg_pg: 1 }) })),
             h('div', { style: { width: 220 } }, h(DS.Select, { options: statusOpts, value: statusF, onChange: v => this.setState({ chatWidgetPkgStatusFilter: v, chatWidgetSel: {}, chatWidgetPkg_pg: 1 }) }))
-          )
+          ),
+          this.chatWidgetBulkBar(data)
         ),
         h('div', { style: { padding: '12px 16px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)' } },
           h('div', {
@@ -11407,8 +11419,7 @@ class Component extends DCLogic {
         ]),
         data.length ? this.tbl(columns, pageRows, 'key', r => this.openChatWidgetDetail(r), 'center') : this.empty('Không tìm thấy gói nào.'),
         data.length ? this.renderPagBar(data.length, 'chatWidgetPkg', 'gói') : null
-      ),
-      this.chatWidgetBulkBar()
+      )
     );
   }
 
@@ -18396,7 +18407,7 @@ class Component extends DCLogic {
       mapping: () => this.renderTagMapping(),
     }[tab]();
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-      h(DS.Tabs, { value: tab, onChange: v => this.setState({ newsTab: v }), items: [
+      h(DS.Tabs, { value: tab, onChange: v => this.setState({ newsTab: v, newsSelRows: {} }), items: [
         { value: 'articles', label: 'Danh sách Bài viết', icon: 'file-doc-line' },
         { value: 'cats', label: 'Danh mục', icon: 'folder-line' },
         { value: 'tags', label: 'Quản lý Tags', icon: 'star-01-line' },
@@ -18415,7 +18426,6 @@ class Component extends DCLogic {
     const typeF = this.state.newsArtType || 'all';
     const statFilter = this.state.newsArtStatFilter || 'all';
     const selRows = this.state.newsSelRows || {};
-    const selCount = Object.values(selRows).filter(Boolean).length;
     const all = this.NEWS_ARTICLES();
     const pubCount = all.filter(a => a.status === 'published').length;
     const draftCount = all.filter(a => a.status === 'draft').length;
@@ -18452,14 +18462,23 @@ class Component extends DCLogic {
         )
       ))
     );
-    // Bulk bar — floating fixed bottom-center
+    // Thanh thao tác hàng loạt — ĐỒNG BỘ với module Quản lý bóng chat (`chatWidgetBulkBar`): nằm trong toolbar (bên phải,
+    // cạnh nút Thêm), không còn thanh nổi cố định đáy màn hình; chỉ 1 nút toggle Nổi bật/Bỏ nổi bật; bỏ nút "Bỏ chọn" riêng
+    // (bỏ chọn bằng checkbox); sau khi áp dụng thì tự bỏ chọn; "Bỏ nổi bật" (tắt) hỏi xác nhận kiểu cảnh báo.
     const selArts = data.filter(a => selRows[a.id]);
-    const allFeatured = selArts.length > 0 && selArts.every(a => (this.state.newsArtFeaturedMap || {})[a.id] !== undefined ? !!(this.state.newsArtFeaturedMap || {})[a.id] : a.featured);
-    const bulkBar = selCount > 0 ? h('div', { style: { position: 'fixed', bottom: 40, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 6, padding: '10px 10px 10px 20px', background: 'var(--color-surface)', border: '1px solid var(--color-border-strong)', borderRadius: 100, boxShadow: '0 8px 32px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.08)', animation: 'fptScaleIn .18s cubic-bezier(.2,0,0,1)', whiteSpace: 'nowrap' } },
-      h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--fpt-11)', paddingRight: 6 } }, selCount + ' bài được chọn'),
-      h('div', { style: { width: 1, height: 20, background: 'var(--color-border)', margin: '0 2px' } }),
-      h(DS.Button, { size: 'sm', level: 'secondary', leadingIcon: 'star-01-line', onClick: () => { const next = !allFeatured; const m = { ...(this.state.newsArtFeaturedMap || {}) }; selArts.forEach(a => { m[a.id] = next; }); this.setState({ newsArtFeaturedMap: m }); this.toast(next ? 'success' : 'neutral', next ? 'Đã đánh dấu nổi bật' : 'Đã bỏ nổi bật', selCount + ' bài.'); } }, allFeatured ? 'Bỏ nổi bật' : 'Nổi bật'),
-      h(DS.Button, { size: 'sm', level: 'tertiary', onClick: () => this.setState({ newsSelRows: {}, newsSelAll: false }) }, 'Bỏ chọn'),
+    const selCount = selArts.length;
+    const isFtNow = a => (this.state.newsArtFeaturedMap || {})[a.id] !== undefined ? !!(this.state.newsArtFeaturedMap || {})[a.id] : a.featured;
+    const allFeatured = selCount > 0 && selArts.every(isFtNow);
+    const bulkFeature = (ids, next) => {
+      this.setState(s => { const m = { ...(s.newsArtFeaturedMap || {}) }; ids.forEach(id => { m[id] = next; }); return { newsArtFeaturedMap: m, newsSelRows: {} }; });
+      this.toast(next ? 'success' : 'neutral', next ? 'Đã đánh dấu nổi bật' : 'Đã bỏ nổi bật', ids.length + ' bài đã chọn.');
+    };
+    const bulkBar = selCount > 0 ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+      h('span', { style: { fontSize: 13, fontWeight: 600, color: 'var(--fpt-11)', whiteSpace: 'nowrap' } }, selCount + ' mục được chọn'),
+      h('div', { style: { width: 1, height: 20, background: 'var(--color-border)' } }),
+      allFeatured
+        ? h(DS.Button, { size: 'md', level: 'secondary', leadingIcon: 'x-circle-line', onClick: () => this.confirm('Bỏ nổi bật hàng loạt?', selCount + ' bài đã chọn sẽ không còn được đánh dấu nổi bật. Bạn có thể đánh dấu lại bất kỳ lúc nào.', () => { this.closeModal(); bulkFeature(selArts.map(a => a.id), false); }, true) }, 'Bỏ nổi bật')
+        : h(DS.Button, { size: 'md', level: 'secondary', leadingIcon: 'star-01-line', onClick: () => bulkFeature(selArts.map(a => a.id), true) }, 'Nổi bật')
     ) : null;
     // Filters
     const catOpts = [{ value: 'all', label: 'Tất cả danh mục' }, ...this.NEWS_CATS().map(c => ({ value: c.name, label: c.name }))];
@@ -18470,11 +18489,11 @@ class Component extends DCLogic {
     const columns = [
       { key: 'chk',
         header: h('div', { style: { display: 'flex', justifyContent: 'center' } },
-          h(DS.Checkbox, { checked: allSel, onChange: v => { if (v) { const nr = {}; data.forEach(a => { nr[a.id] = true; }); this.setState({ newsSelRows: nr }); } else { this.setState({ newsSelRows: {} }); } }, label: '' })
+          h(DS.Checkbox, { checked: allSel, onChange: v => { const ns = { ...selRows }; data.forEach(a => { if (v) ns[a.id] = true; else delete ns[a.id]; }); this.setState({ newsSelRows: ns }); }, label: '' })
         ),
         width: 40, align: 'center',
-        render: (_, r) => h('div', { style: { display: 'flex', justifyContent: 'center' } },
-          h(DS.Checkbox, { checked: !!selRows[r.id], onChange: v => this.setState(s => ({ newsSelRows: { ...s.newsSelRows, [r.id]: v } })), label: '' })
+        render: (_, r) => h('div', { onClick: e => e.stopPropagation(), style: { display: 'flex', justifyContent: 'center' } },
+          h(DS.Checkbox, { checked: !!selRows[r.id], onChange: v => this.setState(s => { const ns = { ...(s.newsSelRows || {}) }; if (v) ns[r.id] = true; else delete ns[r.id]; return { newsSelRows: ns }; }), label: '' })
         ) },
       { key: 'thumb', header: 'Ảnh', width: 56,
         render: (_, r) => r.img
@@ -18523,12 +18542,12 @@ class Component extends DCLogic {
         this.toolbar(
           h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
             h('div', { style: { width: 224 } }, h(DS.Input, { placeholder: 'Tìm theo tiêu đề…', leadingIcon: 'search-medium-line', value: this.state.newsSearch || '', onChange: e => this.setState({ newsSearch: typeof e === 'string' ? e : e.target.value, newsArt_pg: 1 }) })),
-            h('div', { style: { width: 176 } }, h(DS.Select, { options: catOpts,  value: catF,      searchable: true, searchPlaceholder: 'Tìm danh mục…', onChange: v => this.setState({ newsArtCat: v, newsArt_pg: 1 }) })),
-            h('div', { style: { width: 176 } }, h(DS.Select, { options: stOpts,   value: statusF,   searchable: true, searchPlaceholder: 'Tìm trạng thái…', onChange: v => this.setState({ newsArtStatus: v, newsArt_pg: 1 }) })),
-            h('div', { style: { width: 180 } }, h(DS.Select, { options: typeOpts, value: typeF,     searchable: true, searchPlaceholder: 'Tìm loại nội dung…', onChange: v => this.setState({ newsArtType: v, newsArt_pg: 1 }) })),
-            h('div', { style: { width: 152 } }, h(DS.Select, { options: ftOpts,   value: featuredF, onChange: v => this.setState({ newsArtFeatured: v, newsArt_pg: 1 }) }))
+            h('div', { style: { width: 176 } }, h(DS.Select, { options: catOpts,  value: catF,      searchable: true, searchPlaceholder: 'Tìm danh mục…', onChange: v => this.setState({ newsArtCat: v, newsSelRows: {}, newsArt_pg: 1 }) })),
+            h('div', { style: { width: 176 } }, h(DS.Select, { options: stOpts,   value: statusF,   searchable: true, searchPlaceholder: 'Tìm trạng thái…', onChange: v => this.setState({ newsArtStatus: v, newsSelRows: {}, newsArt_pg: 1 }) })),
+            h('div', { style: { width: 180 } }, h(DS.Select, { options: typeOpts, value: typeF,     searchable: true, searchPlaceholder: 'Tìm loại nội dung…', onChange: v => this.setState({ newsArtType: v, newsSelRows: {}, newsArt_pg: 1 }) })),
+            h('div', { style: { width: 152 } }, h(DS.Select, { options: ftOpts,   value: featuredF, onChange: v => this.setState({ newsArtFeatured: v, newsSelRows: {}, newsArt_pg: 1 }) }))
           ),
-          h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.openArticleEditor(null) }, 'Thêm Bài Viết')
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 16 } }, bulkBar, h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.openArticleEditor(null) }, 'Thêm Bài Viết'))
         ),
       this.filterChipsBar([
         q && this.filterChip('Tìm: ' + q, 'neutral', () => this.setState({ newsSearch: '', newsArt_pg: 1 })),
@@ -18539,8 +18558,7 @@ class Component extends DCLogic {
       ]),
       data.length ? this.tbl(columns, this.sliceData(data, 'newsArt'), 'id', r => this.openArticleDetail(r)) : this.empty('Không tìm thấy bài viết nào.'),
       data.length ? this.renderPagBar(data.length, 'newsArt', 'bài viết') : null
-      ),
-      bulkBar
+      )
     );
   }
   // Mở Inline Full-Page Editor cho Bài viết — seed toàn bộ state điều khiển (đa danh mục + Chính, Tags thư viện,
