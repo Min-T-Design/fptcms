@@ -9693,7 +9693,10 @@ class Component extends DCLogic {
               )
             )
           ),
-          showLink && !isCta && this.field('Link điều hướng', h(FptUrlInput, { defaultValue: r ? (r.url || '') : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai' }))
+          showLink && !isCta && h('div', null,
+            h('div', { style: { fontSize: 13, fontWeight: 600, marginBottom: 6 } }, 'Link điều hướng ', h('span', { style: { fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11.5 } }, '(Áp dụng cho trang)')),
+            h(FptUrlInput, { defaultValue: r ? (r.url || '') : '', placeholder: 'VD: /khuyen-mai hoặc https://fpt.vn/khuyen-mai' })
+          )
         ),
         type !== 'checkout' && section(showPkgBlock ? 4 : 3, 'zap-line', 'Hành vi hiển thị',
           h('div', { style: { display: 'flex', gap: 12 } },
