@@ -13927,11 +13927,11 @@ class Component extends DCLogic {
     let buildCard1Editor = null;
     // ── CC_PKGS / ccFromPkg — catalog demo dùng chung cho Combo/Detail/Packages của template LDP Charm Camera ──
     const CC_PKGS = [
-      { code: 'cc-play4',     name: 'FPT Camera Play 4',        price: '890.000đ' },
-      { code: 'cc-play4-pro', name: 'FPT Camera Play 4 Pro',     price: '1.290.000đ' },
-      { code: 'cc-combo2',    name: 'Combo 2 Camera Play 4',     price: '1.590.000đ' },
-      { code: 'cc-combo3',    name: 'Combo 3 Camera Play 4',     price: '2.190.000đ' },
-      { code: 'cc-cloud',     name: 'Gói Cloud lưu trữ 30 ngày', price: '39.000đ/tháng' },
+      { code: 'cc-play4',     name: 'FPT Camera Play 4',        price: '890.000đ',      source: 'ECP' },
+      { code: 'cc-play4-pro', name: 'FPT Camera Play 4 Pro',     price: '1.290.000đ',    source: 'FCP' },
+      { code: 'cc-combo2',    name: 'Combo 2 Camera Play 4',     price: '1.590.000đ',    source: 'ECP' },
+      { code: 'cc-combo3',    name: 'Combo 3 Camera Play 4',     price: '2.190.000đ',    source: 'FCP' },
+      { code: 'cc-cloud',     name: 'Gói Cloud lưu trữ 30 ngày', price: '39.000đ/tháng', source: 'ECP' },
     ];
     const ccFromPkg = code => { const p = CC_PKGS.find(x => x.code === code); return p ? { code: p.code, name: p.name, price: p.price } : { code: '', name: '', price: '' }; };
     // ── ccColorField — ô chọn màu dùng chung (không có DS.ColorPicker, theo đúng kỹ thuật "Màu nền toàn trang" Bước 2) ──
@@ -14025,11 +14025,11 @@ class Component extends DCLogic {
       // ── CAMERA SELECT (DANH MỤC & CHỌN MUA) ──
       'cam-select': (() => {
         const CAM_SKUS = [
-          { code:'CAM-IQ3',     name:'FPT Camera IQ3',        cat:'ngoai-troi', active:true  },
-          { code:'CAM-SE',      name:'FPT Camera SE',          cat:'trong-nha',  active:true  },
-          { code:'CAM-PLAY',    name:'FPT Camera Play 4',      cat:'trong-nha',  active:true  },
-          { code:'CAM-CLOUD-3', name:'Gói Cloud 3 tháng',      cat:'cloud',      active:true  },
-          { code:'CAM-CLOUD-12',name:'Gói Cloud 12 tháng',     cat:'cloud',      active:true  },
+          { code:'CAM-IQ3',     name:'FPT Camera IQ3',        cat:'ngoai-troi', active:true, source:'ECP' },
+          { code:'CAM-SE',      name:'FPT Camera SE',          cat:'trong-nha',  active:true, source:'FCP' },
+          { code:'CAM-PLAY',    name:'FPT Camera Play 4',      cat:'trong-nha',  active:true, source:'ECP' },
+          { code:'CAM-CLOUD-3', name:'Gói Cloud 3 tháng',      cat:'cloud',      active:true, source:'FCP' },
+          { code:'CAM-CLOUD-12',name:'Gói Cloud 12 tháng',     cat:'cloud',      active:true, source:'ECP' },
         ];
         const CAM_CATS = [
           { id:'all',        label:'Tất cả'      },
@@ -14046,7 +14046,7 @@ class Component extends DCLogic {
         const mkTab = (id, name, combos) => ({
           id, name, expanded: true,
           combos: combos || [],
-          selIdx: -1, q: '', addOpen: false, addQ: '', addCat: 'all', addSel: new Set(),
+          selIdx: -1, q: '', addOpen: false, addQ: '', addCat: 'all', addSource: 'ecp', addSel: new Set(),
           dragFrom: -1, dragOver: -1
         });
         const DEF_TABS = [
@@ -14086,13 +14086,36 @@ class Component extends DCLogic {
 
               ...tabs.map((tab, ti) => {
                 const col = TAB_COLORS[ti % TAB_COLORS.length];
-                const { combos, selIdx, q, addOpen, addQ, addCat, addSel, dragFrom, dragOver, expanded } = tab;
+                const { combos, selIdx, q, addOpen, addQ, addCat, addSource, addSel, dragFrom, dragOver, expanded } = tab;
                 const existingCodes = new Set(combos.map(c => c.code));
                 const filtered = q ? combos.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || c.code.toLowerCase().includes(q.toLowerCase())) : combos;
                 const sel = selIdx >= 0 && selIdx < combos.length ? combos[selIdx] : null;
                 const filtModal = CAM_SKUS.filter(s =>
                   (addCat==='all' || s.cat===addCat) &&
+                  (s.source || 'ECP').toLowerCase() === addSource &&
                   (!addQ || s.code.toLowerCase().includes(addQ.toLowerCase()) || s.name.toLowerCase().includes(addQ.toLowerCase()))
+                );
+                // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+                const sourceTabPill = h('div', {
+                  role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+                  style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+                },
+                  [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                    const active = f.id === addSource;
+                    return h('button', {
+                      key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                      onClick: () => this.updTab(tab.id, { addSource: f.id }),
+                      style: {
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                        color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                        background: active ? 'var(--color-surface)' : 'transparent',
+                        border: 'none', borderRadius: 'var(--radius-full)',
+                        boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                        cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                      }
+                    }, f.label);
+                  })
                 );
                 const isDragOver = tabDragFrom >= 0 && tabDragFrom !== ti && tabDragOver === ti;
 
@@ -14179,6 +14202,7 @@ class Component extends DCLogic {
                   description: 'Tích để thêm, bỏ tích để gỡ combo khỏi tab này'
                 },
                   h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
+                    sourceTabPill,
                     h(DS.Input,{placeholder:'Tìm theo tên hoặc mã...',value:addQ,onChange:e=>this.updTab(tab.id,{addQ:e.target.value}),leadingIcon:'search-medium-line',size:'sm'}),
                     (() => {
                       const selectable = filtModal;
@@ -14300,7 +14324,7 @@ class Component extends DCLogic {
         // đúng bản ghi Nội dung sản phẩm theo mã gói đã chọn.
         const INET_PKGS = mainThis.SKUS()
           .filter(s => mainThis.PKG_TYPE_CATEGORY(s) === 'Gói Internet')
-          .map(s => ({ code: s.code, name: s.name, price: s.price + '/tháng', cat: 'all' }));
+          .map(s => ({ code: s.code, name: s.name, price: s.price + '/tháng', cat: 'all', source: s.source || 'ECP' }));
         const PKG_CATS_I = [
           { id:'all',      label:'Tất cả' },
           { id:'cao-cap',  label:'Cao cấp' },
@@ -14316,7 +14340,7 @@ class Component extends DCLogic {
         const mkTab = (id, name, pkgs) => ({
           id, name, expanded: true, editingName: false, editingNameVal: name,
           pkgs: pkgs || [],
-          selIdx: -1, q: '', addOpen: false, addQ: '', addCat: 'all', addSel: new Set(),
+          selIdx: -1, q: '', addOpen: false, addQ: '', addCat: 'all', addSource: 'ecp', addSel: new Set(),
           dragFrom: -1, dragOver: -1
         });
         const DEF_TABS = CFG.makeTabs(mkTab);
@@ -14531,13 +14555,36 @@ class Component extends DCLogic {
 
               ...tabs.map((tab, ti) => {
                 const col = TAB_COLORS[ti % TAB_COLORS.length];
-                const { pkgs, selIdx, q, addOpen, addQ, addCat, addSel, dragFrom, dragOver, expanded, editingName } = tab;
+                const { pkgs, selIdx, q, addOpen, addQ, addCat, addSource, addSel, dragFrom, dragOver, expanded, editingName } = tab;
                 const existingCodes = new Set(pkgs.map(p => p.code));
                 const filtered = q ? pkgs.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.code.toLowerCase().includes(q.toLowerCase())) : pkgs;
                 const sel = selIdx >= 0 && selIdx < pkgs.length ? pkgs[selIdx] : null;
                 const filtModal = INET_PKGS.filter(p =>
                   (addCat==='all' || p.cat===addCat) &&
+                  (p.source || 'ECP').toLowerCase() === addSource &&
                   (!addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase()))
+                );
+                // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+                const sourceTabPill = h('div', {
+                  role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+                  style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+                },
+                  [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                    const active = f.id === addSource;
+                    return h('button', {
+                      key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                      onClick: () => this.updTab(tab.id, { addSource: f.id }),
+                      style: {
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                        color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                        background: active ? 'var(--color-surface)' : 'transparent',
+                        border: 'none', borderRadius: 'var(--radius-full)',
+                        boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                        cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                      }
+                    }, f.label);
+                  })
                 );
                 // Lỗi bắt buộc: tab được đánh dấu khi bấm Lưu (errMap) và còn thiếu trường → hiện lỗi từng ô, tính lại theo dữ liệu hiện tại nên tự hết khi điền xong.
                 const tabKey = CFG.key + '-' + tab.id;
@@ -14820,6 +14867,7 @@ class Component extends DCLogic {
                   description: 'Tích để thêm, bỏ tích để gỡ gói khỏi '+tabWord+' này'
                 },
                   h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
+                    sourceTabPill,
                     h(DS.Input,{placeholder:'Tìm gói theo tên hoặc mã...',value:addQ,onChange:e=>this.updTab(tab.id,{addQ:e.target.value}),leadingIcon:'search-medium-line',size:'sm'}),
                     (() => {
                       const selectable = filtModal;
@@ -16292,10 +16340,10 @@ class Component extends DCLogic {
         if (!this._ldpSaProdsCls) {
           const mainThis = this;
           const SA_PKGS = [
-            { code:'SA-VVIP1', name:'Gói V.Vip 1', price:'120.000đ/tháng', cat:'co-ban', active:true },
-            { code:'SA-VVIP2', name:'Gói V.Vip 2', price:'150.000đ/tháng', cat:'cao-cap', active:true },
-            { code:'SA-SMAX',  name:'FPT Play SMax', price:'120.000đ/tháng', cat:'co-ban', active:true },
-            { code:'SA-SVIP',  name:'FPT Play SVip', price:'199.000đ/tháng', cat:'cao-cap', active:true },
+            { code:'SA-VVIP1', name:'Gói V.Vip 1', price:'120.000đ/tháng', cat:'co-ban', active:true, source:'ECP' },
+            { code:'SA-VVIP2', name:'Gói V.Vip 2', price:'150.000đ/tháng', cat:'cao-cap', active:true, source:'FCP' },
+            { code:'SA-SMAX',  name:'FPT Play SMax', price:'120.000đ/tháng', cat:'co-ban', active:true, source:'FCP' },
+            { code:'SA-SVIP',  name:'FPT Play SVip', price:'199.000đ/tháng', cat:'cao-cap', active:true, source:'ECP' },
           ];
           const TAB_COLORS_SA = [
             { color:'#6d28d9', bg:'rgba(109,40,217,0.08)', border:'rgba(109,40,217,0.28)' },
@@ -16305,7 +16353,7 @@ class Component extends DCLogic {
           const mkTabSA = (id, name, pkgs) => ({
             id, name, expanded: true,
             pkgs: pkgs || [],
-            selIdx: -1, q: '', addOpen: false, addQ: '', addSel: new Set(),
+            selIdx: -1, q: '', addOpen: false, addQ: '', addSource: 'ecp', addSel: new Set(),
             dragFrom: -1, dragOver: -1
           });
           const DEF_TABS_SA = [
@@ -16364,11 +16412,33 @@ class Component extends DCLogic {
                 h('div',{style:{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.7px',color:'var(--color-text-subtle)',marginBottom:10,paddingBottom:8,borderBottom:'1px solid var(--color-border)'}},'Các tab gói SA'),
                 ...tabs.map((tab, ti) => {
                   const col = TAB_COLORS_SA[ti % TAB_COLORS_SA.length];
-                  const { pkgs, selIdx, q, addOpen, addQ, addSel, dragFrom, dragOver, expanded } = tab;
+                  const { pkgs, selIdx, q, addOpen, addQ, addSource, addSel, dragFrom, dragOver, expanded } = tab;
                   const existingCodes = new Set(pkgs.map(p => p.code));
                   const filtered = q ? pkgs.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.code.toLowerCase().includes(q.toLowerCase())) : pkgs;
                   const sel = selIdx >= 0 && selIdx < pkgs.length ? pkgs[selIdx] : null;
-                  const filtModal = SA_PKGS.filter(p => !addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase()));
+                  const filtModal = SA_PKGS.filter(p => (p.source || 'ECP').toLowerCase() === addSource && (!addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase())));
+                  // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+                  const sourceTabPill = h('div', {
+                    role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+                    style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+                  },
+                    [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                      const active = f.id === addSource;
+                      return h('button', {
+                        key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                        onClick: () => this.updTab(tab.id, { addSource: f.id }),
+                        style: {
+                          flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                          color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                          background: active ? 'var(--color-surface)' : 'transparent',
+                          border: 'none', borderRadius: 'var(--radius-full)',
+                          boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                          cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                        }
+                      }, f.label);
+                    })
+                  );
                   const isDragOver = tabDragFrom >= 0 && tabDragFrom !== ti && tabDragOver === ti;
                   // Lỗi bắt buộc: tab được đánh dấu khi bấm Lưu (errMap) và còn thiếu trường → hiện lỗi từng ô, tính lại theo dữ liệu hiện tại nên tự hết khi điền xong.
                   const tabKey = 'sa-products-' + tab.id;
@@ -16444,6 +16514,7 @@ class Component extends DCLogic {
 
                   const addModal = h(DS.Modal,{open:addOpen,onClose:()=>this.updTab(tab.id,{addOpen:false}),title:'Gói trong tab "'+(tab.name||'chưa đặt tên')+'"',description:'Tích để thêm, bỏ tích để gỡ gói khỏi tab này'},
                     h('div',{style:{display:'flex',flexDirection:'column',gap:12}},
+                      sourceTabPill,
                       h(DS.Input,{placeholder:'Tìm gói theo tên hoặc mã...',value:addQ,onChange:e=>this.updTab(tab.id,{addQ:e.target.value}),leadingIcon:'search-medium-line',size:'sm'}),
                       (() => {
                         const selectable = filtModal;
@@ -16580,19 +16651,41 @@ class Component extends DCLogic {
           constructor(p) { super(p); this.state = { items: [
             { id: 1, code: 'cc-play4', name: 'FPT Camera Play 4', price: '890.000đ', desc: 'Tặng kèm thẻ nhớ 32GB + 1 charm trang trí', img: '', color: '#fdf2f8', ctaText: 'Mua ngay', visible: true },
             { id: 2, code: 'cc-combo2', name: 'Combo 2 Camera Play 4', price: '1.590.000đ', desc: 'Mua 2 tặng 1 bộ charm trang trí giới hạn', img: '', color: '#eff6ff', ctaText: 'Mua ngay', visible: true },
-          ], nextId: 3, selIdx: 0, q: '', addOpen: false, addQ: '', addSel: new Set(), dragFrom: -1, dragOver: -1, confirmIdx: null }; }
+          ], nextId: 3, selIdx: 0, q: '', addOpen: false, addQ: '', addSource: 'ecp', addSel: new Set(), dragFrom: -1, dragOver: -1, confirmIdx: null }; }
           upd(id, patch) { this.setState(s => ({ items: s.items.map(x => x.id === id ? { ...x, ...patch } : x) })); }
           render() {
-            const { items, selIdx, q, addOpen, addQ, addSel, dragFrom, dragOver, confirmIdx } = this.state;
+            const { items, selIdx, q, addOpen, addQ, addSource, addSel, dragFrom, dragOver, confirmIdx } = this.state;
             const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
             const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
             const fldC = (l, c, r) => h2('div', { style: { marginBottom: 10 } }, h2('label', { style: lb }, l, r && h2('span', { style: { color: 'var(--color-danger-text)', marginLeft: 2 } }, '*')), c);
             const g2C = (...it) => h2('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' } }, ...it);
             const grpHdr = title => h2('div', { style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--color-text-subtle)', marginBottom: 10, marginTop: 4, paddingBottom: 6, borderBottom: '1px solid var(--color-border)' } }, title);
+            // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+            const sourceTabPill = h2('div', {
+              role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+              style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+            },
+              [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                const active = f.id === addSource;
+                return h2('button', {
+                  key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                  onClick: () => self.setState({ addSource: f.id }),
+                  style: {
+                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                    color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                    background: active ? 'var(--color-surface)' : 'transparent',
+                    border: 'none', borderRadius: 'var(--radius-full)',
+                    boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                    cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                  }
+                }, f.label);
+              })
+            );
             const existingCodes = new Set(items.map(p => p.code));
             const filtered = q ? items.filter(p => (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase())) : items;
             const sel = selIdx >= 0 && selIdx < items.length ? items[selIdx] : null;
-            const filtModal = CC_PKGS.filter(p => !addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase()));
+            const filtModal = CC_PKGS.filter(p => (p.source || 'ECP').toLowerCase() === addSource && (!addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase())));
 
             const leftPanel = h2('div', { style: { width: 220, flexShrink: 0, borderRight: '1px solid var(--color-border)', paddingRight: 14, display: 'flex', flexDirection: 'column', gap: 8 } },
               h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 } },
@@ -16662,6 +16755,7 @@ class Component extends DCLogic {
 
             const addModal = h2(DS2.Modal, { open: addOpen, onClose: () => self.setState({ addOpen: false }), title: 'Card hiển thị', description: 'Tích để thêm, bỏ tích để gỡ card khỏi danh sách' },
               h2('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+                sourceTabPill,
                 h2(DS2.Input, { placeholder: 'Tìm gói theo tên hoặc mã...', value: addQ, onChange: e => self.setState({ addQ: e.target.value }), leadingIcon: 'search-medium-line', size: 'sm' }),
                 (() => {
                   const selectable = filtModal;
@@ -17035,19 +17129,41 @@ class Component extends DCLogic {
           constructor(p) { super(p); this.state = { items: [
             { id: 1, code: 'cc-play4', name: 'FPT Camera Play 4', price: '890.000đ', priceTip: 'Đã gồm VAT', tagOn: true, tagBadgeId: 'bdg-hot', imgDesktop: '', imgMobile: '', content: 'Camera AI xoay 360°\nTuỳ biến 3 màu áo & 9 charm\nCảnh báo chuyển động thông minh', ctaMainOn: true, ctaMainText: 'Mua ngay', ctaMainColor: '#f36523', ctaSubOn: true, ctaSubText: 'Xem chi tiết', ctaSubUrl: '/thiet-bi-thong-minh/charm-camera-play-4' },
             { id: 2, code: 'cc-cloud', name: 'Gói Cloud lưu trữ 30 ngày', price: '39.000đ/tháng', priceTip: 'Miễn phí tháng đầu', tagOn: false, tagBadgeId: '', imgDesktop: '', imgMobile: '', content: 'Lưu trữ video 30 ngày trên Cloud\nXem lại mọi lúc trên App\nTự động xoá dữ liệu cũ', ctaMainOn: true, ctaMainText: 'Đăng ký ngay', ctaMainColor: '#f36523', ctaSubOn: true, ctaSubText: 'Tìm hiểu thêm', ctaSubUrl: '/thiet-bi-thong-minh/goi-cloud' },
-          ], nextId: 3, selIdx: 0, q: '', addOpen: false, addQ: '', addSel: new Set(), dragFrom: -1, dragOver: -1, confirmIdx: null }; }
+          ], nextId: 3, selIdx: 0, q: '', addOpen: false, addQ: '', addSource: 'ecp', addSel: new Set(), dragFrom: -1, dragOver: -1, confirmIdx: null }; }
           upd(id, patch) { this.setState(s => ({ items: s.items.map(x => x.id === id ? { ...x, ...patch } : x) })); }
           render() {
-            const { items, selIdx, q, addOpen, addQ, addSel, dragFrom, dragOver, confirmIdx } = this.state;
+            const { items, selIdx, q, addOpen, addQ, addSource, addSel, dragFrom, dragOver, confirmIdx } = this.state;
             const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
             const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
             const fldK = (l, c, r) => h2('div', { style: { marginBottom: 10 } }, h2('label', { style: lb }, l, r && h2('span', { style: { color: 'var(--color-danger-text)', marginLeft: 2 } }, '*')), c);
+            // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+            const sourceTabPill = h2('div', {
+              role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+              style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+            },
+              [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                const active = f.id === addSource;
+                return h2('button', {
+                  key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                  onClick: () => self.setState({ addSource: f.id }),
+                  style: {
+                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                    color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                    background: active ? 'var(--color-surface)' : 'transparent',
+                    border: 'none', borderRadius: 'var(--radius-full)',
+                    boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                    cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                  }
+                }, f.label);
+              })
+            );
             const g2K = (...it) => h2('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' } }, ...it);
             const grpHdr = title => h2('div', { style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--color-text-subtle)', marginBottom: 10, marginTop: 4, paddingBottom: 6, borderBottom: '1px solid var(--color-border)' } }, title);
             const existingCodes = new Set(items.map(p => p.code));
             const filtered = q ? items.filter(p => (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase())) : items;
             const sel = selIdx >= 0 && selIdx < items.length ? items[selIdx] : null;
-            const filtModal = CC_PKGS.filter(p => !addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase()));
+            const filtModal = CC_PKGS.filter(p => (p.source || 'ECP').toLowerCase() === addSource && (!addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase())));
 
             const leftPanel = h2('div', { style: { width: 220, flexShrink: 0, borderRight: '1px solid var(--color-border)', paddingRight: 14, display: 'flex', flexDirection: 'column', gap: 8 } },
               h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 } },
@@ -17161,6 +17277,7 @@ class Component extends DCLogic {
 
             const addModal = h2(DS2.Modal, { open: addOpen, onClose: () => self.setState({ addOpen: false }), title: 'Gói hiển thị', description: 'Tích để thêm, bỏ tích để gỡ gói khỏi danh sách' },
               h2('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+                sourceTabPill,
                 h2(DS2.Input, { placeholder: 'Tìm gói theo tên hoặc mã...', value: addQ, onChange: e => self.setState({ addQ: e.target.value }), leadingIcon: 'search-medium-line', size: 'sm' }),
                 (() => {
                   const selectable = filtModal;
