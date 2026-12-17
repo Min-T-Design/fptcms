@@ -10711,8 +10711,8 @@ class Component extends DCLogic {
     this.openDrawer({
       title: r.name.length > 60 ? r.name.slice(0, 60) + '…' : r.name, subtitle: 'Chi tiết chiến dịch', width: 480,
       render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
-        this.detailRow('campaign_name', r.name),
-        this.detailRow('campaign_source', r.campaignSource || '—'),
+        this.detailRow('source', r.name),
+        this.detailRow('campsource', r.campaignSource || '—'),
         this.detailRow('utm_source', r.utmSource || '—'),
         this.detailRow('utm_medium', r.utmMedium || '—'),
         this.detailRow('utm_campaign', r.utmCampaign || '—'),
@@ -10758,9 +10758,9 @@ class Component extends DCLogic {
     const columns = [
       { key: 'stt', header: '#', width: 44, align: 'center',
         render: (_, r) => h('span', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)' } }, (pg - 1) * sz + sliced.indexOf(r) + 1) },
-      { key: 'name', header: 'campaign_name', width: 280, render: (_, r) => h('div', { style: { fontWeight: 700, fontSize: 13.5 } }, r.name) },
+      { key: 'name', header: 'source', width: 280, render: (_, r) => h('div', { style: { fontWeight: 700, fontSize: 13.5 } }, r.name) },
       { key: 'usage', header: 'Được dùng bởi', width: 220, render: (_, r) => usageCell(r) },
-      { key: 'campaignSource', header: 'campaign_source', width: 160, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.campaignSource || '—') },
+      { key: 'campaignSource', header: 'campsource', width: 160, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.campaignSource || '—') },
       { key: 'utmSource', header: 'utm_source', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmSource || '—') },
       { key: 'utmMedium', header: 'utm_medium', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmMedium || '—') },
       { key: 'utmCampaign', header: 'utm_campaign', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmCampaign || '—') },
@@ -10783,7 +10783,7 @@ class Component extends DCLogic {
     return this.listCard(
       this.toolbar(
         h('div', { style: { display: 'flex', gap: 8, flex: 1, alignItems: 'center', flexWrap: 'nowrap', minWidth: 0 } },
-          h('div', { style: { width: 320, flexShrink: 0 } }, h(DS.Input, { value: this.state.omisellSearch || '', onChange: e => this.setState({ omisellSearch: e && e.target ? e.target.value : e, omisell_pg: 1 }), placeholder: 'Tìm campaign_name, mã, utm_source, utm_campaign...', leadingIcon: 'search-medium-line' })),
+          h('div', { style: { width: 320, flexShrink: 0 } }, h(DS.Input, { value: this.state.omisellSearch || '', onChange: e => this.setState({ omisellSearch: e && e.target ? e.target.value : e, omisell_pg: 1 }), placeholder: 'Tìm source, mã, utm_source, utm_campaign...', leadingIcon: 'search-medium-line' })),
           h('div', { style: { width: 180, flexShrink: 0 } }, h(DS.Select, {
             value: statusF, options: [{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'running', label: 'Đang chạy' }, { value: 'hidden', label: 'Tạm ẩn' }],
             onChange: v => this.setState({ omisellStatusFilter: v, omisell_pg: 1 })
@@ -10827,12 +10827,12 @@ class Component extends DCLogic {
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
         section(1, 'file-doc-line', 'Thông tin cơ bản',
           h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } },
-            this.field('campaign_name', h(DS.Input, {
-              value: d.name, maxLength: NAME_MAX, placeholder: 'Nhập campaign_name…', error: nameErr || undefined,
+            this.field('source', h(DS.Input, {
+              value: d.name, maxLength: NAME_MAX, placeholder: 'Nhập source…', error: nameErr || undefined,
               onChange: e => { const v = (e && e.target ? e.target.value : (e || '')).slice(0, NAME_MAX); setD({ name: v }); checkNameDup(v); }
             }), true),
-            this.field('campaign_source', h(DS.Input, {
-              value: d.campaignSource, placeholder: 'Nhập campaign_source…',
+            this.field('campsource', h(DS.Input, {
+              value: d.campaignSource, placeholder: 'Nhập campsource…',
               onChange: e => setD({ campaignSource: e && e.target ? e.target.value : e })
             }), true)
           )
@@ -10854,7 +10854,7 @@ class Component extends DCLogic {
         const dup = this.getOmisellCampaignList().find(c => c.name.trim().toLowerCase() === name.toLowerCase() && (!r || c.id !== r.id));
         if (dup) {
           this.setState({ omisellNameErr: 'Tên "' + name + '" đã tồn tại. Vui lòng đổi tên khác.' });
-          this.toast('danger', 'Trùng tên', 'campaign_name đã tồn tại. Vui lòng đổi tên khác.');
+          this.toast('danger', 'Trùng tên', 'source đã tồn tại. Vui lòng đổi tên khác.');
           return;
         }
         const doSave = () => {
