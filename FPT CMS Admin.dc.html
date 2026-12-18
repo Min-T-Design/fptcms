@@ -6062,7 +6062,7 @@ class Component extends DCLogic {
         { id: 'cc-guide',      name: 'Guide - Hướng dẫn Lắp đặt & Kích hoạt',        desc: 'Tab hướng dẫn, mỗi tab 1 danh sách bước (Steps)',  type: 'GuideTabs',   emoji: '📋',  ec: 'rgba(20,184,166,0.15)',  tc: '#2dd4bf' },
         { id: 'cc-gallery',    name: 'Gallery - Đặt đâu cũng hợp',                   desc: 'Slider ảnh không gian thực tế đặt Camera',          type: 'GallerySlider', emoji: '🖼', ec: 'rgba(99,102,241,0.15)',  tc: '#818cf8' },
         { id: 'cc-faq',        name: 'FAQ - Accordion Câu hỏi thường gặp',           desc: 'Câu hỏi đồng bộ từ kho FAQ chung',                 type: 'FAQ',         emoji: '❓',  ec: 'rgba(139,92,246,0.15)',  tc: '#a78bfa' },
-        { id: 'cc-leadform',   name: 'Form Thu Lead - Nhận tư vấn miễn phí',        desc: 'Form thu lead: họ tên, SĐT, khu vực, dịch vụ quan tâm', type: 'LeadForm',   emoji: '📝',  ec: 'rgba(220,38,38,0.15)',   tc: '#dc2626' },
+        { id: 'cc-leadform',   name: 'Form Thu Lead - Nhận tư vấn miễn phí',        desc: 'Form thu lead: họ tên, SĐT, khu vực, dịch vụ quan tâm', type: 'LeadFormCustom',   emoji: '📝',  ec: 'rgba(220,38,38,0.15)',   tc: '#dc2626' },
       ],
       customhtml: [
         { id: 'customhtml-code', name: 'Mã HTML tùy chỉnh', desc: 'Dán mã HTML, CSS, JS tùy chỉnh', type: 'Code', emoji: '💻', ec: 'rgba(245,158,11,0.15)', tc: '#fbbf24' },
@@ -17693,7 +17693,10 @@ class Component extends DCLogic {
           divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
           h(CcLeadFormEd, { key: 'cc-leadform-ed' }),
           divr('NÚT CTA'),
-          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
+          g2(
+            fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
+            fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
+          )
         ];
       })(),
       // ── CC-LEADFORM-SIMPLE (FORM THU LEAD - ĐƠN GIẢN) ──
@@ -17710,7 +17713,10 @@ class Component extends DCLogic {
           'Form có 2 trường mặc định: ', h('b', null, 'Họ và tên'), ' và ', h('b', null, 'Số điện thoại'), ' — đều bắt buộc, luôn hiển thị, không thể tắt hay thêm bớt.'
         ),
         divr('NÚT CTA'),
-        fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
+        g2(
+          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
+          fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
+        )
       ],
       // ── CC-LEADFORM-CUSTOM (FORM THU LEAD - CUSTOM KHU VỰC, DỊCH VỤ) ──
       // Bản sao đầy đủ của cc-leadform (template 6 - LDP Charm Camera): giữ nguyên nhóm "Cấu hình các trường nhập liệu
@@ -17788,7 +17794,10 @@ class Component extends DCLogic {
           divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
           h(CcLeadFormCustomEd, { key: 'cc-leadform-custom-ed' }),
           divr('NÚT CTA'),
-          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
+          g2(
+            fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
+            fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
+          )
         ];
       })(),
       // Nội dung văn bản: chỉ 1 vùng soạn thảo (nằm trong nhóm "Thông tin cơ bản" cùng Tên section). Bắt buộc có nội dung — kiểm tra ở validateLdpSecFields (đọc DOM vùng soạn thảo).
