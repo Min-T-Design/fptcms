@@ -5828,32 +5828,35 @@ class Component extends DCLogic {
     { id: 'bdg-sale', name: 'SALE', bgColor: '#f97316', textColor: '#ffffff', status: 'active', categories: ['checkout'], createdAt: '10/05/2026 08:30', createdBy: 'Admin User', updatedAt: '10/05/2026 08:30', updatedBy: 'Admin User' },
     { id: 'bdg-limited', name: 'GIỚI HẠN', bgColor: '#7c3aed', textColor: '#ffffff', status: 'inactive', categories: ['detail'], createdAt: '05/03/2026 10:00', createdBy: 'Admin User', updatedAt: '05/03/2026 10:00', updatedBy: 'Admin User' },
   ]; }
+  // name("source"): số [0-9] (vd. mã nguồn Omnisell cấp) — được phép trùng giữa các chiến dịch.
+  // campaignSource("campsource"): chữ, duy nhất toàn hệ thống (không phân biệt hoa/thường, có phân biệt dấu tiếng Việt)
+  // — dùng làm nhãn hiển thị tại dropdown Chiến dịch ở LDP, thay cho "name" cũ.
   OMISELL_CAMPAIGNS() { return [
-    { id: 901, name: 'Chiến dịch tái tiếp thị khách hàng thân thiết đăng ký mới gói Internet tốc độ cao kèm thiết bị Wi-Fi 6 và camera an ninh thông minh áp dụng toàn quốc dịp cuối năm 2026',
-      campaignSource: 'omisell-app',
+    { id: 901, name: '107',
+      campaignSource: 'retarget_khachhang_thanthiet_dangky_moi_goi_internet_tocdo_cao_kem_thietbi_wifi6_va_camera_anninh_thongminh_apdung_toanquoc_dip_cuoinam_2026',
       utmSource: 'omisellretargetingkhachhangthanthietinternettocdocaowifi6cameraanninhtoanquoc2026',
       utmMedium: 'retargetingdisplaysocialemailtoanquoccuoinam2026chuongtrinhdacbiet', utmCampaign: 'campcuoinam2026internetwifi6cameratoanquoc', utmTerm: '', utmContent: '',
-      code: 'OMI-20261001-A1B2', active: true,
+      active: true,
       createdAt: '27/10/2026 09:15', createdBy: 'Nguyễn Thị Thùy Linh Phương Anh', updatedAt: '27/10/2026 09:15', updatedBy: 'Nguyễn Thị Thùy Linh Phương Anh' },
-    { id: 1, name: 'Chiến dịch Black Friday Internet 2026',
-      campaignSource: 'facebook-ads',
+    { id: 1, name: '108',
+      campaignSource: 'blackfriday_internet_2026',
       utmSource: 'fbads', utmMedium: 'cpc', utmCampaign: 'blackfriday2026', utmTerm: '', utmContent: '',
-      code: 'OMI-20261005-C3D4', active: false,
+      active: false,
       createdAt: '05/10/2026 08:30', createdBy: 'Admin User', updatedAt: '12/10/2026 10:15', updatedBy: 'Admin User' },
-    { id: 2, name: 'Chiến dịch Camera AI tháng 11',
-      campaignSource: 'zalo-oa',
+    { id: 2, name: '109',
+      campaignSource: 'cameraai_t11',
       utmSource: 'zalooa', utmMedium: 'social', utmCampaign: 'cameraait11', utmTerm: 'cameraai', utmContent: 'bannerzalo',
-      code: 'OMI-20261101-E5F6', active: true,
+      active: true,
       createdAt: '28/10/2026 14:00', createdBy: 'Trần Minh Khoa', updatedAt: '28/10/2026 14:00', updatedBy: 'Trần Minh Khoa' },
-    { id: 3, name: 'Chiến dịch tri ân khách hàng cũ',
-      campaignSource: 'email-crm',
+    { id: 3, name: '110',
+      campaignSource: 'trian_khachhang_cu',
       utmSource: 'emailcrm', utmMedium: 'email', utmCampaign: 'triankhcu', utmTerm: '', utmContent: '',
-      code: 'OMI-20260915-G7H8', active: true,
+      active: true,
       createdAt: '10/09/2026 09:00', createdBy: 'Admin User', updatedAt: '16/10/2026 08:00', updatedBy: 'Admin User' },
-    { id: 4, name: 'Chiến dịch Internet Wi-Fi 7 Lux',
-      campaignSource: 'tiktok-ads',
+    { id: 4, name: '111',
+      campaignSource: 'wifi7_lux_earlyaccess',
       utmSource: 'tiktokads', utmMedium: 'video', utmCampaign: 'wifi7luxearlyaccess', utmTerm: 'wifi7', utmContent: 'video15s',
-      code: 'OMI-20261201-I9J0', active: true,
+      active: true,
       createdAt: '25/10/2026 16:30', createdBy: 'Nguyễn Thị Thùy', updatedAt: '25/10/2026 16:30', updatedBy: 'Nguyễn Thị Thùy' },
   ]; }
   getOmisellCampaignList() { return this.state.omisellCampaignListData || this.OMISELL_CAMPAIGNS(); }
@@ -5866,7 +5869,8 @@ class Component extends DCLogic {
   ldpCampaignInfo(r) {
     if (!r || !r.campaignId) return null;
     const live = this.omisellCampaignById(r.campaignId);
-    if (live) return { name: live.name, utmSource: live.utmSource, utmMedium: live.utmMedium, utmCampaign: live.utmCampaign, utmTerm: live.utmTerm, utmContent: live.utmContent };
+    // "name" của info = campsource (campaignSource) của chiến dịch — đây là nhãn hiển thị, không phải "source" (numeric).
+    if (live) return { name: live.campaignSource, utmSource: live.utmSource, utmMedium: live.utmMedium, utmCampaign: live.utmCampaign, utmTerm: live.utmTerm, utmContent: live.utmContent };
     return r.campaignFallback || null;
   }
   // Chuỗi query UTM ghép từ 5 trường chuẩn GA4 của 1 chiến dịch (chỉ ghép tham số có giá trị) — dùng cho dòng
@@ -5894,14 +5898,14 @@ class Component extends DCLogic {
     const live = v ? [] : this.omisellLiveOnDeactivate(c);
     if (!v && !confirmed && live.length) { this.omisellConfirmDeactivate(c, live); return; }
     this.setState({ omisellCampaignListData: this.getOmisellCampaignList().map(x => x.id === id ? Object.assign({}, x, { active: v }) : x) });
-    const shortName = c.name.length > 60 ? c.name.slice(0, 60) + '…' : c.name;
+    const shortName = c.campaignSource.length > 60 ? c.campaignSource.slice(0, 60) + '…' : c.campaignSource;
     this.toast(v ? 'success' : 'neutral', v ? 'Đã bật' : 'Đã tắt', 'Chiến dịch "' + shortName + '".');
   }
   // Modal cảnh báo khi tắt chiến dịch đang có Landing Page "Đang chạy" tham chiếu — cùng khuôn với urlConfirmDeactivate() (CLAUDE.md §17: nút chính đứng trước, "Hủy" sau).
   omisellConfirmDeactivate(c, live, onYes) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const MAXROW = 5;
-    const shortName = c.name.length > 60 ? c.name.slice(0, 60) + '…' : c.name;
+    const shortName = c.campaignSource.length > 60 ? c.campaignSource.slice(0, 60) + '…' : c.campaignSource;
     this.openModal({
       title: 'Tắt chiến dịch đang được Landing Page dùng?',
       description: 'Bạn sắp tắt chiến dịch "' + shortName + '".',
@@ -5924,7 +5928,7 @@ class Component extends DCLogic {
   omisellConfirmEdit(c, live, onYes) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const MAXROW = 5;
-    const shortName = c.name.length > 60 ? c.name.slice(0, 60) + '…' : c.name;
+    const shortName = c.campaignSource.length > 60 ? c.campaignSource.slice(0, 60) + '…' : c.campaignSource;
     this.openModal({
       title: 'Chiến dịch đang được Landing Page dùng',
       description: 'Bạn sắp lưu thay đổi cho chiến dịch "' + shortName + '".',
@@ -5945,7 +5949,7 @@ class Component extends DCLogic {
   // Xóa chiến dịch: chặn hẳn nếu đang có Landing Page "Đang chạy" tham chiếu (phải đổi/gỡ chiến dịch trên các LDP đó trước); không thì xóa qua modal xác nhận bình thường.
   omisellDeleteCampaign(r) {
     const live = this.omisellLiveOnDeactivate(r);
-    const shortName = r.name.length > 60 ? r.name.slice(0, 60) + '…' : r.name;
+    const shortName = r.campaignSource.length > 60 ? r.campaignSource.slice(0, 60) + '…' : r.campaignSource;
     if (live.length) { this.omisellBlockDelete(r, live); return; }
     this.confirm('Xóa chiến dịch?', 'Chiến dịch "' + shortName + '" sẽ bị xóa khỏi hệ thống.', () => {
       this.setState({ omisellCampaignListData: this.getOmisellCampaignList().filter(x => x.id !== r.id) });
@@ -5957,7 +5961,7 @@ class Component extends DCLogic {
   omisellBlockDelete(c, live) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const MAXROW = 5;
-    const shortName = c.name.length > 60 ? c.name.slice(0, 60) + '…' : c.name;
+    const shortName = c.campaignSource.length > 60 ? c.campaignSource.slice(0, 60) + '…' : c.campaignSource;
     this.openModal({
       title: 'Không thể xóa chiến dịch đang được dùng',
       description: 'Chiến dịch "' + shortName + '" đang được Landing Page "Đang chạy" sử dụng nên không thể xóa.',
@@ -10672,47 +10676,21 @@ class Component extends DCLogic {
     const [theme, label] = map[status] || ['neutral', status];
     return h('div', { style: { display: 'flex' } }, h(DS.Badge, { theme, dot: true, style: { whiteSpace: 'nowrap' } }, label));
   }
-  genOmisellCode() {
-    const now = new Date(); const pad = n => String(n).padStart(2, '0');
-    const datePart = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
-    const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-    return 'OMI-' + datePart + '-' + rand;
-  }
-  // Link tracking luôn tính trực tiếp từ 5 trường UTM chuẩn GA4 + mã chiến dịch hiện tại — chỉ ghép tham số có
-  // giá trị (cả 5 đều không bắt buộc), không lưu field riêng.
-  omisellTrackingLink(r) {
-    const parts = [
-      ['utm_source', r.utmSource], ['utm_medium', r.utmMedium], ['utm_campaign', r.utmCampaign],
-      ['utm_term', r.utmTerm], ['utm_content', r.utmContent]
-    ].filter(p => p[1]).map(p => p[0] + '=' + encodeURIComponent(p[1]));
-    parts.push('camp_code=' + (r.code || ''));
-    return 'https://fpt.vn?' + parts.join('&');
-  }
-  // Ô giá trị read-only kèm nút copy (tái dùng this.copyText + icon copy-docs-line đã có cho link ảnh S3).
-  omisellCopyValue(value, copyTitle) {
-    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    fptEnsureCopyIcon(DS);
-    return h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'var(--color-surface-alt)', borderRadius: 8 } },
-      h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)', flex: 1, overflowWrap: 'anywhere' } }, value),
-      h('button', { type: 'button', className: 'fpt-upslot-mini', title: copyTitle, 'aria-label': copyTitle, style: { flexShrink: 0 }, onClick: () => this.copyText(value, 'Đã sao chép', value) },
-        h(DS.Icon, { name: 'copy-docs-line', size: 14, color: 'currentColor' }))
-    );
-  }
   openOmisellEditor(r) {
     this.setState({
-      omisellEditor: r, omisellNameErr: '',
+      omisellEditor: r, omisellCampErr: '',
       omisellDraft: r
-        ? { name: r.name, campaignSource: r.campaignSource || '', utmSource: r.utmSource || '', utmMedium: r.utmMedium || '', utmCampaign: r.utmCampaign || '', utmTerm: r.utmTerm || '', utmContent: r.utmContent || '', code: r.code }
-        : { name: '', campaignSource: '', utmSource: '', utmMedium: '', utmCampaign: '', utmTerm: '', utmContent: '', code: this.genOmisellCode() }
+        ? { name: r.name, campaignSource: r.campaignSource || '', utmSource: r.utmSource || '', utmMedium: r.utmMedium || '', utmCampaign: r.utmCampaign || '', utmTerm: r.utmTerm || '', utmContent: r.utmContent || '' }
+        : { name: '', campaignSource: '', utmSource: '', utmMedium: '', utmCampaign: '', utmTerm: '', utmContent: '' }
     });
   }
   closeOmisellEditor() {
-    this.setState({ omisellEditor: undefined, omisellDraft: null, omisellNameErr: '' });
+    this.setState({ omisellEditor: undefined, omisellDraft: null, omisellCampErr: '' });
   }
   openOmisellDetail(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     this.openDrawer({
-      title: r.name.length > 60 ? r.name.slice(0, 60) + '…' : r.name, subtitle: 'Chi tiết chiến dịch', width: 480,
+      title: r.campaignSource.length > 60 ? r.campaignSource.slice(0, 60) + '…' : r.campaignSource, subtitle: 'Chi tiết chiến dịch', width: 480,
       render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
         this.detailRow('source', r.name),
         this.detailRow('campsource', r.campaignSource || '—'),
@@ -10725,8 +10703,6 @@ class Component extends DCLogic {
         this.detailRow('Được dùng bởi', (() => { const u = this.omisellUsage(r); return u.length
           ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, u.map((x, i) => h('div', { key: i }, this.omisellUsageLabel(x))))
           : h('span', { style: { color: 'var(--color-text-subtle)' } }, '—'); })()),
-        this.detailRow('Mã chiến dịch', this.omisellCopyValue(r.code, 'Sao chép mã chiến dịch')),
-        this.detailRow('Nội dung', this.omisellCopyValue(this.omisellTrackingLink(r), 'Sao chép link tracking')),
         ...this.auditRows(r)
       ),
       footer: () => h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
@@ -10745,7 +10721,7 @@ class Component extends DCLogic {
     const statusF = this.state.omisellStatusFilter || 'all';
     const statusLabel = { running: 'Đang chạy', hidden: 'Tạm ẩn' };
     const data = this.getOmisellCampaignList().filter(c => {
-      if (q && !(c.name + ' ' + c.code + ' ' + (c.utmSource || '') + ' ' + (c.utmCampaign || '')).toLowerCase().includes(q)) return false;
+      if (q && !(c.name + ' ' + c.campaignSource + ' ' + (c.utmSource || '') + ' ' + (c.utmCampaign || '')).toLowerCase().includes(q)) return false;
       if (statusF !== 'all' && this.omisellEffStatus(c) !== statusF) return false;
       return true;
     });
@@ -10761,9 +10737,9 @@ class Component extends DCLogic {
     const columns = [
       { key: 'stt', header: '#', width: 44, align: 'center',
         render: (_, r) => h('span', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)' } }, (pg - 1) * sz + sliced.indexOf(r) + 1) },
-      { key: 'name', header: 'source', width: 280, render: (_, r) => h('div', { style: { fontWeight: 700, fontSize: 13.5 } }, r.name) },
+      { key: 'name', header: 'source', width: 90, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, color: 'var(--color-text-muted)' } }, r.name) },
       { key: 'usage', header: 'Được dùng bởi', width: 220, render: (_, r) => usageCell(r) },
-      { key: 'campaignSource', header: 'campsource', width: 160, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.campaignSource || '—') },
+      { key: 'campaignSource', header: 'campsource', width: 280, render: (_, r) => h('div', { style: { fontWeight: 700, fontSize: 13.5 } }, r.campaignSource || '—') },
       { key: 'utmSource', header: 'utm_source', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmSource || '—') },
       { key: 'utmMedium', header: 'utm_medium', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmMedium || '—') },
       { key: 'utmCampaign', header: 'utm_campaign', width: 140, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5 } }, r.utmCampaign || '—') },
@@ -10786,7 +10762,7 @@ class Component extends DCLogic {
     return this.listCard(
       this.toolbar(
         h('div', { style: { display: 'flex', gap: 8, flex: 1, alignItems: 'center', flexWrap: 'nowrap', minWidth: 0 } },
-          h('div', { style: { width: 320, flexShrink: 0 } }, h(DS.Input, { value: this.state.omisellSearch || '', onChange: e => this.setState({ omisellSearch: e && e.target ? e.target.value : e, omisell_pg: 1 }), placeholder: 'Tìm source, mã, utm_source, utm_campaign...', leadingIcon: 'search-medium-line' })),
+          h('div', { style: { width: 320, flexShrink: 0 } }, h(DS.Input, { value: this.state.omisellSearch || '', onChange: e => this.setState({ omisellSearch: e && e.target ? e.target.value : e, omisell_pg: 1 }), placeholder: 'Tìm source, campsource, utm_source, utm_campaign...', leadingIcon: 'search-medium-line' })),
           h('div', { style: { width: 180, flexShrink: 0 } }, h(DS.Select, {
             value: statusF, options: [{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'running', label: 'Đang chạy' }, { value: 'hidden', label: 'Tạm ẩn' }],
             onChange: v => this.setState({ omisellStatusFilter: v, omisell_pg: 1 })
@@ -10805,19 +10781,24 @@ class Component extends DCLogic {
   }
   renderOmisellEditor(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    fptEnsureCopyIcon(DS);
     const isNew = !r; const back = () => this.closeOmisellEditor();
     const setD = patch => this.setState(s => ({ omisellDraft: Object.assign({}, s.omisellDraft, patch) }));
-    const d = this.state.omisellDraft || { name: '', campaignSource: '', utmSource: '', utmMedium: '', utmCampaign: '', utmTerm: '', utmContent: '', code: this.genOmisellCode() };
-    const nameErr = this.state.omisellNameErr || '';
-    // Trùng tên campaign_name chặn tại chính trường đó — kiểm live khi gõ, kiểm lại lần cuối trước khi lưu (giống renderFaqCatEditor's checkDup).
-    const checkNameDup = nameVal => {
-      const name = (nameVal || '').trim();
-      if (!name) { if (this.state.omisellNameErr) this.setState({ omisellNameErr: '' }); return; }
-      const dup = this.getOmisellCampaignList().find(c => c.name.trim().toLowerCase() === name.toLowerCase() && (!r || c.id !== r.id));
-      this.setState({ omisellNameErr: dup ? 'Tên "' + name + '" đã tồn tại. Vui lòng đổi tên khác.' : '' });
+    const d = this.state.omisellDraft || { name: '', campaignSource: '', utmSource: '', utmMedium: '', utmCampaign: '', utmTerm: '', utmContent: '' };
+    const campErr = this.state.omisellCampErr || '';
+    const CAMP_MAX = 255;
+    // Khóa duy nhất trên campsource toàn hệ thống (không theo cặp source+campsource; source được phép trùng) — chuẩn
+    // hóa trim + không phân biệt hoa/thường, có phân biệt dấu tiếng Việt. Check real-time debounce 300ms khi gõ, và
+    // ngay lập tức khi rời ô (onBlur) — giống renderFaqCatEditor's checkDup, kiểm lại lần cuối trước khi lưu.
+    const campDupCheck = (val, immediate) => {
+      clearTimeout(this._omisellCampDupTimer);
+      const run = () => {
+        const camp = (val || '').trim();
+        if (!camp) { if (this.state.omisellCampErr) this.setState({ omisellCampErr: '' }); return; }
+        const dup = this.getOmisellCampaignList().find(c => (c.campaignSource || '').trim().toLowerCase() === camp.toLowerCase() && (!r || c.id !== r.id));
+        this.setState({ omisellCampErr: dup ? 'campsource "' + camp + '" đã tồn tại. Vui lòng nhập giá trị khác.' : '' });
+      };
+      if (immediate) run(); else this._omisellCampDupTimer = setTimeout(run, 300);
     };
-    const NAME_MAX = 255;
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'sec' + num },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
         h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
@@ -10825,19 +10806,27 @@ class Component extends DCLogic {
       ),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } }, ...content)
     );
+    const campLen = (d.campaignSource || '').length;
+    const campAtMax = campLen >= CAMP_MAX;
     return this.editorShell(
-      isNew ? 'Tạo chiến dịch' : 'Chỉnh sửa chiến dịch: ' + r.name, 'Chiến dịch marketing gắn UTM theo dõi hiệu quả', back,
+      isNew ? 'Tạo chiến dịch' : 'Chỉnh sửa chiến dịch: ' + r.campaignSource, 'Chiến dịch marketing gắn UTM theo dõi hiệu quả', back,
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
         section(1, 'file-doc-line', 'Thông tin cơ bản',
           h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 } },
             this.field('source', h(DS.Input, {
-              value: d.name, maxLength: NAME_MAX, placeholder: 'Nhập source…', error: nameErr || undefined,
-              onChange: e => { const v = (e && e.target ? e.target.value : (e || '')).slice(0, NAME_MAX); setD({ name: v }); checkNameDup(v); }
+              value: d.name, inputMode: 'numeric', hint: 'Chỉ nhập số (0-9).', placeholder: 'Nhập source…',
+              onChange: e => setD({ name: ((e && e.target ? e.target.value : e) || '').replace(/[^0-9]/g, '') })
             }), true),
-            this.field('campsource', h(DS.Input, {
-              value: d.campaignSource, placeholder: 'Nhập campsource…',
-              onChange: e => setD({ campaignSource: e && e.target ? e.target.value : e })
-            }), true)
+            h('div', null,
+              this.field('campsource', h(DS.Input, {
+                value: d.campaignSource, maxLength: CAMP_MAX, placeholder: 'Nhập campsource…', error: campErr || undefined,
+                onChange: e => { const v = (e && e.target ? e.target.value : (e || '')).slice(0, CAMP_MAX); setD({ campaignSource: v }); campDupCheck(v, false); },
+                onBlur: () => campDupCheck(d.campaignSource, true)
+              }), true),
+              h('div', { style: { fontSize: 12, marginTop: 4, color: campAtMax ? 'var(--color-danger-text)' : 'var(--color-text-muted)' } },
+                `Tối đa ${CAMP_MAX} ký tự (${campLen}/${CAMP_MAX})${campAtMax ? ' — đã đạt giới hạn' : ''}.`
+              )
+            )
           )
         ),
         section(2, 'link-01-line', 'Thông số UTM',
@@ -10849,21 +10838,20 @@ class Component extends DCLogic {
             this.field('utm_content', h(DS.Input, { value: d.utmContent, placeholder: 'Nhập utm_content…', onChange: e => setD({ utmContent: this.omisellUtmSanitize(e && e.target ? e.target.value : e) }), onBlur: () => setD({ utmContent: this.omisellUtmTrimEdge(d.utmContent) }) }))
           )
         )
-        // Tạm ẩn block "3. Kết quả" (mã chiến dịch/link/trạng thái) — mã chiến dịch đã hiển thị
-        // dưới campaign_name ngay trong bảng danh sách (renderOmisellList, cột 'name').
       ),
       () => {
-        const name = (d.name || '').trim();
-        const dup = this.getOmisellCampaignList().find(c => c.name.trim().toLowerCase() === name.toLowerCase() && (!r || c.id !== r.id));
+        const camp = (d.campaignSource || '').trim();
+        const dup = this.getOmisellCampaignList().find(c => (c.campaignSource || '').trim().toLowerCase() === camp.toLowerCase() && (!r || c.id !== r.id));
         if (dup) {
-          this.setState({ omisellNameErr: 'Tên "' + name + '" đã tồn tại. Vui lòng đổi tên khác.' });
-          this.toast('danger', 'Trùng tên', 'source đã tồn tại. Vui lòng đổi tên khác.');
+          // Giả lập Backend/DB Unique Index trả 409 Conflict lúc Lưu, chống ghi đè đồng thời (ERR01-02).
+          this.setState({ omisellCampErr: 'campsource "' + camp + '" đã tồn tại. Vui lòng nhập giá trị khác.' });
+          this.toast('danger', 'Trùng campsource (ERR01-02)', 'campsource "' + camp + '" đã tồn tại. Vui lòng đổi giá trị khác.');
           return;
         }
         const doSave = () => {
           const list = this.getOmisellCampaignList();
           const rec = {
-            name: d.name, campaignSource: d.campaignSource, utmSource: d.utmSource, utmMedium: d.utmMedium, utmCampaign: d.utmCampaign, utmTerm: d.utmTerm, utmContent: d.utmContent, code: d.code,
+            name: d.name, campaignSource: d.campaignSource, utmSource: d.utmSource, utmMedium: d.utmMedium, utmCampaign: d.utmCampaign, utmTerm: d.utmTerm, utmContent: d.utmContent,
             updatedAt: this.nowStr(), updatedBy: 'Admin User'
           };
           if (r) {
@@ -12232,7 +12220,7 @@ class Component extends DCLogic {
           h('div', { style: { flex: '0 0 170px', minWidth: 0 } },
             h(DS.Select, { value: campF, options: [
               { value: 'all', label: 'Tất cả chiến dịch' },
-              ...this.getOmisellCampaignList().map(c => ({ value: c.id, label: c.name })),
+              ...this.getOmisellCampaignList().map(c => ({ value: c.id, label: c.campaignSource })),
             ], searchable: true, searchPlaceholder: 'Tìm chiến dịch…', onChange: v => this.setState({ ldpListCampaign: v, ldp_pg: 1 }) })
           ),
 
@@ -12243,7 +12231,7 @@ class Component extends DCLogic {
         search && this.filterChip('Tìm: ' + search, 'neutral', () => this.setState({ ldpListSearch: '', ldp_pg: 1 })),
         tplF !== 'all' && this.filterChip('Template: ' + tplF, 'brand', () => this.setState({ ldpListTpl: 'all', ldp_pg: 1 })),
         statF !== 'all' && this.filterChip('Trạng thái: ' + (statLabel[statF] || statF), 'info', () => this.setState({ ldpListStatus: 'all', ldp_pg: 1 })),
-        campF !== 'all' && this.filterChip('Chiến dịch: ' + (() => { const c = this.omisellCampaignById(campF); if (!c) return '—'; return c.name.length > 60 ? c.name.slice(0, 60) + '…' : c.name; })(), 'brand', () => this.setState({ ldpListCampaign: 'all', ldp_pg: 1 })),
+        campF !== 'all' && this.filterChip('Chiến dịch: ' + (() => { const c = this.omisellCampaignById(campF); if (!c) return '—'; return c.campaignSource.length > 60 ? c.campaignSource.slice(0, 60) + '…' : c.campaignSource; })(), 'brand', () => this.setState({ ldpListCampaign: 'all', ldp_pg: 1 })),
 
       ]),
       data.length ? this.tbl(columns, pageData, 'id', r => this.openLdpDetailDrawer(r)) : this.empty('Không tìm thấy landing page nào.'),
@@ -12693,7 +12681,7 @@ class Component extends DCLogic {
     // ở trên) — nhãn ưu tiên lấy từ chiến dịch thật nếu còn tồn tại, đã xóa hẳn thì lấy từ snapshot campaignFallback
     // (Fallback Retention — ldpCampaignInfo).
     const campaignId = sv.campaignId;
-    const campaignOptions = this.getOmisellCampaignList().filter(c => c.active).map(c => ({ value: c.id, label: c.name }));
+    const campaignOptions = this.getOmisellCampaignList().filter(c => c.active).map(c => ({ value: c.id, label: c.campaignSource }));
     if (campaignId && !campaignOptions.some(o => o.value === campaignId)) {
       const campaignInfo = this.ldpCampaignInfo({ campaignId, campaignFallback: editRow && editRow.campaignFallback });
       campaignOptions.push({ value: campaignId, label: campaignInfo ? campaignInfo.name : ('Chiến dịch #' + campaignId) });
@@ -13087,7 +13075,11 @@ class Component extends DCLogic {
       { id: 'inet-card6', name: '[Card 6] Internet - thể thao', desc: 'Card gói theo tab, có ảnh card, giao diện Dark mode', type: 'Card6', emoji: '🌙', ec: 'rgba(71,85,105,0.18)', tc: '#475569', source: 'internet' },
       { id: 'inet-card7', name: '[Card 7] Internet - dạng bảng', desc: 'Bảng giá theo tiêu chí: chọn gói, giá, ảnh, bảng thông tin, nút đăng ký', type: 'Card7', emoji: '📊', ec: 'rgba(14,165,233,0.15)', tc: '#0284c7', source: 'internet' },
       // Nội dung văn bản (Text Editor): section chỉ có nhóm "Thông tin cơ bản" + 1 vùng soạn thảo văn bản, KHÔNG có chỉnh màu nền. Chỉ có trong Thư viện.
-      { id: 'lib-richtext', name: 'Nội dung văn bản (Text Editor)', desc: 'Vùng soạn thảo văn bản, không chỉnh màu nền', type: 'TextEditor', emoji: '📝', ec: 'rgba(100,116,139,0.15)', tc: '#475569', source: 'common' }
+      { id: 'lib-richtext', name: 'Nội dung văn bản (Text Editor)', desc: 'Vùng soạn thảo văn bản, không chỉnh màu nền', type: 'TextEditor', emoji: '📝', ec: 'rgba(100,116,139,0.15)', tc: '#475569', source: 'common' },
+      // Form Thu Lead - Đơn giản: bản rút gọn của cc-leadform, bỏ phần cấu hình trường (Chọn khu vực/Dịch vụ tư vấn) —
+      // chỉ còn đúng 2 trường mặc định Họ và tên + Số điện thoại, đều bắt buộc. Chỉ có trong Thư viện (không phải section
+      // mặc định của riêng template nào) nên source 'common', không gắn badge Tn — giống lib-richtext.
+      { id: 'cc-leadform-simple', name: 'Form Thu Lead - Đơn giản', desc: 'Form thu lead rút gọn: chỉ 2 trường mặc định Họ và tên, Số điện thoại (đều bắt buộc)', type: 'LeadFormSimple', emoji: '📝', ec: 'rgba(220,38,38,0.15)', tc: '#dc2626', source: 'common' }
     );
     const secs = allSecs.filter((s, i, a) => a.findIndex(x => x.id === s.id) === i);
     // Hậu tố nguồn (vd. "(Internet)", "(Thu Lead)") chỉ thêm vào libLabel khi dòng mô tả bên dưới KHÔNG đủ phân biệt
@@ -13795,7 +13787,7 @@ class Component extends DCLogic {
       }
     }
     // ── Section background panel (Camera sections 2,3,4,6) ─────────────────
-    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','card1-common','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq','cc-leadform'];
+    const CAM_BG_IDS = ['lead-top-header','cam-usp','cam-detail','cam-select','cam-awards','camp-countdown','camp-usp','camp-highlights','camp-products','camp-compare','camp-targets','camp-videos','inet-countdown','inet-stats','inet-products','card1-common','inet-card2','inet-card3','inet-card4','inet-card5','inet-card6','inet-card7','inet-playbox','inet-review','inet-steps','inet-promo','sa-countdown','sa-sports','sa-experience','sa-categories','sa-pricing','sa-commentators','lead-countdown','lead-proof','lead-pricing','lead-pkg-compare','lead-steps','lead-reviews','lead-feedback','lead-procedure','inet-faq','sa-faq-support','cam-faq','camp-faq','lead-faq','sa-products','cc-combo','cc-offers','cc-features','cc-detail','cc-packages','cc-guide','cc-gallery','cc-faq','cc-leadform','cc-leadform-simple'];
     const CAM_BG_DEFAULTS = {
       'lead-top-header': { mode:'color', color:'#1e2a5c', image:'' },
       'cam-usp':        { mode:'color', color:'#ffffff', image:'' },
@@ -13852,6 +13844,7 @@ class Component extends DCLogic {
       'cc-gallery':      { mode:'color', color:'#eef2ff', image:'' },
       'cc-faq':          { mode:'color', color:'#f8fafc', image:'' },
       'cc-leadform':     { mode:'color', color:'#fef2f2', image:'' },
+      'cc-leadform-simple': { mode:'color', color:'#ecfeff', image:'' },
     };
     const BG_PRESETS = ['#ffffff','#f8fafc','#fff4ed','#f0fdf4','#eff6ff','#0f172a','#1e293b','#f36523'];
     const mainThisRef = this;
@@ -17699,6 +17692,22 @@ class Component extends DCLogic {
           fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
         ];
       })(),
+      // ── CC-LEADFORM-SIMPLE (FORM THU LEAD - ĐƠN GIẢN) ──
+      // Giống cc-leadform nhưng bỏ hẳn nhóm "Cấu hình các trường nhập liệu form" (Chọn khu vực / Dịch vụ tư vấn, class
+      // CcLeadFormEd) — form này chỉ có đúng 2 trường mặc định Họ và tên + Số điện thoại, luôn bắt buộc, không cấu hình
+      // được, nên chỉ cần 1 ghi chú tĩnh báo cho người dùng biết thay vì 1 khối cấu hình.
+      'cc-leadform-simple': [
+        fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
+        divr('ẢNH NỀN SAU (BACKGROUND)'),
+        mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
+        mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
+        divr('TRƯỜNG NHẬP LIỆU FORM'),
+        h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8 } },
+          'Form có 2 trường mặc định: ', h('b', null, 'Họ và tên'), ' và ', h('b', null, 'Số điện thoại'), ' — đều bắt buộc, luôn hiển thị, không thể tắt hay thêm bớt.'
+        ),
+        divr('NÚT CTA'),
+        fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' }))
+      ],
       // Nội dung văn bản: chỉ 1 vùng soạn thảo (nằm trong nhóm "Thông tin cơ bản" cùng Tên section). Bắt buộc có nội dung — kiểm tra ở validateLdpSecFields (đọc DOM vùng soạn thảo).
       TextEditor: section.type === 'TextEditor'
         ? [fld('Nội dung', this.richTextEditor((this.state.ldpSecHtml || {})[section.uid || section.id] || '', rtKp))]
