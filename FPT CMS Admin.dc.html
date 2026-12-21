@@ -2903,7 +2903,7 @@ class Component extends DCLogic {
     };
   }
   openSkuEditor(r) {
-    this.setState({ skuEditor: r, skuEditorTab: 'attrs', pkgForm: this.seedPkgForm(r), pkgTagEnabled: undefined, pkgTagBadgeId: undefined, pkgPriceFromEnabled: undefined, pkgPriceFromPages: undefined, pkgRouteErr: false, pkgDisplayErr: false, pkgRouteConfirmed: undefined, pkgRouteInput: this.PKG_ROUTE_OF(r), pkgRouteDetailOpen: false });
+    this.setState({ skuEditor: r, skuEditorTab: 'attrs', pkgForm: this.seedPkgForm(r), pkgTagEnabled: undefined, pkgTagBadgeId: undefined, pkgPriceFromEnabled: undefined, pkgPriceFromPages: undefined, pkgPriceFromAttempted: false, pkgRouteErr: false, pkgDisplayErr: false, pkgRouteConfirmed: undefined, pkgRouteInput: this.PKG_ROUTE_OF(r), pkgRouteDetailOpen: false });
   }
 
   renderSku() {
@@ -3187,6 +3187,13 @@ class Component extends DCLogic {
       if (!((this.state.pkgForm.channelDisplayName || '').trim())) {
         this.setState({ skuEditorTab: 'content', pkgDisplayErr: true, pkgSecWebOpen: true });
         this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Tên hiển thị trên kênh.');
+        return;
+      }
+      const priceFromEnabledNow = this.state.pkgPriceFromEnabled !== undefined ? this.state.pkgPriceFromEnabled : !!(r && r.priceFromEnabled);
+      const priceFromPagesNow = this.state.pkgPriceFromPages !== undefined ? this.state.pkgPriceFromPages : (r && r.priceFromPages ? r.priceFromPages : []);
+      if (priceFromEnabledNow && !priceFromPagesNow.length) {
+        this.setState({ skuEditorTab: 'content', pkgPriceFromAttempted: true, pkgSecWebOpen: true });
+        this.toast('danger', 'Thiếu thông tin', 'Vui lòng chọn Trang hiển thị cho "Hiển thị Chỉ từ".');
         return;
       }
       if (r) {
@@ -3606,6 +3613,7 @@ class Component extends DCLogic {
     const channelNameMissing = !!this.state.pkgDisplayErr && !channelNameVal.trim();
     const priceFromEnabled = this.state.pkgPriceFromEnabled !== undefined ? this.state.pkgPriceFromEnabled : !!(r && r.priceFromEnabled);
     const priceFromPages = this.state.pkgPriceFromPages !== undefined ? this.state.pkgPriceFromPages : (r && r.priceFromPages ? r.priceFromPages : []);
+    const priceFromPagesErr = !!this.state.pkgPriceFromAttempted && priceFromEnabled && !priceFromPages.length;
     const priceFromPageTypeMap = {};
     this.BANNER_PAGES().forEach(p => { priceFromPageTypeMap[p] = { label: 'Trang thường', theme: 'info' }; });
     const priceFromLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
@@ -3653,10 +3661,13 @@ class Component extends DCLogic {
           ),
           priceFromEnabled && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
             h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
-              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang hiển thị'),
+              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang hiển thị', h('span', { style: { color: 'var(--color-danger)' } }, ' *')),
               priceFromPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + priceFromPages.length + ' trang)')
             ),
-            this.tagPicker(priceFromApplyPages, priceFromPages, v => this.setState({ pkgPriceFromPages: v }), { placeholder: 'Chọn trang hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: priceFromPageTypeMap })
+            h('div', { className: priceFromPagesErr ? 'fpt-req-box-err' : undefined, style: priceFromPagesErr ? { padding: 2 } : undefined },
+              this.tagPicker(priceFromApplyPages, priceFromPages, v => this.setState({ pkgPriceFromPages: v }), { placeholder: 'Chọn trang hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: priceFromPageTypeMap })
+            ),
+            priceFromPagesErr && h('div', { className: 'fpt-req-err-msg' }, 'Trường bắt buộc — vui lòng chọn ít nhất 1 trang hiển thị.')
           )
         ),
         this.field('Nội dung Tooltip ghi chú giá', h('div', null,
