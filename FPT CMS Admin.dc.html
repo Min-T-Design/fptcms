@@ -15160,6 +15160,8 @@ class Component extends DCLogic {
           ];
           const C7_TYPES = [{ value:'text', label:'Text' }, { value:'yesno', label:'Yes / No' }];
           const C7_DESC_MAX = 150;
+          // Tag nổi bật lấy từ module Quản lý Badge/Tag: chỉ Badge/Tag đang hoạt động thuộc phân loại "Card gói" (giống Card_1/cc-combo/cc-detail).
+          const cardBadges = () => mainThis.getBadgeTagList().filter(b => b.status === 'active' && (b.categories || []).includes('card'));
           // Mọi ô nhập của Card_7 đều bắt buộc (giá trị tiêu chí kiểu Yes/No luôn có giá trị Có / Không nên không tính). URL nút CTA phải hợp lệ (CLAUDE.md §15).
           const c7Has = v => String(v == null ? '' : v).trim() !== '';
           const c7Missing = (it, criteria) => {
@@ -15169,6 +15171,8 @@ class Component extends DCLogic {
             if (!c7Has(it.desc)) m.push('desc');
             criteria.forEach(c => { if (c.type === 'text' && !c7Has((it.criteriaValues || {})[c.id])) m.push('cv' + c.id); });
             if (!c7Has(it.ctaText)) m.push('ctaText');
+            // Công tắc Tag nổi bật tắt thì không có ô nhập nên không bắt buộc; bật thì phải chọn Badge/Tag (giống Card_1).
+            if (it.tagOn && !cardBadges().some(b => b.id === it.tagBadgeId)) m.push('tag');
             return m;
           };
           const fromPkg = code => { const p = C7_PKGS.find(x => x.code === code); return p ? { code:p.code, name:p.name, price:p.price } : { code:'', name:'', price:'' }; };
@@ -15182,9 +15186,9 @@ class Component extends DCLogic {
             ],
             nextCId: 6,
             items: [
-              Object.assign(fromPkg('INT-GIGA'), { id:'p1', image:null, desc:'Phù hợp gia đình 3–5 thiết bị, lướt web và xem phim mượt mà.',    criteriaValues:{ c1:true, c2:true, c3:'10 thiết bị', c4:true, c5:'12 tháng' }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=giga', visible:true, expanded:true  }),
-              Object.assign(fromPkg('INT-SKY'),  { id:'p2', image:null, desc:'Tốc độ cao cho nhu cầu giải trí, làm việc và học trực tuyến.',     criteriaValues:{ c1:true, c2:true, c3:'20 thiết bị', c4:true, c5:'12 tháng' }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=sky',  visible:true, expanded:false }),
-              Object.assign(fromPkg('INT-HOME'), { id:'p3', image:null, desc:'',                                                                  criteriaValues:{ c1:false, c2:true, c3:'8 thiết bị',  c4:true, c5:'6 tháng'  }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=home', visible:true, expanded:false }),
+              Object.assign(fromPkg('INT-GIGA'), { id:'p1', image:null, desc:'Phù hợp gia đình 3–5 thiết bị, lướt web và xem phim mượt mà.',    criteriaValues:{ c1:true, c2:true, c3:'10 thiết bị', c4:true, c5:'12 tháng' }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=giga', tagOn:false, tagBadgeId:'', visible:true, expanded:true  }),
+              Object.assign(fromPkg('INT-SKY'),  { id:'p2', image:null, desc:'Tốc độ cao cho nhu cầu giải trí, làm việc và học trực tuyến.',     criteriaValues:{ c1:true, c2:true, c3:'20 thiết bị', c4:true, c5:'12 tháng' }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=sky',  tagOn:true,  tagBadgeId:'bdg-suggest', visible:true, expanded:false }),
+              Object.assign(fromPkg('INT-HOME'), { id:'p3', image:null, desc:'',                                                                  criteriaValues:{ c1:false, c2:true, c3:'8 thiết bị',  c4:true, c5:'6 tháng'  }, ctaText:'Đăng ký ngay', ctaUrl:'/dang-ky-internet?goi=home', tagOn:false, tagBadgeId:'', visible:true, expanded:false }),
             ],
             nextPId: 4,
             subs: new Set(),
@@ -15319,7 +15323,35 @@ class Component extends DCLogic {
                           // Tooltip ghi chú giá: nằm kế ô giá, dùng chung nhãn/chú thích/trường dữ liệu priceTooltip với "Cài đặt web" của Nội dung sản phẩm. Không bắt buộc (như bên đó).
                           fld('Nội dung Tooltip ghi chú giá', h('div', null,
                             h(DS.Input, { key: 'pt' + it.id, defaultValue: it.priceTooltip || '', placeholder: 'VD: Giá đã gồm VAT, có thể thay đổi theo khu vực', onChange: e => upd(it.id, { priceTooltip: e.target.value }) }),
-                            h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.'))))
+                            h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.')))
+                        ),
+                        // Tag nổi bật (giống Card_1/cc-combo): công tắc tắt thì không có ô nhập, không bắt buộc; bật thì phải chọn 1 Badge/Tag.
+                        (() => {
+                          const badges = cardBadges();
+                          const picked = badges.find(b => b.id === it.tagBadgeId);
+                          return h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14 } },
+                            h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: it.tagOn ? 10 : 0, flexWrap: 'wrap', gap: 10 } },
+                              h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+                                h(DS.Switch, { size: 'sm', checked: !!it.tagOn, onChange: v => upd(it.id, { tagOn: v }) }),
+                                h('span', { style: { fontWeight: 700, fontSize: 13 } }, 'Tag nổi bật ', h('span', { style: { fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11.5 } }, '(gắn trên Banner/Card sản phẩm ngoài Web/App)'))
+                              ),
+                              it.tagOn && h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-text-muted)' } }, 'Xem trước:',
+                                picked
+                                  ? h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '5px 14px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: picked.bgColor, color: picked.textColor } }, picked.name)
+                                  : h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '5px 14px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: 'var(--color-surface-sunken)', color: 'var(--color-text-subtle)' } }, 'Chưa chọn Badge/Tag')
+                              )
+                            ),
+                            it.tagOn && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+                              badges.length
+                                ? fptReqFld('Badge/Tag', h(DS.Select, { key: 'tg' + it.id, options: badges.map(b => ({ value: b.id, searchText: b.name, label: h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '3px 10px', borderRadius: 5, fontWeight: 700, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '.4px', background: b.bgColor, color: b.textColor } }, b.name) })), value: it.tagBadgeId || '', placeholder: 'Chọn Badge/Tag…', searchable: true, searchPlaceholder: 'Tìm Badge/Tag…', onChange: v => upd(it.id, { tagBadgeId: v }) }), E('tag') && 'Trường bắt buộc — vui lòng chọn Badge/Tag.', { w: 280, mb: 0 })
+                                : h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', fontSize: 12.5 } },
+                                    h(DS.Icon, { name: 'alert-triangle-line', size: 14, style: { flexShrink: 0 } }),
+                                    'Chưa có Badge/Tag nào thuộc phân loại "Card gói" đang hoạt động. Hãy tạo tại module Quản lý Badge/Tag.'
+                                  ),
+                              h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)' } }, 'Tên hiển thị và màu sắc của Tag được quản lý tập trung tại module Quản lý Badge/Tag.')
+                            )
+                          );
+                        })()
                       ),
                       grp('Hình ảnh & mô tả',
                         h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, alignItems: 'start' } },
@@ -15368,7 +15400,7 @@ class Component extends DCLogic {
                   );
                 }),
                 h(DS.Button, { level: 'secondary', size: 'sm', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed', marginTop: 4 },
-                  onClick: () => store.set({ items: [...store.items, Object.assign(fromPkg(''), { id: 'p' + store.nextPId, image: null, desc: '', criteriaValues: {}, ctaText: 'Đăng ký ngay', ctaUrl: '', visible: true, expanded: true })], nextPId: store.nextPId + 1 }) }, 'Thêm gói cước')
+                  onClick: () => store.set({ items: [...store.items, Object.assign(fromPkg(''), { id: 'p' + store.nextPId, image: null, desc: '', criteriaValues: {}, ctaText: 'Đăng ký ngay', ctaUrl: '', tagOn: false, tagBadgeId: '', visible: true, expanded: true })], nextPId: store.nextPId + 1 }) }, 'Thêm gói cước')
               );
             }
           }
