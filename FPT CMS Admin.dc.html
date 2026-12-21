@@ -17708,10 +17708,6 @@ class Component extends DCLogic {
         divr('ẢNH NỀN SAU (BACKGROUND)'),
         mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
         mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
-        divr('TRƯỜNG NHẬP LIỆU FORM'),
-        h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8 } },
-          'Form có 2 trường mặc định: ', h('b', null, 'Họ và tên'), ' và ', h('b', null, 'Số điện thoại'), ' — đều bắt buộc, luôn hiển thị, không thể tắt hay thêm bớt.'
-        ),
         divr('NÚT CTA'),
         g2(
           fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
@@ -17930,6 +17926,10 @@ class Component extends DCLogic {
       section.type !== 'PopupForm' && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 12, background: 'var(--color-surface-alt)', borderRadius: 10 } },
         h('span', { style: { fontWeight: 600, fontSize: 13.5 } }, 'Hiển thị section trên trang'),
         h(DS.Switch, { key: 'ldp-sec-vis-' + (section.uid || section.id), checked: this.state[visKey] !== false, onChange: v => this.setState({ [visKey]: v }) })
+      ),
+      // ── Ghi chú 2 trường mặc định (chỉ Form Thu Lead - Đơn giản) — đứng ngoài mọi card ──
+      section.id === 'cc-leadform-simple' && h(DS.Alert, { theme: 'info', key: 'cc-leadform-simple-note' },
+        'Form có 2 trường mặc định: ', h('b', null, 'Họ và tên'), ' và ', h('b', null, 'Số điện thoại'), ' — đều bắt buộc, luôn hiển thị, không thể tắt hay thêm bớt.'
       ),
       // ── Vị trí (secondary toggle — only for "Danh sách gói Internet" family) ──
       this.isLdpLocationSection(section) && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)' } },
@@ -21189,44 +21189,18 @@ class Component extends DCLogic {
       ),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } }, ...content)
     );
-    const bio = this.state.profileBio != null ? this.state.profileBio : 'Quản trị viên hệ thống FPT CMS.';
-    const social = this.state.profileSocial || {};
-    const triedSocial = !!this.state.profileSocialTried;
-    const setSocial = (key, patch) => this.setState({ profileSocial: { ...social, [key]: { ...(social[key] || {}), ...patch } } });
     return h('div', { style: { maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 16 } },
       h(DS.Tabs, { value: tab, onChange: v => this.setState({ profileTab: v }), items: [{ value: 'info', label: 'Thông tin tài khoản', icon: 'user-circle-line' }, { value: 'pwd', label: 'Đổi mật khẩu', icon: 'lock-01-line' }] }),
       tab === 'info'
         ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
           section(1, 'user-circle-line', 'Thông tin cơ bản',
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 18 } }, h(DS.Avatar, { name: 'Admin User', size: 'lg' }), h('div', { style: { flex: 1 } }, this.field('Ảnh đại diện', h('div', { style: { display: 'flex', gap: 8 } }, h('div', { style: { flex: 1 } }, h(DS.Input, { placeholder: 'https://…' })), h(DS.Button, { level: 'secondary', leadingIcon: 'upload-01-line' }, 'Tải ảnh'))))),
-            h('div', { style: { display: 'flex', gap: 12 } }, h('div', { style: { flex: 1 } }, this.field('Họ và tên', h(DS.Input, { defaultValue: 'Admin User' }), true)), h('div', { style: { flex: 1 } }, this.field('Email', h(DS.Input, { value: 'admin@fpt.vn', disabled: true, leadingIcon: 'lock-01-line' })))),
+            h('div', { style: { display: 'flex', gap: 12 } }, h('div', { style: { flex: 1 } }, this.field('Họ và tên', h(DS.Input, { value: 'Admin User', disabled: true, leadingIcon: 'lock-01-line' }))), h('div', { style: { flex: 1 } }, this.field('Email', h(DS.Input, { value: 'admin@fpt.vn', disabled: true, leadingIcon: 'lock-01-line' })))),
             h('div', { style: { display: 'flex', gap: 12 } }, h('div', { style: { flex: 1 } }, this.field('Kênh vận hành', h(DS.Input, { value: 'FPT Telecom', disabled: true, leadingIcon: 'lock-01-line' }))), h('div', { style: { flex: 1 } })),
-          ),
-          section(2, 'file-doc-line', 'Giới thiệu',
-            this.field('Giới thiệu bản thân', h(DS.Textarea, { value: bio, rows: 4, placeholder: 'Giới thiệu ngắn gọn về bạn…', onChange: e => this.setState({ profileBio: e.target.value }) }))
-          ),
-          section(3, 'share-01-line', 'Liên kết mạng xã hội',
-            h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — tối đa 5 liên kết.'),
-            ...this.SOCIAL_PLATFORMS().map(p => {
-              const s = social[p.key] || {};
-              const on = !!s.enabled;
-              return h('div', { key: p.key, style: { display: 'flex', alignItems: 'center', gap: 10 } },
-                h(DS.Switch, { checked: on, onChange: v => { setSocial(p.key, { enabled: v }); this.toast(v ? 'success' : 'neutral', v ? 'Đã bật hiển thị' : 'Đã ẩn', 'Liên kết ' + p.label + (v ? ' sẽ hiển thị trên trang cá nhân.' : ' đã được ẩn khỏi trang cá nhân.')); } }),
-                h('span', { style: { width: 76, flexShrink: 0, fontSize: 13, fontWeight: 600, color: on ? 'var(--color-text)' : 'var(--color-text-subtle)' } }, p.label),
-                h('div', { style: { flex: 1 } }, h(FptUrlInput, {
-                  value: s.url || '', disabled: !on, placeholder: p.placeholder,
-                  forceValidate: on && triedSocial, onChange: e => setSocial(p.key, { url: e.target.value })
-                }))
-              );
-            })
           ),
           h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, h(DS.Button, {
             level: 'primary', leadingIcon: 'check-line',
-            onClick: () => {
-              const bad = this.SOCIAL_PLATFORMS().some(p => { const s = social[p.key]; return s && s.enabled && !fptIsValidTargetUrl(s.url || ''); });
-              if (bad) { this.setState({ profileSocialTried: true }); this.toast('danger', 'URL không hợp lệ', FPT_URL_ERROR); return; }
-              this.toast('success', 'Đã lưu', 'Thông tin cá nhân đã được cập nhật.');
-            }
+            onClick: () => this.toast('success', 'Đã lưu', 'Thông tin cá nhân đã được cập nhật.')
           }, 'Lưu thay đổi'))
         )
         : h(DS.Card, { style: { padding: 24, display: 'flex', flexDirection: 'column', gap: 16 } },
