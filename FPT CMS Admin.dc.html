@@ -3652,7 +3652,7 @@ class Component extends DCLogic {
             h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)' } }, 'Tên hiển thị và màu sắc của Tag được quản lý tập trung tại module Quản lý Badge/Tag.')
           )
         ),
-        h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14 } },
+        this.PKG_SHOW_BUNDLED(r) && h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14 } },
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: priceFromEnabled ? 10 : 0, flexWrap: 'wrap', gap: 10 } },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
               h(DS.Switch, { size: 'sm', checked: priceFromEnabled, onChange: () => this.setState({ pkgPriceFromEnabled: !priceFromEnabled }) }),
