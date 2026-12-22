@@ -7533,7 +7533,7 @@ class Component extends DCLogic {
         } },
       { key: 'act', header: 'Thao tác', width: 60, align: 'right',
         render: (_, r) => this.rowActions([
-          { icon: 'edit-01-line', label: 'Sửa', onClick: () => this.setState({ secEditor: r, secEditorBlocks: r ? (r.blocks || []) : [], secEditorPages: r ? (r.pages || []) : [], secEditorType: r ? r.type : undefined }) },
+          { icon: 'edit-01-line', label: 'Sửa', onClick: () => this.setState({ secEditor: r, secEditorBlocks: r ? (r.blocks || []) : [], secEditorPages: r ? (r.pages || []) : [], secEditorType: r ? r.type : undefined, secHtmlErr: false }) },
         ]) },
     ];
     const pageOptions = [{ value: 'all', label: '— Chọn trang —' }, ...pages.map(p => ({ value: p, label: p }))];
@@ -7548,7 +7548,7 @@ class Component extends DCLogic {
             onChange: v => this.setState({ secStatusFilter: v, secs_pg: 1 })
           }))
         ),
-        h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.setState({ secEditor: null, secEditorBlocks: [], secEditorPages: [], secEditorType: undefined }) }, 'Tạo Section')
+        h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.setState({ secEditor: null, secEditorBlocks: [], secEditorPages: [], secEditorType: undefined, secHtmlErr: false }) }, 'Tạo Section')
       ),
       this.filterChipsBar([
         (this.state.secSearch || '') && this.filterChip('Tìm: ' + this.state.secSearch, 'neutral', () => this.setState({ secSearch: '', secs_pg: 1 })),
@@ -7572,7 +7572,7 @@ class Component extends DCLogic {
       ),
       footer: () => h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
         h(DS.Button, { level: 'tertiary', onClick: () => this.closeDrawer() }, 'Đóng'),
-        h(DS.Button, { level: 'primary', leadingIcon: 'edit-01-line', onClick: () => { this.closeDrawer(); this.setState({ secEditor: r, secEditorBlocks: r ? (r.blocks || []) : [], secEditorPages: r ? (r.pages || []) : [], secEditorType: r ? r.type : undefined }); } }, 'Chỉnh sửa')
+        h(DS.Button, { level: 'primary', leadingIcon: 'edit-01-line', onClick: () => { this.closeDrawer(); this.setState({ secEditor: r, secEditorBlocks: r ? (r.blocks || []) : [], secEditorPages: r ? (r.pages || []) : [], secEditorType: r ? r.type : undefined, secHtmlErr: false }); } }, 'Chỉnh sửa')
       )
     });
   }
@@ -7593,6 +7593,9 @@ class Component extends DCLogic {
       { value: 'html_article', label: 'HTML_Layout article' },
       { value: 'html_video', label: 'HTML_Video' },
       { value: 'html_gaming', label: 'HTML_Layout Gaming' },
+      { value: 'maps_phong_giao_dich', label: 'Maps phòng giao dịch' },
+      { value: 'html_ho_tro_tu_van', label: 'HTML hỗ trợ tư vấn' },
+      { value: 'html_goi_hotline', label: 'HTML gọi hotline' },
     ];
   }
   renderSectionEditor(r) {
@@ -7620,8 +7623,15 @@ class Component extends DCLogic {
     const MEDIA_ICON2_TYPES = ['tabs'];              // 2 icon (default/active) ≤50KB
     const MEDIA_SINGLE_TYPES = ['row', 'row_vat'];   // 2 hình: Desktop ≤200KB / Mobile ≤150KB
     const GAN_BLOCK_TYPES = ['slider', 'tabs', 'row', 'row_vat', 'question'];
-    const TEXT_EDITOR_TYPES = ['html_category', 'html_experience', 'html_banner', 'html_article', 'html_video', 'html_gaming'];
+    const TEXT_EDITOR_TYPES = ['html_category', 'html_experience', 'html_banner', 'html_article', 'html_video', 'html_gaming', 'html_ho_tro_tu_van', 'html_goi_hotline'];
     const COMING_SOON_TYPES = ['suggest_pkg', 'news', 'contact_form'];
+    const secHtmlErr = !!this.state.secHtmlErr;
+    const clearSecHtmlErr = () => {
+      if (!this.state.secHtmlErr) return;
+      const ref = this._secHtmlRef;
+      const html = ref && ref.current ? ref.current.innerHTML : '';
+      if (fptHasHtml(html)) this.setState({ secHtmlErr: false });
+    };
     // Tabs: block Filter chỉ hiện khi có ít nhất 1 Block đã gắn thuộc "Loại block" = Row (module Blocks).
     const blockLayoutByName = new Map(this.BLOCKS().map(b => [b.name, (b.layout || '').toLowerCase()]));
     const hasRowLayoutBlock = selBlocks.some(name => blockLayoutByName.get(name) === 'row');
@@ -7670,7 +7680,7 @@ class Component extends DCLogic {
           )
         )
       ),
-      this.field('Mô tả ngắn', h(DS.Textarea, { rows: 2, placeholder: 'Nhập mô tả cho Section này...' }))
+      secType !== 'maps_phong_giao_dich' && this.field('Mô tả ngắn', h(DS.Textarea, { rows: 2, placeholder: 'Nhập mô tả cho Section này...' }))
     ] });
     if (CTA_TYPES.includes(secType) && !hideCtaForTabsRow) blocks.push({ icon: 'share-01-line', title: 'Nút CTA (Call-to-action)', content: [
       h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
@@ -7691,8 +7701,15 @@ class Component extends DCLogic {
       ),
       this.field('Link banner', h(FptUrlInput, { defaultValue: r ? (r.bannerLink || '') : '', placeholder: 'VD: /khuyen-mai' }))
     ] });
+    // Nội dung section là vùng soạn thảo (WYSIWYG, richTextEditor) nên không có <textarea> thật để this.validateReqFields tự đọc — kiểm tay (CLAUDE.md §14), đọc HTML qua ref khi Lưu.
     if (TEXT_EDITOR_TYPES.includes(secType)) blocks.push({ icon: 'edit-01-line', title: 'Nội dung section', content: [
-      this.richTextEditor(r ? (r.html || '') : '')
+      h('div', null,
+        h('div', { style: { fontSize: 13, fontWeight: 600, marginBottom: 6 } }, 'Nội dung section', h('span', { style: { color: 'var(--color-danger)' } }, ' *')),
+        h('div', { className: secHtmlErr ? 'fpt-req-box-err' : undefined, onInput: clearSecHtmlErr },
+          this.richTextEditor(r ? (r.html || '') : '')
+        ),
+        secHtmlErr && h('div', { className: 'fpt-req-err-msg' }, 'Trường bắt buộc — vui lòng nhập.')
+      )
     ] });
     if (GAN_BLOCK_TYPES.includes(secType)) {
       // Dropdown chọn block (cùng mẫu FptTagPicker với "Thuộc trang") + bảng kéo-thả sắp xếp thứ tự các block đã chọn, không đánh số.
@@ -7756,7 +7773,18 @@ class Component extends DCLogic {
           key: 'sec-coming-soon'
         }, 'Cấu hình chi tiết cho loại Section "' + (SEC_TYPES.find(t => t.value === secType) || {}).label + '" sẽ được bổ sung sau.')
       ),
-      () => { back(); this.toast('success', 'Đã lưu Section', isNew ? 'Section mới đã được tạo.' : 'Đã cập nhật Section "' + r.name + '".'); },
+      () => {
+        if (TEXT_EDITOR_TYPES.includes(secType)) {
+          const ref = this._secHtmlRef;
+          const htmlVal = ref && ref.current ? ref.current.innerHTML : (r ? (r.html || '') : '');
+          if (!fptHasHtml(htmlVal)) {
+            this.setState({ secHtmlErr: true });
+            this.toast('danger', 'Thiếu thông tin bắt buộc', 'Vui lòng nhập Nội dung section.');
+            return;
+          }
+        }
+        back(); this.toast('success', 'Đã lưu Section', isNew ? 'Section mới đã được tạo.' : 'Đã cập nhật Section "' + r.name + '".');
+      },
       isNew ? 'Tạo Section' : 'Cập nhật Section'
     );
   }
