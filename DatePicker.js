@@ -357,8 +357,8 @@
     var fcs = React.useState(false);  var focus = fcs[0], setFocus = fcs[1];
     var lvs = React.useState({ year: today.getFullYear(), month: today.getMonth() });
     var leftView = lvs[0], setLeftView = lvs[1];
-    var fTs = React.useState({ value: "", period: "AM" }); var fromTime = fTs[0], setFromTime = fTs[1];
-    var tTs = React.useState({ value: "", period: "AM" }); var toTime = tTs[0], setToTime = tTs[1];
+    var fTs = React.useState({ value: "" }); var fromTime = fTs[0], setFromTime = fTs[1];
+    var tTs = React.useState({ value: "" }); var toTime = tTs[0], setToTime = tTs[1];
     var fADs = React.useState(false); var fromAllDay = fADs[0], setFromAllDay = fADs[1];
     var tADs = React.useState(false); var toAllDay = tADs[0], setToAllDay = tADs[1];
 
@@ -415,20 +415,11 @@
       return h("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 } },
         h("span", { style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-subtle)", fontFamily: "var(--font-sans)" } }, tf.label),
         h("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
+          // 24h duy nhất (không AM/PM) — khớp quy ước giờ của người dùng VN, không cần ô chọn buổi riêng.
           h("input", {
-            type: "text", placeholder: "hh:mm", value: tf.time.value || "",
+            type: "text", placeholder: "HH:mm", value: tf.time.value || "",
             onChange: function (e) { if (tf.onTC) tf.onTC(Object.assign({}, tf.time, { value: e.target.value })); },
             style: { flex: 1, minWidth: 0, height: 40, boxSizing: "border-box", border: "1px solid var(--color-border)", borderRadius: "var(--radius-base)", outline: "none", padding: "0 10px", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--color-text)", background: "var(--color-surface)" }
-          }),
-          // Reuse the shared DS.Select (viewport-anchored menu) instead of a native <select> —
-          // a raw <select> here rendered wider than its box on some platforms and bled past
-          // the popup's rounded edge; DS.Select can't overflow its trigger.
-          h(DS.Select, {
-            options: [{ value: "AM", label: "SA" }, { value: "PM", label: "CH" }],
-            value: tf.time.period || "AM",
-            onChange: function (v) { if (tf.onTC) tf.onTC(Object.assign({}, tf.time, { period: v })); },
-            size: "sm",
-            containerStyle: { width: 88, flexShrink: 0 }
           })
         ),
         h("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: "pointer", userSelect: "none", fontSize: 13, fontFamily: "var(--font-sans)", color: "var(--color-text)" } },
@@ -449,7 +440,7 @@
           style: { display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 500, color: "var(--color-text-subtle)", background: "var(--color-surface-alt)", borderRadius: "var(--radius-full)", padding: "1px 8px 1px 6px", whiteSpace: "nowrap", flexShrink: 0 }
         },
           h(Icon, { name: "clock-line", size: 12, color: "var(--color-text-subtle)" }),
-          time.value + " " + (time.period === "PM" ? "CH" : "SA")
+          time.value
         )
       );
     }

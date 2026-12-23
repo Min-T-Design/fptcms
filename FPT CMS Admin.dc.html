@@ -1077,6 +1077,8 @@ class Component extends DCLogic {
       tdw: 'Vui lòng kiểm tra lại thông tin trước khi xác nhận đơn hàng trên tongdaiwifi.fpt.vn.',
       hifpt: '', fptvn: '',
     },
+    // Thời gian áp dụng của "Thông điệp truyền thông" (mục 2, renderCheckoutGlobalForm) — để trống = luôn hiển thị, không giới hạn thời gian.
+    checkoutMsgRange: {},
     checkoutSkuSearch: '',
     pageStatusFilter: 'all',
     secPageFilter: 'all', secStatusFilter: 'all', blkStatusFilter: 'all',
@@ -4265,6 +4267,7 @@ class Component extends DCLogic {
     const selectedSkus = mainFilteredSkus.filter(s => !!channelSkus[s.code]);
     const cyclesMap = ((this.state.checkoutCycles || {})[cid]) || {};
     const msg = ((this.state.checkoutMsg || {})[cid]) || '';
+    const msgRange = ((this.state.checkoutMsgRange || {})[cid]) || {};
     const isCustomChild = isChild && !isInherit;
 
     const secTitle = (iconName, t) => h('div', { style: { fontSize: 13.5, fontWeight: 700, color: 'var(--color-text)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 } },
@@ -4300,10 +4303,12 @@ class Component extends DCLogic {
     // Gói Cloud (tab Camera) cũng đồng bộ từ QLCS — demo 2 gói, mỗi gói mang đủ bộ Chu kỳ chuẩn ở trên.
     const CLOUD_PACKAGES = ['Cloud 3 ngày', 'Cloud 7 ngày'];
     const makeCloudPackage = name => ({ id: 'cp' + Date.now() + Math.random().toString(36).slice(2), name, cycles: CYCLE_PERIODS.map(makeCycle) });
+    // contentRange: 1 khoảng Thời gian áp dụng dùng chung cho TOÀN BỘ nội dung hiển thị (tag line + ưu đãi) của mọi chu kỳ/gói Cloud
+    // trong draft này — không set riêng từng chu kỳ (user quyết định 2026-12-23: set 1 lần áp dụng chung, không lặp lại theo từng chu kỳ).
     const defaultEntryFor = () => {
-      if (isCameraMain) return { icon: this.PROMO_ICONS()[0], cloudPackages: CLOUD_PACKAGES.map(makeCloudPackage) };
+      if (isCameraMain) return { icon: this.PROMO_ICONS()[0], cloudPackages: CLOUD_PACKAGES.map(makeCloudPackage), contentRange: { start: null, end: null } };
       if (isOtherMain) return { icon: this.PROMO_ICONS()[0], offers: [''] };
-      return { icon: this.PROMO_ICONS()[0], cycles: CYCLE_PERIODS.map(makeCycle) }; // Internet & Gói SA dùng chung bộ chu kỳ, chỉ khác ở việc có hiển thị cột Gói tính cước hay không
+      return { icon: this.PROMO_ICONS()[0], cycles: CYCLE_PERIODS.map(makeCycle), contentRange: { start: null, end: null } }; // Internet & Gói SA dùng chung bộ chu kỳ, chỉ khác ở việc có hiển thị cột Gói tính cước hay không
     };
     const getProductEntry = code => cyclesMap[code] || defaultEntryFor();
     const hasContent = code => {
@@ -4362,6 +4367,21 @@ class Component extends DCLogic {
     const updateDraftCloudOfferLine = (cpId, cycleId, idx, val) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.map((o, i) => i === idx ? val : o) });
     const addDraftCloudOfferLine = (cpId, cycleId) => updateDraftCloudCycle(cpId, cycleId, { offers: [...sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers, ''] });
     const removeDraftCloudOfferLine = (cpId, cycleId, idx) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.filter((_, i) => i !== idx) });
+    // ── Thời gian áp dụng dùng chung cho toàn bộ nội dung hiển thị của draft (mọi chu kỳ/gói Cloud) — Internet/Gói SA/Camera ──
+    const updateDraftContentRange = range => applyDraft({ ...sharedDraft, contentRange: range });
+    const renderContentRangeField = () => {
+      const range = sharedDraft.contentRange || {};
+      return h('div', { style: { marginBottom: 14 } },
+        this.field('Thời gian áp dụng', h(DS.DateRangePicker, {
+          size: 'md', showTime: true,
+          startDate: range.start || null, endDate: range.end || null,
+          placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
+          containerStyle: { width: '100%' },
+          onChange: r => updateDraftContentRange(r)
+        })),
+        h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới. Để trống → luôn hiển thị, không giới hạn thời gian.')
+      );
+    };
     // ── Nội dung ưu đãi dạng phẳng, không chu kỳ — dùng cho tab Thiết bị khác ──
     const updateDraftFlatOffer = (idx, val) => applyDraft({ ...sharedDraft, offers: sharedDraft.offers.map((o, i) => i === idx ? val : o) });
     const addDraftFlatOffer = () => applyDraft({ ...sharedDraft, offers: [...sharedDraft.offers, ''] });
@@ -4565,15 +4585,15 @@ class Component extends DCLogic {
         const val = o || '';
         const atMax = val.length >= OFFER_LINE_CHAR_MAX;
         return h('div', { key: i },
-          h('div', { style: { fontSize: 11, color: atMax ? 'var(--color-danger-text)' : 'var(--color-text-subtle)', marginBottom: 3 } },
-            `Tối đa ${OFFER_LINE_CHAR_MAX} ký tự (${val.length}/${OFFER_LINE_CHAR_MAX})${atMax ? ' — đã đạt giới hạn' : ''}.`
-          ),
           h('div', { style: { display: 'flex', gap: 6, alignItems: 'center' } },
             h(DS.Input, {
               containerStyle: { flex: 1, minWidth: 0 }, value: val, maxLength: OFFER_LINE_CHAR_MAX, placeholder: 'Nội dung ưu đãi…',
               onChange: e => onChange(i, ((e && e.target ? e.target.value : e) || '').slice(0, OFFER_LINE_CHAR_MAX))
             }),
             h(DS.IconButton, { icon: 'x-circle-line', label: 'Xóa nội dung', level: 'tertiary', size: 'sm', onClick: () => onRemove(i) })
+          ),
+          h('div', { style: { fontSize: 11, color: atMax ? 'var(--color-danger-text)' : 'var(--color-text-subtle)', marginTop: 3 } },
+            `Tối đa ${OFFER_LINE_CHAR_MAX} ký tự (${val.length}/${OFFER_LINE_CHAR_MAX})${atMax ? ' — đã đạt giới hạn' : ''}.`
           )
         );
       }),
@@ -4795,11 +4815,13 @@ class Component extends DCLogic {
                   ),
                   isCameraMain
                     ? h('div', { style: { padding: 14 } },
+                        renderContentRangeField(),
                         sharedDraft.cloudPackages.map(cp => renderCloudPackageBlock(cp))
                       )
                     : isOtherMain
                     ? renderFlatOffersBlock()
                     : h('div', { style: { padding: 14 } },
+                        renderContentRangeField(),
                         // Trùng chu kỳ chỉ tính giữa các khối đang mở khóa (Trả trước, nhập tay) — khối khóa "1 tháng" (Trả sau) không tính.
                         sharedDraft.cycles.map(cy => {
                           const periodLockedFor = c => isInternetMain ? c.billingType === 'Trả sau' : true;
@@ -4834,10 +4856,20 @@ class Component extends DCLogic {
       // ── 2. Thông điệp truyền thông (chỉ hiện khi đã chọn ≥ 1 gói ở mục 1) ──
       selectedSkus.length > 0 && h('div', null,
         secTitle('announcement-01-line', '2. Thông điệp truyền thông'),
-        h('p', { style: { fontSize: 12, color: 'var(--color-text-subtle)', margin: '0 0 6px' } },
+        h('p', { style: { fontSize: 12, color: 'var(--color-text-subtle)', margin: '0 0 10px' } },
           isChild
             ? 'Văn bản hiển thị dưới tóm tắt đơn hàng. Để trống → kế thừa Global.'
             : 'Văn bản hiển thị dưới tóm tắt đơn hàng — dùng để truyền tải ưu đãi, chính sách, lưu ý đến khách hàng trên trang Checkout.'
+        ),
+        h('div', { style: { marginBottom: 10 } },
+          this.field('Thời gian áp dụng', h('div', { style: { width: 'calc(50% - 6px)' } }, h(DS.DateRangePicker, {
+            key: cid + '-msg-range', size: 'md', showTime: true,
+            startDate: msgRange.start || null, endDate: msgRange.end || null,
+            placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
+            containerStyle: { width: '100%' },
+            onChange: r => this.setState(st => ({ checkoutMsgRange: { ...st.checkoutMsgRange, [cid]: r } }))
+          }))),
+          h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Để trống → thông điệp luôn hiển thị, không giới hạn thời gian.')
         ),
         h(DS.Textarea, {
           key: cid + '-msg', defaultValue: msg, rows: 3,
@@ -19619,7 +19651,7 @@ class Component extends DCLogic {
   }
   // ===== Tác giả (tab của Quản lý Tin tức) =====
   // Danh sách tác giả: state.newsAuthorsData (sau khi thêm / sửa / bật-tắt) hoặc dữ liệu mẫu. Mạng xã hội dùng chung danh sách cố định
-  // SOCIAL_PLATFORMS() với trang Thông tin tài khoản (tối đa 6 liên kết, mỗi mạng 1 ô). "Số bài viết" suy ra từ NEWS_ARTICLES() theo tên tác giả.
+  // SOCIAL_PLATFORMS() với trang Thông tin tài khoản (6 lựa chọn — kể cả Custom — nhưng chỉ bật tối đa 5 cùng lúc, mỗi mạng 1 ô). "Số bài viết" suy ra từ NEWS_ARTICLES() theo tên tác giả.
   NEWS_AUTHORS_SEED() { return [
     { id: 901, name: 'Nguyễn Thị Thùy Linh Phương Anh Trần Hoàng Minh Đức Quang Lê Phạm Bảo Ngọc Thiên Kim Anh Thư Võ Đặng Gia Hân Bùi Ngô Khánh Vy Đỗ Huỳnh Thanh Tâm', avatar: '', bio: 'Biên tập viên phụ trách chuyên mục khuyến mại, khách hàng thân thiết và các chương trình ưu đãi đặc biệt của FPT Telecom trên toàn quốc, đồng thời phối hợp cùng các bộ phận sản phẩm, truyền thông và chăm sóc khách hàng để biên soạn nội dung hướng dẫn chi tiết cho từng gói dịch vụ Internet, truyền hình và camera an ninh.', social: {
       facebook: { enabled: true, url: 'https://facebook.com/nguyen.thi.thuy.linh.phuong.anh.tran.hoang.minh.duc.quang.le.pham.bao.ngoc.thien.kim.anh.thu' },
@@ -19707,6 +19739,9 @@ class Component extends DCLogic {
       const cur = (dd.social || {})[key] || {};
       return { newsAuthorDraft: Object.assign({}, dd, { social: Object.assign({}, dd.social, { [key]: Object.assign({}, cur, patch) }) }) };
     });
+    // Trang công khai chỉ có chỗ hiển thị tối đa 5 icon mạng xã hội — dù danh sách có 6 lựa chọn (gồm Custom), chỉ được bật 5 cái cùng lúc.
+    const SOCIAL_MAX_ON = 5;
+    const socialOnCount = this.SOCIAL_PLATFORMS().filter(p => (d.social || {})[p.key] && (d.social || {})[p.key].enabled).length;
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'authsec' + num },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
         h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
@@ -19743,13 +19778,19 @@ class Component extends DCLogic {
           this.field('Giới thiệu bản thân', h(DS.Textarea, { value: d.bio, rows: 4, placeholder: 'Giới thiệu ngắn gọn về bạn…', onChange: e => setD({ bio: e.target ? e.target.value : e }) }))
         ),
         section(3, 'share-01-line', 'Liên kết mạng xã hội',
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — tối đa 6 liên kết.'),
+          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — chọn tối đa ' + SOCIAL_MAX_ON + ' trong ' + this.SOCIAL_PLATFORMS().length + ' liên kết.'),
           ...this.SOCIAL_PLATFORMS().map(p => {
             const s = (d.social || {})[p.key] || {};
             const on = !!s.enabled;
             return h('div', { key: p.key, style: { display: 'flex', alignItems: 'center', gap: 10 } },
               // Tắt một mạng đang chứa URL sai định dạng → xóa URL đó để ô bị khóa không chặn nút Lưu (§15 kiểm toàn bộ ô URL trong form).
-              h(DS.Switch, { checked: on, onChange: v => setSocial(p.key, v ? { enabled: true } : (fptIsValidTargetUrl(s.url || '') ? { enabled: false } : { enabled: false, url: '' })) }),
+              h(DS.Switch, {
+                checked: on,
+                onChange: v => {
+                  if (v && !on && socialOnCount >= SOCIAL_MAX_ON) { this.toast('warning', 'Đã đạt giới hạn', 'Chỉ được bật tối đa ' + SOCIAL_MAX_ON + ' liên kết mạng xã hội — tắt bớt một liên kết khác trước.'); return; }
+                  setSocial(p.key, v ? { enabled: true } : (fptIsValidTargetUrl(s.url || '') ? { enabled: false } : { enabled: false, url: '' }));
+                }
+              }),
               h('span', { style: { width: 76, flexShrink: 0, fontSize: 13, fontWeight: 600, color: on ? 'var(--color-text)' : 'var(--color-text-subtle)' } }, p.label),
               h('div', { style: { flex: 1 } }, h(FptUrlInput, { value: s.url || '', disabled: !on, placeholder: p.placeholder, onChange: e => setSocial(p.key, { url: e.target ? e.target.value : e }) }))
             );
@@ -21242,7 +21283,7 @@ class Component extends DCLogic {
   }
 
   // ===== Profile =====
-  // Danh sách mạng xã hội cố định (tối đa 6 liên kết — mỗi mạng 1 ô) · Switch của từng dòng vừa là "thêm liên kết" vừa là bật/tắt hiển thị icon.
+  // Danh sách mạng xã hội cố định (6 lựa chọn — kể cả Custom — nhưng chỉ bật tối đa 5 cùng lúc, mỗi mạng 1 ô) · Switch của từng dòng vừa là "thêm liên kết" vừa là bật/tắt hiển thị icon.
   SOCIAL_PLATFORMS() { return [
     { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/ten-cua-ban' },
     { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/ten-cua-ban' },
