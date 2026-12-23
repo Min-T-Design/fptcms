@@ -1077,8 +1077,10 @@ class Component extends DCLogic {
       tdw: 'Vui lòng kiểm tra lại thông tin trước khi xác nhận đơn hàng trên tongdaiwifi.fpt.vn.',
       hifpt: '', fptvn: '',
     },
-    // Thời gian áp dụng của "Thông điệp truyền thông" (mục 2, renderCheckoutGlobalForm) — để trống = luôn hiển thị, không giới hạn thời gian.
-    checkoutMsgRange: {},
+    // Thời gian áp dụng của "Thông điệp truyền thông" (mục 2, renderCheckoutGlobalForm) — 2 chế độ Luôn hiển thị/Cài đặt thời gian.
+    checkoutMsgRange: {}, checkoutMsgMode: {},
+    // Cờ "đã bấm Lưu" theo từng kênh (cid) — hiện lỗi bắt buộc của Thời gian áp dụng (mục 1 + 2) khi chưa hợp lệ; §14.
+    checkoutSaveAttempted: {},
     checkoutSkuSearch: '',
     pageStatusFilter: 'all',
     secPageFilter: 'all', secStatusFilter: 'all', blkStatusFilter: 'all',
@@ -4268,6 +4270,14 @@ class Component extends DCLogic {
     const cyclesMap = ((this.state.checkoutCycles || {})[cid]) || {};
     const msg = ((this.state.checkoutMsg || {})[cid]) || '';
     const msgRange = ((this.state.checkoutMsgRange || {})[cid]) || {};
+    // Thời gian áp dụng của Thông điệp truyền thông: cùng 2 chế độ/khóa-Bắt-đầu như Nội dung hiển thị (mục 1)
+    // — ở đây không có "bản nháp riêng" (checkoutMsg*/checkoutMsgRange đã là giá trị sống), nên "đang chạy"
+    // đọc thẳng từ giá trị hiện có (chỉ coi là đã có lịch đầy đủ khi cả Bắt đầu lẫn Kết thúc đều đã set).
+    const msgRangeMode = ((this.state.checkoutMsgMode || {})[cid]) || 'always';
+    const msgIsRunning = msgRangeMode === 'schedule' && !!(msgRange.start && msgRange.end && new Date(msgRange.start).getTime() <= Date.now());
+    const msgRangeMissing = msgRangeMode === 'schedule' && !(msgRange.start && msgRange.end);
+    const msgRangeEndPast = msgRangeMode === 'schedule' && msgIsRunning && msgRange.end && new Date(msgRange.end).getTime() <= Date.now();
+    const msgRangeInvalid = msgRangeMissing || msgRangeEndPast;
     const isCustomChild = isChild && !isInherit;
 
     const secTitle = (iconName, t) => h('div', { style: { fontSize: 13.5, fontWeight: 700, color: 'var(--color-text)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 } },
@@ -4306,9 +4316,9 @@ class Component extends DCLogic {
     // contentRange: 1 khoảng Thời gian áp dụng dùng chung cho TOÀN BỘ nội dung hiển thị (tag line + ưu đãi) của mọi chu kỳ/gói Cloud
     // trong draft này — không set riêng từng chu kỳ (user quyết định 2026-12-23: set 1 lần áp dụng chung, không lặp lại theo từng chu kỳ).
     const defaultEntryFor = () => {
-      if (isCameraMain) return { icon: this.PROMO_ICONS()[0], cloudPackages: CLOUD_PACKAGES.map(makeCloudPackage), contentRange: { start: null, end: null } };
+      if (isCameraMain) return { icon: this.PROMO_ICONS()[0], cloudPackages: CLOUD_PACKAGES.map(makeCloudPackage), contentRangeMode: 'always', contentRange: { start: null, end: null } };
       if (isOtherMain) return { icon: this.PROMO_ICONS()[0], offers: [''] };
-      return { icon: this.PROMO_ICONS()[0], cycles: CYCLE_PERIODS.map(makeCycle), contentRange: { start: null, end: null } }; // Internet & Gói SA dùng chung bộ chu kỳ, chỉ khác ở việc có hiển thị cột Gói tính cước hay không
+      return { icon: this.PROMO_ICONS()[0], cycles: CYCLE_PERIODS.map(makeCycle), contentRangeMode: 'always', contentRange: { start: null, end: null } }; // Internet & Gói SA dùng chung bộ chu kỳ, chỉ khác ở việc có hiển thị cột Gói tính cước hay không
     };
     const getProductEntry = code => cyclesMap[code] || defaultEntryFor();
     const hasContent = code => {
@@ -4368,18 +4378,44 @@ class Component extends DCLogic {
     const addDraftCloudOfferLine = (cpId, cycleId) => updateDraftCloudCycle(cpId, cycleId, { offers: [...sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers, ''] });
     const removeDraftCloudOfferLine = (cpId, cycleId, idx) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.filter((_, i) => i !== idx) });
     // ── Thời gian áp dụng dùng chung cho toàn bộ nội dung hiển thị của draft (mọi chu kỳ/gói Cloud) — Internet/Gói SA/Camera ──
+    // 2 chế độ: "Luôn hiển thị" (mặc định bản ghi mới/dữ liệu cũ chưa có) / "Cài đặt thời gian" (bắt buộc đủ Bắt đầu+Kết thúc).
+    // Đang "chạy" (Bắt đầu đã lưu <= hiện tại) → khóa Bắt đầu, chỉ cho sửa Kết thúc, và Kết thúc phải ở tương lai.
     const updateDraftContentRange = range => applyDraft({ ...sharedDraft, contentRange: range });
+    const updateDraftContentRangeMode = mode => applyDraft({ ...sharedDraft, contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : (sharedDraft.contentRange || {}) });
+    const contentRangeMode = sharedDraft.contentRangeMode || 'always';
+    const contentRange = sharedDraft.contentRange || {};
+    const contentCommitted = selectedSkus[0] && cyclesMap[selectedSkus[0].code];
+    const contentCommittedRange = contentCommitted && contentCommitted.contentRange;
+    const contentIsRunning = contentRangeMode === 'schedule' && !!(contentCommittedRange && contentCommittedRange.start && contentCommittedRange.end && new Date(contentCommittedRange.start).getTime() <= Date.now());
+    const contentRangeMissing = contentRangeMode === 'schedule' && !(contentRange.start && contentRange.end);
+    const contentRangeEndPast = contentRangeMode === 'schedule' && contentIsRunning && contentRange.end && new Date(contentRange.end).getTime() <= Date.now();
+    const contentRangeInvalid = contentRangeMissing || contentRangeEndPast;
     const renderContentRangeField = () => {
-      const range = sharedDraft.contentRange || {};
+      const saveAttempted = !!((this.state.checkoutSaveAttempted || {})[cid]);
+      const showErr = saveAttempted && contentRangeInvalid;
       return h('div', { style: { marginBottom: 14 } },
-        this.field('Thời gian áp dụng', h(DS.DateRangePicker, {
-          size: 'md', showTime: true,
-          startDate: range.start || null, endDate: range.end || null,
-          placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
-          containerStyle: { width: '100%' },
-          onChange: r => updateDraftContentRange(r)
-        })),
-        h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới. Để trống → luôn hiển thị, không giới hạn thời gian.')
+        h('div', { style: { fontSize: 10, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 } }, 'Thời gian áp dụng'),
+        h('div', { style: { display: 'flex', gap: 20, marginBottom: contentRangeMode === 'schedule' ? 10 : 2 } },
+          h(DS.Radio, { name: 'contentRangeMode_' + cid + '_' + mainTab, label: 'Luôn hiển thị', checked: contentRangeMode === 'always', onChange: () => updateDraftContentRangeMode('always') }),
+          h(DS.Radio, { name: 'contentRangeMode_' + cid + '_' + mainTab, label: 'Cài đặt thời gian', checked: contentRangeMode === 'schedule', onChange: () => updateDraftContentRangeMode('schedule') })
+        ),
+        contentRangeMode === 'schedule' && h('div', null,
+          h('div', { className: showErr ? 'fpt-req-box-err' : undefined, style: showErr ? { padding: 6 } : undefined },
+            h(DS.DateRangePicker, {
+              size: 'md', showTime: true, lockStart: contentIsRunning,
+              startDate: contentRange.start || null, endDate: contentRange.end || null,
+              placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
+              containerStyle: { width: '100%' },
+              onChange: r => updateDraftContentRange(r)
+            })
+          ),
+          showErr && h('div', { className: 'fpt-req-err-msg' }, contentRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.'),
+          contentIsRunning && h('div', { style: { fontSize: 11, color: 'var(--color-warning-text)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 } },
+            h(DS.Icon, { name: 'alert-triangle-line', size: 12 }),
+            'Đang chạy — thời gian bắt đầu đã khóa, chỉ có thể cập nhật thời gian kết thúc.'
+          ),
+          h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới.')
+        )
       );
     };
     // ── Nội dung ưu đãi dạng phẳng, không chu kỳ — dùng cho tab Thiết bị khác ──
@@ -4521,7 +4557,18 @@ class Component extends DCLogic {
       };
       this._checkoutBar = {
         count: changeCount,
-        onSave: () => { (isOffersScope ? saveSharedDraft : saveBundledConfig)(); commitBase(); this.setState({ _ckSavedTick: Date.now() }); },
+        onSave: () => {
+          // §14: nút Lưu không bao giờ bị disabled — validate trong onClick, chặn & báo lỗi tại chỗ.
+          // Nội dung hiển thị (contentRange) chỉ liên quan khi đang lưu nhánh ưu đãi (không phải Thiết bị đi kèm) và có tồn tại (không áp dụng cho "Thiết bị khác").
+          const contentCheck = isOffersScope && !isOtherMain && contentRangeInvalid;
+          if (contentCheck || msgRangeInvalid) {
+            this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: true } }));
+            this.toast('danger', 'Thiếu thông tin', 'Vui lòng hoàn tất Thời gian áp dụng (Bắt đầu — Kết thúc) trước khi lưu.');
+            return;
+          }
+          this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: false } }));
+          (isOffersScope ? saveSharedDraft : saveBundledConfig)(); commitBase(); this.setState({ _ckSavedTick: Date.now() });
+        },
         onCancel: () => this.confirm(
           'Hủy thay đổi chưa lưu?',
           'Nội dung vừa chỉnh ở tab này sẽ được khôi phục về lần lưu gần nhất, áp dụng cho ' + selectedSkus.length + ' gói đang chọn.',
@@ -4861,15 +4908,32 @@ class Component extends DCLogic {
             ? 'Văn bản hiển thị dưới tóm tắt đơn hàng. Để trống → kế thừa Global.'
             : 'Văn bản hiển thị dưới tóm tắt đơn hàng — dùng để truyền tải ưu đãi, chính sách, lưu ý đến khách hàng trên trang Checkout.'
         ),
-        h('div', { style: { marginBottom: 10 } },
-          this.field('Thời gian áp dụng', h('div', { style: { width: 'calc(50% - 6px)' } }, h(DS.DateRangePicker, {
-            key: cid + '-msg-range', size: 'md', showTime: true,
-            startDate: msgRange.start || null, endDate: msgRange.end || null,
-            placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
-            containerStyle: { width: '100%' },
-            onChange: r => this.setState(st => ({ checkoutMsgRange: { ...st.checkoutMsgRange, [cid]: r } }))
-          }))),
-          h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Để trống → thông điệp luôn hiển thị, không giới hạn thời gian.')
+        h('div', { style: { marginBottom: 14 } },
+          h('div', { style: { fontSize: 10, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 } }, 'Thời gian áp dụng'),
+          h('div', { style: { display: 'flex', gap: 20, marginBottom: msgRangeMode === 'schedule' ? 10 : 2 } },
+            h(DS.Radio, { name: 'msgRangeMode_' + cid, label: 'Luôn hiển thị', checked: msgRangeMode === 'always', onChange: () => this.setState(st => ({ checkoutMsgMode: { ...st.checkoutMsgMode, [cid]: 'always' }, checkoutMsgRange: { ...st.checkoutMsgRange, [cid]: { start: null, end: null } } })) }),
+            h(DS.Radio, { name: 'msgRangeMode_' + cid, label: 'Cài đặt thời gian', checked: msgRangeMode === 'schedule', onChange: () => this.setState(st => ({ checkoutMsgMode: { ...st.checkoutMsgMode, [cid]: 'schedule' } })) })
+          ),
+          msgRangeMode === 'schedule' && (() => {
+            const saveAttempted = !!((this.state.checkoutSaveAttempted || {})[cid]);
+            const showErr = saveAttempted && msgRangeInvalid;
+            return h('div', null,
+              h('div', { className: showErr ? 'fpt-req-box-err' : undefined, style: Object.assign({ width: 'calc(50% - 6px)' }, showErr ? { padding: 6 } : null) },
+                h(DS.DateRangePicker, {
+                  key: cid + '-msg-range', size: 'md', showTime: true, lockStart: msgIsRunning,
+                  startDate: msgRange.start || null, endDate: msgRange.end || null,
+                  placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
+                  containerStyle: { width: '100%' },
+                  onChange: r => this.setState(st => ({ checkoutMsgRange: { ...st.checkoutMsgRange, [cid]: r } }))
+                })
+              ),
+              showErr && h('div', { className: 'fpt-req-err-msg' }, msgRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.'),
+              msgIsRunning && h('div', { style: { fontSize: 11, color: 'var(--color-warning-text)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 } },
+                h(DS.Icon, { name: 'alert-triangle-line', size: 12 }),
+                'Đang chạy — thời gian bắt đầu đã khóa, chỉ có thể cập nhật thời gian kết thúc.'
+              )
+            );
+          })()
         ),
         h(DS.Textarea, {
           key: cid + '-msg', defaultValue: msg, rows: 3,
@@ -4892,6 +4956,13 @@ class Component extends DCLogic {
         h(DS.Button, {
           level: 'primary', leadingIcon: 'check-line',
           onClick: () => {
+            const contentCheck = effectiveContentTab === 'offers' && !isOtherMain && contentRangeInvalid;
+            if (contentCheck || msgRangeInvalid) {
+              this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: true } }));
+              this.toast('danger', 'Thiếu thông tin', 'Vui lòng hoàn tất Thời gian áp dụng (Bắt đầu — Kết thúc) trước khi lưu.');
+              return;
+            }
+            this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: false } }));
             if (isInherit) { this.setState(s => ({ inherit: { ...s.inherit, [cid]: false } })); }
             this.toast('success', 'Đã lưu', 'Cấu hình kênh đã được lưu.');
           }
@@ -19669,11 +19740,20 @@ class Component extends DCLogic {
   ]; }
   getNewsAuthorsList() { return this.state.newsAuthorsData || this.NEWS_AUTHORS_SEED(); }
   newsAuthorArticleCount(r) { return this.NEWS_ARTICLES().filter(a => a.author === r.name).length; }
-  newsAuthorSocials(r) { return this.SOCIAL_PLATFORMS().filter(p => r.social && r.social[p.key] && r.social[p.key].enabled); }
+  // Thứ tự hiển thị các liên kết mạng xã hội (kéo-thả sắp xếp trong editor, §xem renderNewsAuthorEditor) — lưu mảng key vào r.socialOrder; thiếu thì dùng thứ tự mặc định của SOCIAL_PLATFORMS().
+  newsAuthorSocialOrder(r) {
+    const all = this.SOCIAL_PLATFORMS().map(p => p.key);
+    const saved = (r && r.socialOrder) || [];
+    return saved.filter(k => all.includes(k)).concat(all.filter(k => !saved.includes(k)));
+  }
+  newsAuthorSocials(r) {
+    const byKey = {}; this.SOCIAL_PLATFORMS().forEach(p => { byKey[p.key] = p; });
+    return this.newsAuthorSocialOrder(r).map(k => byKey[k]).filter(p => p && r.social && r.social[p.key] && r.social[p.key].enabled);
+  }
   openNewsAuthorEditor(r) {
     const social = {};
     this.SOCIAL_PLATFORMS().forEach(p => { const s = (r && r.social && r.social[p.key]) || {}; social[p.key] = { enabled: !!s.enabled, url: s.url || '' }; });
-    this.setState({ newsAuthorEditor: r, newsAuthorDraft: { name: r ? r.name : '', displayName: r ? (r.displayName || r.name) : '', avatar: r ? (r.avatar || '') : '', bio: r ? (r.bio || '') : '', social, active: r ? r.status !== 'inactive' : true } });
+    this.setState({ newsAuthorEditor: r, newsAuthorDraft: { name: r ? r.name : '', displayName: r ? (r.displayName || r.name) : '', avatar: r ? (r.avatar || '') : '', bio: r ? (r.bio || '') : '', social, socialOrder: this.newsAuthorSocialOrder(r), active: r ? r.status !== 'inactive' : true } });
   }
   closeNewsAuthorEditor() { this.setState({ newsAuthorEditor: undefined, newsAuthorDraft: null }); }
   renderNewsAuthors() {
@@ -19732,7 +19812,7 @@ class Component extends DCLogic {
   renderNewsAuthorEditor(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r; const back = () => this.closeNewsAuthorEditor();
-    const d = this.state.newsAuthorDraft || { name: '', displayName: '', avatar: '', bio: '', social: {}, active: true };
+    const d = this.state.newsAuthorDraft || { name: '', displayName: '', avatar: '', bio: '', social: {}, socialOrder: this.SOCIAL_PLATFORMS().map(p => p.key), active: true };
     const setD = patch => this.setState(s => ({ newsAuthorDraft: Object.assign({}, s.newsAuthorDraft, patch) }));
     const setSocial = (key, patch) => this.setState(s => {
       const dd = s.newsAuthorDraft || {};
@@ -19742,6 +19822,17 @@ class Component extends DCLogic {
     // Trang công khai chỉ có chỗ hiển thị tối đa 5 icon mạng xã hội — dù danh sách có 6 lựa chọn (gồm Custom), chỉ được bật 5 cái cùng lúc.
     const SOCIAL_MAX_ON = 5;
     const socialOnCount = this.SOCIAL_PLATFORMS().filter(p => (d.social || {})[p.key] && (d.social || {})[p.key].enabled).length;
+    // Kéo-thả đổi thứ tự liên kết mạng xã hội (cùng pattern dots-grid-line draggable đã dùng ở Đặc tính gói / Thư viện ảnh…).
+    const socialByKey = {}; this.SOCIAL_PLATFORMS().forEach(p => { socialByKey[p.key] = p; });
+    const socialOrder = (d.socialOrder && d.socialOrder.length) ? d.socialOrder : this.SOCIAL_PLATFORMS().map(p => p.key);
+    const orderedSocials = socialOrder.map(k => socialByKey[k]).filter(Boolean);
+    const moveSocial = (from, to) => {
+      if (from === to) return;
+      const next = socialOrder.slice();
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      setD({ socialOrder: next });
+    };
     const section = (num, icon, title, ...content) => h(DS.Card, { key: 'authsec' + num },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 } },
         h(DS.Icon, { name: icon, size: 18, color: 'var(--color-accent)' }),
@@ -19778,11 +19869,20 @@ class Component extends DCLogic {
           this.field('Giới thiệu bản thân', h(DS.Textarea, { value: d.bio, rows: 4, placeholder: 'Giới thiệu ngắn gọn về bạn…', onChange: e => setD({ bio: e.target ? e.target.value : e }) }))
         ),
         section(3, 'share-01-line', 'Liên kết mạng xã hội',
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — chọn tối đa ' + SOCIAL_MAX_ON + ' trong ' + this.SOCIAL_PLATFORMS().length + ' liên kết.'),
-          ...this.SOCIAL_PLATFORMS().map(p => {
+          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — chọn tối đa ' + SOCIAL_MAX_ON + ' trong ' + this.SOCIAL_PLATFORMS().length + ' liên kết. Kéo biểu tượng ⠿ để sắp xếp lại thứ tự hiển thị.'),
+          ...orderedSocials.map((p, i) => {
             const s = (d.social || {})[p.key] || {};
             const on = !!s.enabled;
-            return h('div', { key: p.key, style: { display: 'flex', alignItems: 'center', gap: 10 } },
+            return h('div', {
+              key: p.key, draggable: true,
+              onDragStart: e => { e.dataTransfer.effectAllowed = 'move'; this.setState({ newsAuthorSocialDragIdx: i }); },
+              onDragOver: e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; this.setState({ newsAuthorSocialDragOverIdx: i }); },
+              onDragLeave: () => this.setState({ newsAuthorSocialDragOverIdx: undefined }),
+              onDrop: e => { e.preventDefault(); const from = this.state.newsAuthorSocialDragIdx; if (from !== undefined && from !== i) moveSocial(from, i); this.setState({ newsAuthorSocialDragIdx: undefined, newsAuthorSocialDragOverIdx: undefined }); },
+              onDragEnd: () => this.setState({ newsAuthorSocialDragIdx: undefined, newsAuthorSocialDragOverIdx: undefined }),
+              style: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 6px', borderRadius: 8, background: this.state.newsAuthorSocialDragOverIdx === i ? 'var(--color-accent-bg)' : 'transparent', opacity: this.state.newsAuthorSocialDragIdx === i ? 0.4 : 1, transition: 'all .12s' }
+            },
+              h(DS.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 }, title: 'Kéo để sắp xếp vị trí' }),
               // Tắt một mạng đang chứa URL sai định dạng → xóa URL đó để ô bị khóa không chặn nút Lưu (§15 kiểm toàn bộ ô URL trong form).
               h(DS.Switch, {
                 checked: on,
@@ -19801,7 +19901,7 @@ class Component extends DCLogic {
         const list = this.getNewsAuthorsList();
         const social = {};
         this.SOCIAL_PLATFORMS().forEach(p => { const s = (d.social || {})[p.key] || {}; social[p.key] = { enabled: !!s.enabled, url: (s.url || '').trim() }; });
-        const rec = Object.assign(isNew ? { name: (d.displayName || '').trim() } : {}, { displayName: (d.displayName || '').trim(), avatar: d.avatar || '', bio: (d.bio || '').trim(), social, updatedAt: this.nowStr(), updatedBy: 'Admin User' });
+        const rec = Object.assign(isNew ? { name: (d.displayName || '').trim() } : {}, { displayName: (d.displayName || '').trim(), avatar: d.avatar || '', bio: (d.bio || '').trim(), social, socialOrder, updatedAt: this.nowStr(), updatedBy: 'Admin User' });
         if (r) this.setState({ newsAuthorsData: list.map(a => a.id === r.id ? Object.assign({}, a, rec) : a) });
         else { const newId = Math.max(0, ...list.map(a => a.id)) + 1; this.setState({ newsAuthorsData: list.concat([Object.assign({ id: newId, status: 'active', createdAt: this.nowStr(), createdBy: 'Admin User' }, rec)]) }); }
         back();
