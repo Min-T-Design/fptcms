@@ -395,8 +395,8 @@
   // state hiển thị cosmetic, gõ vào không ảnh hưởng start/end thật. Quy ước mặc định khi để trống giờ:
   // Bắt đầu = đầu ngày (00:00), trừ khi ngày đó là HÔM NAY và 00:00 đã qua thì mặc định = NGAY BÂY GIỜ
   // (để bấm chọn "hôm nay" không bao giờ tự bị coi là "quá khứ"). Kết thúc = cuối ngày (23:59).
-  // lockStart (prop mới): khóa mốc Bắt đầu (dùng khi 1 khoảng đang "chạy" — start đã qua hiện tại),
-  // chỉ cho sửa Kết thúc — ô/nút "Từ" bị khóa, click ngày trên lịch chỉ cập nhật Kết thúc.
+  // Chỉ chặn chọn/nhập giờ ở QUÁ KHỨ cho hôm nay (isPastStart) — không khóa mốc Bắt đầu trong bất kỳ
+  // trường hợp nào khác, kể cả khi khoảng đang "chạy" (user xác nhận 2026-12-23: không khóa luôn Bắt đầu).
   function hhmm(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function parseHHMM(str) {
     var m = /^(\d{1,2}):(\d{2})$/.exec((str || "").trim());
@@ -450,7 +450,6 @@
     var placeholderStart = props.placeholderStart || "Start date";
     var placeholderEnd = props.placeholderEnd || "End date";
     var disabled = props.disabled || false;
-    var lockStart = !!props.lockStart;
     var format = props.format || "dd/MM/yyyy";
     var minDate = props.minDate, maxDate = props.maxDate;
     var selectableMinDate = effectiveMinDate(minDate, props.allowPast);
@@ -471,6 +470,7 @@
     var tADs = React.useState(false); var toAllDay = tADs[0], setToAllDay = tADs[1];
     var fEs = React.useState("");     var fErr = fEs[0], setFErr = fEs[1];
     var tEs = React.useState("");     var tErr = tEs[0], setTErr = tEs[1];
+    var shs = React.useState(0);      var shakeN = shs[0], setShakeN = shs[1];
 
     var ctrl = (startDateProp !== undefined) || (endDateProp !== undefined);
     var rs = ctrl ? startDateProp : iS, re = ctrl ? endDateProp : iE;
@@ -507,15 +507,6 @@
 
     function dayClick(d) {
       if (!inBound(d, selectableMinDate, maxDate)) return;
-      if (lockStart) {
-        if (rs && startOfDay(d) < startOfDay(rs)) return;
-        if (isMalformedHHMM(toTime.value)) { setTErr("Giờ không hợp lệ — giờ 00–23, phút 00–59."); return; }
-        var lockedEnd = resolveEnd(d, toTime.value);
-        if (violatesOrder(rs, lockedEnd)) { setTErr("Thời gian kết thúc phải sau thời gian bắt đầu."); return; }
-        setTErr("");
-        if (onChange) onChange({ start: rs, end: lockedEnd });
-        return;
-      }
       if (picking === "start" || !rs) {
         if (isMalformedHHMM(fromTime.value)) { setFErr("Giờ không hợp lệ — giờ 00–23, phút 00–59."); return; }
         if (isPastStart(d, fromTime.value)) { setFErr("Giờ đã qua — vui lòng chọn giờ hiện tại trở đi."); return; }
@@ -535,7 +526,7 @@
     }
     function onFromTimeChange(nextTime) {
       setFromTime(nextTime);
-      if (!rs || lockStart) return;
+      if (!rs) return;
       if (isMalformedHHMM(nextTime.value)) { setFErr("Giờ không hợp lệ — giờ 00–23, phút 00–59."); return; }
       if (isPastStart(rs, nextTime.value)) { setFErr("Giờ đã qua — vui lòng chọn giờ hiện tại trở đi."); return; }
       var startDT = resolveStart(rs, nextTime.value);
@@ -556,7 +547,7 @@
     }
     function onFromAllDayChange(checked) {
       setFromAllDay(checked); setFromTime({ value: "" });
-      if (!rs || lockStart) return;
+      if (!rs) return;
       var startDT = defaultStartTime(rs);
       if (re && violatesOrder(startDT, re)) { setTErr("Thời gian kết thúc phải sau thời gian bắt đầu."); }
       if (!ctrl) setIS(startDT);
@@ -573,13 +564,6 @@
     }
     function clearRange(e) {
       e.stopPropagation();
-      // lockStart: Bắt đầu đã khóa (đang chạy) không được xóa theo — chỉ xóa Kết thúc, giữ nguyên Bắt đầu.
-      if (lockStart) {
-        if (!ctrl) setIE(null);
-        setPicking(null); setOpen(false); setTErr("");
-        if (onChange) onChange({ start: rs, end: null });
-        return;
-      }
       if (!ctrl) { setIS(null); setIE(null); }
       setPicking(null); setOpen(false); setFErr(""); setTErr("");
       if (onChange) onChange({ start: null, end: null });
@@ -587,25 +571,47 @@
     function prevMonth() { setLeftView(function (v) { var d = new Date(v.year, v.month - 1); return { year: d.getFullYear(), month: d.getMonth() }; }); }
     function nextMonth() { setLeftView(function (v) { var d = new Date(v.year, v.month + 1); return { year: d.getFullYear(), month: d.getMonth() }; }); }
 
+    // Bấm "Xong" phải kiểm tra lại toàn bộ (không chỉ dựa vào fErr/tErr đang có, vì gõ dở — chưa đủ 4 số —
+    // chưa bị coi là sai lúc đang gõ) — gõ dở hoặc sai định dạng/thứ tự thì CHẶN đóng panel, báo lỗi + rung nhẹ.
+    function timeFieldInvalidForSubmit(str) {
+      var digits = (str || "").replace(/\D/g, "");
+      if (!digits.length) return false; // để trống -> hợp lệ, dùng giờ mặc định
+      if (digits.length < 4) return true; // gõ dở, chưa đủ 4 số để biết giờ gì
+      return !parseHHMM(str);
+    }
+    function validateForDone() {
+      var fBad = timeFieldInvalidForSubmit(fromTime.value);
+      var tBad = timeFieldInvalidForSubmit(toTime.value);
+      var nextFErr = "", nextTErr = "";
+      if (fBad) nextFErr = "Giờ không hợp lệ — giờ 00–23, phút 00–59.";
+      else if (rs && isPastStart(rs, fromTime.value)) nextFErr = "Giờ đã qua — vui lòng chọn giờ hiện tại trở đi.";
+      if (tBad) nextTErr = "Giờ không hợp lệ — giờ 00–23, phút 00–59.";
+      else if (!nextFErr && rs && re && violatesOrder(resolveStart(rs, fromTime.value), resolveEnd(re, toTime.value))) nextTErr = "Thời gian kết thúc phải sau thời gian bắt đầu.";
+      setFErr(nextFErr); setTErr(nextTErr);
+      return !nextFErr && !nextTErr;
+    }
+    function handleDone() {
+      if (!validateForDone()) { setShakeN(function (n) { return n + 1; }); return; }
+      setOpen(false); setPicking(null); setFErr(""); setTErr("");
+    }
+
     var bc = invalid ? "var(--color-danger)" : (open || focus) ? "var(--color-accent)" : "var(--color-border)";
     var bs = (open || focus) ? (invalid ? "0 0 0 3px var(--color-danger-bg)" : "var(--shadow-focus)") : "none";
 
     function TimeField(tf) {
-      return h("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0, opacity: tf.locked ? 0.55 : 1 } },
-        h("span", { style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-subtle)", fontFamily: "var(--font-sans)", display: "flex", alignItems: "center", gap: 4 } },
-          tf.label, tf.locked && h(Icon, { name: "lock-01-line", size: 11, color: "var(--color-text-subtle)" })
-        ),
+      return h("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 } },
+        h("span", { style: { fontSize: 12, fontWeight: 600, color: "var(--color-text-subtle)", fontFamily: "var(--font-sans)" } }, tf.label),
         h("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
           // 24h duy nhất (không AM/PM) — khớp quy ước giờ của người dùng VN, không cần ô chọn buổi riêng.
           h("input", {
             type: "text", inputMode: "numeric", placeholder: "HH:mm", value: tf.time.value || "", maxLength: 5,
-            disabled: tf.locked || tf.allDay,
+            disabled: tf.allDay,
             onChange: function (e) { if (tf.onTC) tf.onTC({ value: formatHHMMInput(e.target.value) }); },
-            style: { flex: 1, minWidth: 0, height: 40, boxSizing: "border-box", border: "1px solid var(--color-border)", borderRadius: "var(--radius-base)", outline: "none", padding: "0 10px", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--color-text)", background: (tf.locked || tf.allDay) ? "var(--color-surface-sunken)" : "var(--color-surface)" }
+            style: { flex: 1, minWidth: 0, height: 40, boxSizing: "border-box", border: "1px solid var(--color-border)", borderRadius: "var(--radius-base)", outline: "none", padding: "0 10px", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--color-text)", background: tf.allDay ? "var(--color-surface-sunken)" : "var(--color-surface)" }
           })
         ),
-        h("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: tf.locked ? "default" : "pointer", userSelect: "none", fontSize: 13, fontFamily: "var(--font-sans)", color: "var(--color-text)" } },
-          h("input", { type: "checkbox", checked: tf.allDay || false, disabled: tf.locked, onChange: function (e) { if (tf.onAD) tf.onAD(e.target.checked); }, style: { width: 14, height: 14, accentColor: "var(--color-accent)", cursor: tf.locked ? "default" : "pointer" } }),
+        h("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: "pointer", userSelect: "none", fontSize: 13, fontFamily: "var(--font-sans)", color: "var(--color-text)" } },
+          h("input", { type: "checkbox", checked: tf.allDay || false, onChange: function (e) { if (tf.onAD) tf.onAD(e.target.checked); }, style: { width: 14, height: 14, accentColor: "var(--color-accent)", cursor: "pointer" } }),
           "Cả ngày"
         ),
         tf.err && h("span", { style: { fontSize: 12, fontFamily: "var(--font-sans)", color: "var(--color-danger-text)" } }, tf.err)
@@ -626,6 +632,7 @@
     }
 
     var panel = open && panelPos && window.ReactDOM.createPortal(h("div", {
+      key: "rangePanel" + shakeN, // đổi key mỗi lần rung → ép remount để CSS animation luôn chạy lại từ đầu
       ref: panelRef,
       style: {
         position: "fixed",
@@ -636,7 +643,8 @@
         zIndex: 9999,
         background: "var(--color-surface)", border: "1px solid var(--color-border-pale)",
         borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-overlay)",
-        padding: 20, boxSizing: "border-box", userSelect: "none", width: 580
+        padding: 20, boxSizing: "border-box", userSelect: "none", width: 580,
+        animation: shakeN ? "fptShake .4s ease" : undefined
       }
     },
       h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 } },
@@ -654,7 +662,7 @@
       ),
       showTime && h("div", { style: { marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--color-border-pale)" } },
         h("div", { style: { display: "flex", gap: 16 } },
-          TimeField({ label: "Từ", time: fromTime, allDay: fromAllDay, locked: lockStart, err: fErr, onTC: onFromTimeChange, onAD: onFromAllDayChange }),
+          TimeField({ label: "Từ", time: fromTime, allDay: fromAllDay, err: fErr, onTC: onFromTimeChange, onAD: onFromAllDayChange }),
           TimeField({ label: "Đến", time: toTime, allDay: toAllDay, err: tErr, onTC: onToTimeChange, onAD: onToAllDayChange })
         )
       ),
@@ -664,7 +672,7 @@
           style: { padding: "8px 20px", borderRadius: "var(--radius-full)", border: "1px solid var(--color-border)", background: "transparent", fontFamily: "var(--font-sans)", fontSize: 14, cursor: "pointer", color: "var(--color-text)" }
         }, "Hủy"),
         h("button", {
-          type: "button", onClick: function () { setOpen(false); setPicking(null); setFErr(""); setTErr(""); },
+          type: "button", onClick: handleDone,
           style: { padding: "8px 20px", borderRadius: "var(--radius-full)", border: "none", background: "var(--color-accent)", fontFamily: "var(--font-sans)", fontSize: 14, cursor: "pointer", color: "#fff", fontWeight: 600 }
         }, "Xong")
       )
@@ -683,12 +691,12 @@
         }
       },
         h("button", {
-          type: "button", disabled: disabled || lockStart,
+          type: "button", disabled: disabled,
           onClick: function () { if (!disabled) { setOpen(true); setPicking("start"); } },
           onFocus: function () { setFocus(true); }, onBlur: function () { setFocus(false); },
-          style: { display: "flex", alignItems: "center", gap: 6, flex: 1, padding: "0 " + s.px + "px", border: "none", outline: "none", cursor: lockStart ? "not-allowed" : "pointer", background: picking === "start" ? "var(--color-accent-bg)" : "transparent", transition: "background var(--dur-fast)" }
+          style: { display: "flex", alignItems: "center", gap: 6, flex: 1, padding: "0 " + s.px + "px", border: "none", outline: "none", cursor: "pointer", background: picking === "start" ? "var(--color-accent-bg)" : "transparent", transition: "background var(--dur-fast)" }
         },
-          h(Icon, { name: lockStart ? "lock-01-line" : "calendar-line", size: s.ic, color: rs ? "var(--color-accent)" : "var(--color-text-subtle)" }),
+          h(Icon, { name: "calendar-line", size: s.ic, color: rs ? "var(--color-accent)" : "var(--color-text-subtle)" }),
           dtLabel(rs, placeholderStart, isDefaultStart)
         ),
         h("div", { style: { width: 1, alignSelf: "stretch", background: "var(--color-border)", margin: "8px 0" } }),
@@ -702,9 +710,8 @@
           dtLabel(re, placeholderEnd, isDefaultEnd)
         ),
         h("div", { style: { display: "flex", alignItems: "center", paddingRight: 10, gap: 2 } },
-          (lockStart ? !!re : hasValue) && !disabled && h("button", {
+          hasValue && !disabled && h("button", {
             type: "button", onClick: clearRange,
-            title: lockStart ? "Xóa thời gian kết thúc (giữ nguyên Bắt đầu đã khóa)" : undefined,
             style: { display: "inline-flex", border: "none", background: "transparent", padding: "0 2px", cursor: "pointer", color: "var(--color-text-subtle)" }
           }, h(Icon, { name: "x-circle-line", size: 16 })),
           h(Icon, { name: "chevron-down-line", size: 16, color: "var(--color-text-subtle)" })

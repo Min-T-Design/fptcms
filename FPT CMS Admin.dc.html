@@ -151,6 +151,7 @@
     @keyframes fptNavGroup{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
     @keyframes fptToast{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
     @keyframes fptSpin{to{transform:rotate(360deg)}}
+    @keyframes fptShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
     .fpt-scroll::-webkit-scrollbar{width:6px;height:8px}
     .fpt-scroll::-webkit-scrollbar-thumb{background:transparent;border-radius:8px;transition:background .2s}
     .fpt-scroll::-webkit-scrollbar-track{background:transparent}
@@ -4270,13 +4271,11 @@ class Component extends DCLogic {
     const cyclesMap = ((this.state.checkoutCycles || {})[cid]) || {};
     const msg = ((this.state.checkoutMsg || {})[cid]) || '';
     const msgRange = ((this.state.checkoutMsgRange || {})[cid]) || {};
-    // Thời gian áp dụng của Thông điệp truyền thông: cùng 2 chế độ/khóa-Bắt-đầu như Nội dung hiển thị (mục 1)
-    // — ở đây không có "bản nháp riêng" (checkoutMsg*/checkoutMsgRange đã là giá trị sống), nên "đang chạy"
-    // đọc thẳng từ giá trị hiện có (chỉ coi là đã có lịch đầy đủ khi cả Bắt đầu lẫn Kết thúc đều đã set).
+    // Thời gian áp dụng của Thông điệp truyền thông: cùng 2 chế độ như Nội dung hiển thị (mục 1) — chỉ chặn
+    // chọn/nhập giờ ở quá khứ (xử lý trong DatePicker.js), không khóa mốc Bắt đầu dù lịch đang chạy hay chưa.
     const msgRangeMode = ((this.state.checkoutMsgMode || {})[cid]) || 'always';
-    const msgIsRunning = msgRangeMode === 'schedule' && !!(msgRange.start && msgRange.end && new Date(msgRange.start).getTime() <= Date.now());
     const msgRangeMissing = msgRangeMode === 'schedule' && !(msgRange.start && msgRange.end);
-    const msgRangeEndPast = msgRangeMode === 'schedule' && msgIsRunning && msgRange.end && new Date(msgRange.end).getTime() <= Date.now();
+    const msgRangeEndPast = msgRangeMode === 'schedule' && msgRange.end && new Date(msgRange.end).getTime() <= Date.now();
     const msgRangeInvalid = msgRangeMissing || msgRangeEndPast;
     const isCustomChild = isChild && !isInherit;
 
@@ -4379,16 +4378,13 @@ class Component extends DCLogic {
     const removeDraftCloudOfferLine = (cpId, cycleId, idx) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.filter((_, i) => i !== idx) });
     // ── Thời gian áp dụng dùng chung cho toàn bộ nội dung hiển thị của draft (mọi chu kỳ/gói Cloud) — Internet/Gói SA/Camera ──
     // 2 chế độ: "Luôn hiển thị" (mặc định bản ghi mới/dữ liệu cũ chưa có) / "Cài đặt thời gian" (bắt buộc đủ Bắt đầu+Kết thúc).
-    // Đang "chạy" (Bắt đầu đã lưu <= hiện tại) → khóa Bắt đầu, chỉ cho sửa Kết thúc, và Kết thúc phải ở tương lai.
+    // Chỉ chặn chọn/nhập giờ ở quá khứ (xử lý trong DatePicker.js) — không khóa mốc Bắt đầu dù lịch đang chạy hay chưa.
     const updateDraftContentRange = range => applyDraft({ ...sharedDraft, contentRange: range });
     const updateDraftContentRangeMode = mode => applyDraft({ ...sharedDraft, contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : (sharedDraft.contentRange || {}) });
     const contentRangeMode = sharedDraft.contentRangeMode || 'always';
     const contentRange = sharedDraft.contentRange || {};
-    const contentCommitted = selectedSkus[0] && cyclesMap[selectedSkus[0].code];
-    const contentCommittedRange = contentCommitted && contentCommitted.contentRange;
-    const contentIsRunning = contentRangeMode === 'schedule' && !!(contentCommittedRange && contentCommittedRange.start && contentCommittedRange.end && new Date(contentCommittedRange.start).getTime() <= Date.now());
     const contentRangeMissing = contentRangeMode === 'schedule' && !(contentRange.start && contentRange.end);
-    const contentRangeEndPast = contentRangeMode === 'schedule' && contentIsRunning && contentRange.end && new Date(contentRange.end).getTime() <= Date.now();
+    const contentRangeEndPast = contentRangeMode === 'schedule' && contentRange.end && new Date(contentRange.end).getTime() <= Date.now();
     const contentRangeInvalid = contentRangeMissing || contentRangeEndPast;
     const renderContentRangeField = () => {
       const saveAttempted = !!((this.state.checkoutSaveAttempted || {})[cid]);
@@ -4402,7 +4398,7 @@ class Component extends DCLogic {
         contentRangeMode === 'schedule' && h('div', null,
           h('div', { className: showErr ? 'fpt-req-box-err' : undefined, style: showErr ? { padding: 6 } : undefined },
             h(DS.DateRangePicker, {
-              size: 'md', showTime: true, lockStart: contentIsRunning,
+              size: 'md', showTime: true,
               startDate: contentRange.start || null, endDate: contentRange.end || null,
               placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
               containerStyle: { width: '100%' },
@@ -4410,10 +4406,6 @@ class Component extends DCLogic {
             })
           ),
           showErr && h('div', { className: 'fpt-req-err-msg' }, contentRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.'),
-          contentIsRunning && h('div', { style: { fontSize: 11, color: 'var(--color-warning-text)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 } },
-            h(DS.Icon, { name: 'alert-triangle-line', size: 12 }),
-            'Đang chạy — thời gian bắt đầu đã khóa, chỉ có thể cập nhật thời gian kết thúc.'
-          ),
           h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới.')
         )
       );
@@ -4920,18 +4912,14 @@ class Component extends DCLogic {
             return h('div', null,
               h('div', { className: showErr ? 'fpt-req-box-err' : undefined, style: Object.assign({ width: 'calc(50% - 6px)' }, showErr ? { padding: 6 } : null) },
                 h(DS.DateRangePicker, {
-                  key: cid + '-msg-range', size: 'md', showTime: true, lockStart: msgIsRunning,
+                  key: cid + '-msg-range', size: 'md', showTime: true,
                   startDate: msgRange.start || null, endDate: msgRange.end || null,
                   placeholderStart: 'Ngày bắt đầu', placeholderEnd: 'Ngày kết thúc',
                   containerStyle: { width: '100%' },
                   onChange: r => this.setState(st => ({ checkoutMsgRange: { ...st.checkoutMsgRange, [cid]: r } }))
                 })
               ),
-              showErr && h('div', { className: 'fpt-req-err-msg' }, msgRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.'),
-              msgIsRunning && h('div', { style: { fontSize: 11, color: 'var(--color-warning-text)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 } },
-                h(DS.Icon, { name: 'alert-triangle-line', size: 12 }),
-                'Đang chạy — thời gian bắt đầu đã khóa, chỉ có thể cập nhật thời gian kết thúc.'
-              )
+              showErr && h('div', { className: 'fpt-req-err-msg' }, msgRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.')
             );
           })()
         ),
