@@ -19619,7 +19619,7 @@ class Component extends DCLogic {
   }
   // ===== Tác giả (tab của Quản lý Tin tức) =====
   // Danh sách tác giả: state.newsAuthorsData (sau khi thêm / sửa / bật-tắt) hoặc dữ liệu mẫu. Mạng xã hội dùng chung danh sách cố định
-  // SOCIAL_PLATFORMS() với trang Thông tin tài khoản (tối đa 5 liên kết, mỗi mạng 1 ô). "Số bài viết" suy ra từ NEWS_ARTICLES() theo tên tác giả.
+  // SOCIAL_PLATFORMS() với trang Thông tin tài khoản (tối đa 6 liên kết, mỗi mạng 1 ô). "Số bài viết" suy ra từ NEWS_ARTICLES() theo tên tác giả.
   NEWS_AUTHORS_SEED() { return [
     { id: 901, name: 'Nguyễn Thị Thùy Linh Phương Anh Trần Hoàng Minh Đức Quang Lê Phạm Bảo Ngọc Thiên Kim Anh Thư Võ Đặng Gia Hân Bùi Ngô Khánh Vy Đỗ Huỳnh Thanh Tâm', avatar: '', bio: 'Biên tập viên phụ trách chuyên mục khuyến mại, khách hàng thân thiết và các chương trình ưu đãi đặc biệt của FPT Telecom trên toàn quốc, đồng thời phối hợp cùng các bộ phận sản phẩm, truyền thông và chăm sóc khách hàng để biên soạn nội dung hướng dẫn chi tiết cho từng gói dịch vụ Internet, truyền hình và camera an ninh.', social: {
       facebook: { enabled: true, url: 'https://facebook.com/nguyen.thi.thuy.linh.phuong.anh.tran.hoang.minh.duc.quang.le.pham.bao.ngoc.thien.kim.anh.thu' },
@@ -19743,7 +19743,7 @@ class Component extends DCLogic {
           this.field('Giới thiệu bản thân', h(DS.Textarea, { value: d.bio, rows: 4, placeholder: 'Giới thiệu ngắn gọn về bạn…', onChange: e => setD({ bio: e.target ? e.target.value : e }) }))
         ),
         section(3, 'share-01-line', 'Liên kết mạng xã hội',
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — tối đa 5 liên kết.'),
+          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginTop: -6 } }, 'Bật mạng xã hội muốn hiển thị và nhập đường dẫn trang cá nhân tương ứng — tối đa 6 liên kết.'),
           ...this.SOCIAL_PLATFORMS().map(p => {
             const s = (d.social || {})[p.key] || {};
             const on = !!s.enabled;
@@ -21242,13 +21242,14 @@ class Component extends DCLogic {
   }
 
   // ===== Profile =====
-  // Danh sách mạng xã hội cố định (tối đa 5 liên kết — mỗi mạng 1 ô) · Switch của từng dòng vừa là "thêm liên kết" vừa là bật/tắt hiển thị icon.
+  // Danh sách mạng xã hội cố định (tối đa 6 liên kết — mỗi mạng 1 ô) · Switch của từng dòng vừa là "thêm liên kết" vừa là bật/tắt hiển thị icon.
   SOCIAL_PLATFORMS() { return [
     { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/ten-cua-ban' },
     { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/ten-cua-ban' },
     { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@ten-cua-ban' },
     { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@ten-cua-ban' },
     { key: 'tumblr', label: 'Tumblr', placeholder: 'https://ten-cua-ban.tumblr.com' },
+    { key: 'custom', label: 'Custom', placeholder: 'https://…' },
   ]; }
   renderProfile() {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
