@@ -392,11 +392,17 @@
 
   /* ── DateRangePicker ────────────────────────────────────────────────────── */
   // Giờ (HH:mm, 24h) được GHÉP THẬT vào giá trị Date trả về qua onChange — trước đây ô giờ chỉ là
-  // state hiển thị cosmetic, gõ vào không ảnh hưởng start/end thật. Quy ước mặc định khi để trống giờ:
-  // Bắt đầu = đầu ngày (00:00), trừ khi ngày đó là HÔM NAY và 00:00 đã qua thì mặc định = NGAY BÂY GIỜ
-  // (để bấm chọn "hôm nay" không bao giờ tự bị coi là "quá khứ"). Kết thúc = cuối ngày (23:59).
-  // Chỉ chặn chọn/nhập giờ ở QUÁ KHỨ cho hôm nay (isPastStart) — không khóa mốc Bắt đầu trong bất kỳ
-  // trường hợp nào khác, kể cả khi khoảng đang "chạy" (user xác nhận 2026-12-23: không khóa luôn Bắt đầu).
+  // state hiển thị cosmetic, gõ vào không ảnh hưởng start/end thật. Quy ước mặc định khi để trống giờ
+  // (không gõ Từ/Đến mà bấm Xong), chốt lại 2026-12-24 theo yêu cầu cụ thể của user — KHÔNG còn badge
+  // "Cả ngày" tách riêng (đã bỏ, xem lý do ở isDefaultStart/dtLabel), chỉ còn 2 mốc giờ mặc định xác
+  // định, không phụ thuộc state lịch sử:
+  //   Bắt đầu — ngày HÔM NAY & chưa chọn giờ  → giờ HIỆN TẠI (now).
+  //            ngày TƯƠNG LAI & chưa chọn giờ → 00:01 đầu ngày đó (không dùng 00:00 — mốc 00:01 vừa là
+  //            "đầu ngày" vừa là dấu hiệu nhận biết "đây là giờ tự suy ra", không ai gõ tay trùng đúng
+  //            00:01, nên badge có thể tự ẩn mà KHÔNG CẦN state riêng theo dõi "auto hay explicit").
+  //   Kết thúc — HÔM NAY lẫn TƯƠNG LAI, chưa chọn giờ → cuối ngày đó (23:59), như cũ, không đổi.
+  // Chỉ chặn chọn/nhập giờ ở QUÁ KHỨ cho hôm nay khi người dùng GÕ RÕ một giờ (isPastStart) — không
+  // khóa mốc Bắt đầu trong bất kỳ trường hợp nào khác, kể cả khi khoảng đang "chạy" (2026-12-23).
   function hhmm(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function parseHHMM(str) {
     var m = /^(\d{1,2}):(\d{2})$/.exec((str || "").trim());
@@ -413,11 +419,12 @@
     return digits.slice(0, 2) + ":" + digits.slice(2);
   }
   function endOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 0, 0); }
-  function isDefaultStart(d) { return d.getHours() === 0 && d.getMinutes() === 0; }
+  function isDefaultStart(d) { return d.getHours() === 0 && d.getMinutes() === 1; }
   function isDefaultEnd(d) { return d.getHours() === 23 && d.getMinutes() === 59; }
   function defaultStartTime(d) {
-    var sod = startOfDay(d), now = new Date();
-    return (same(d, now) && sod < now) ? now : sod;
+    var now = new Date();
+    if (same(d, now)) return now;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 1, 0, 0);
   }
   function resolveStart(d, timeStr) {
     var t = parseHHMM(timeStr);
@@ -500,7 +507,7 @@
       if (!open) return;
       var seed = rs || re;
       if (seed) setLeftView({ year: seed.getFullYear(), month: seed.getMonth() });
-      setFErr(""); setTErr(""); setFromAllDay(false); setToAllDay(false);
+      setFErr(""); setTErr(""); setFromAllDay(false); setToAllDay(false); setShakeN(0);
       setFromTime({ value: (rs && !isDefaultStart(rs)) ? hhmm(rs) : "" });
       setToTime({ value: (re && !isDefaultEnd(re)) ? hhmm(re) : "" });
     }, [open]);
@@ -512,14 +519,22 @@
         if (isPastStart(d, fromTime.value)) { setFErr("Giờ đã qua — vui lòng chọn giờ hiện tại trở đi."); return; }
         var startDT = resolveStart(d, fromTime.value);
         if (!ctrl) { setIS(startDT); setIE(null); }
-        setPicking("end"); setFErr(""); setTErr("");
+        setPicking("end"); setToTime({ value: "" }); setFErr(""); setTErr("");
         if (onChange) onChange({ start: startDT, end: null });
       } else {
         if (isMalformedHHMM(toTime.value)) { setTErr("Giờ không hợp lệ — giờ 00–23, phút 00–59."); return; }
         var endDT = resolveEnd(d, toTime.value);
         var s2 = rs, e2 = endDT;
-        if (endDT < rs) { s2 = endDT; e2 = rs; } // bấm ngày trước Bắt đầu → hoán đổi (giữ UX cũ)
+        var swapped = endDT < rs;
+        if (swapped) { s2 = endDT; e2 = rs; } // bấm ngày trước Bắt đầu → hoán đổi (giữ UX cũ)
         if (!ctrl) { setIS(s2); setIE(e2); }
+        if (swapped) {
+          // Vai trò Bắt đầu/Kết thúc vừa hoán đổi NGÀY/GIỜ thật (s2/e2) — phải hoán luôn 2 Ô NHẬP giờ
+          // Từ/Đến theo đúng vai trò mới, nếu không ô Từ sẽ tiếp tục hiện giờ của ngày đã thành Kết thúc
+          // và ngược lại, trông như "Kết thúc đứng trước Bắt đầu" dù thanh đóng vẫn đúng thứ tự thời gian.
+          var oldFromTime = fromTime, oldToTime = toTime;
+          setFromTime(oldToTime); setToTime(oldFromTime);
+        }
         setPicking(null); setTErr("");
         if (onChange) onChange({ start: s2, end: e2 });
       }
@@ -618,15 +633,24 @@
       );
     }
 
+    // isDefault(d) = true khi giờ của d trùng đúng mốc mặc định cố định (00:01 cho Bắt đầu-tương lai,
+    // 23:59 cho Kết thúc) → hiện badge chữ "Cả ngày" (không icon đồng hồ) thay vì badge giờ cụ thể.
+    // false (bao gồm "Bắt đầu = hôm nay, giờ hiện tại", vd "10:12") → hiện badge giờ cụ thể như bình
+    // thường. Đây LÀ SUY RA THẲNG TỪ GIÁ TRỊ DATE hiện có (stateless) — không dùng state riêng để "nhớ"
+    // auto hay explicit như bản thử trước (đã bỏ 2026-12-24: state đó lệch khi mở lại panel trên giá
+    // trị cũ rồi chọn lại ngày gây hoán đổi Bắt đầu/Kết thúc). Vì 00:01/23:59 là 2 mốc CỐ ĐỊNH, không
+    // phụ thuộc "now", nên kiểm tra trực tiếp trên giá trị hiện tại luôn khớp với thực tế, kể cả sau
+    // hoán đổi — không có nguy cơ lệch như state đã gặp (đã kiểm chứng lại bằng test5.js).
     function dtLabel(d, placeholder, isDefault) {
       if (!d) return h("span", { style: { fontFamily: "var(--font-sans)", fontSize: s.fs, color: "var(--color-text-subtle)", whiteSpace: "nowrap" } }, placeholder);
+      var auto = isDefault(d);
       return h("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 } },
         h("span", { style: { fontFamily: "var(--font-sans)", fontSize: s.fs, fontWeight: 600, color: "var(--color-text)", whiteSpace: "nowrap" } }, fmtD(d, format)),
-        (showTime && !isDefault(d)) && h("span", {
-          style: { display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 500, color: "var(--color-text-subtle)", background: "var(--color-surface-alt)", borderRadius: "var(--radius-full)", padding: "1px 8px 1px 6px", whiteSpace: "nowrap", flexShrink: 0 }
+        showTime && h("span", {
+          style: { display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 500, color: "var(--color-text-subtle)", background: "var(--color-surface-alt)", borderRadius: "var(--radius-full)", padding: auto ? "1px 8px" : "1px 8px 1px 6px", whiteSpace: "nowrap", flexShrink: 0 }
         },
-          h(Icon, { name: "clock-line", size: 12, color: "var(--color-text-subtle)" }),
-          hhmm(d)
+          !auto && h(Icon, { name: "clock-line", size: 12, color: "var(--color-text-subtle)" }),
+          auto ? "Cả ngày" : hhmm(d)
         )
       );
     }
@@ -692,7 +716,7 @@
       },
         h("button", {
           type: "button", disabled: disabled,
-          onClick: function () { if (!disabled) { setOpen(true); setPicking("start"); } },
+          onClick: function () { if (!disabled) { setOpen(true); setPicking("start"); setShakeN(0); } },
           onFocus: function () { setFocus(true); }, onBlur: function () { setFocus(false); },
           style: { display: "flex", alignItems: "center", gap: 6, flex: 1, padding: "0 " + s.px + "px", border: "none", outline: "none", cursor: "pointer", background: picking === "start" ? "var(--color-accent-bg)" : "transparent", transition: "background var(--dur-fast)" }
         },
@@ -702,7 +726,7 @@
         h("div", { style: { width: 1, alignSelf: "stretch", background: "var(--color-border)", margin: "8px 0" } }),
         h("button", {
           type: "button", disabled: disabled,
-          onClick: function () { if (!disabled) { setOpen(true); setPicking("end"); } },
+          onClick: function () { if (!disabled) { setOpen(true); setPicking("end"); setShakeN(0); } },
           onFocus: function () { setFocus(true); }, onBlur: function () { setFocus(false); },
           style: { display: "flex", alignItems: "center", gap: 6, flex: 1, padding: "0 " + s.px + "px", border: "none", outline: "none", cursor: "pointer", background: picking === "end" ? "var(--color-accent-bg)" : "transparent", transition: "background var(--dur-fast)" }
         },
