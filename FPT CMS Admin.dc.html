@@ -1246,8 +1246,9 @@ class Component extends DCLogic {
       { code: 'INT-META', name: 'Internet Meta (1Gbps)', kind: 'Dịch vụ', group: 'Internet', price: '375.000đ', status: 'active', cms: true, source: 'ECP', devices: 'ONT 2 port 1G, Thiết bị Wi-Fi 6E', addons: 'Ultra Fast – Chơi game', updatedAt: '19/05/2026 09:15', updatedBy: 'Admin User' },
       { code: 'INT-LUX500', name: 'Internet LUX 500 (500Mbps)', kind: 'Dịch vụ', group: 'Internet', price: '330.000đ', status: 'active', cms: true, source: 'FCP', devices: 'ONT 2 port 1G, Thiết bị Wi-Fi 6', addons: 'Fsafe – Bảo mật, FPT Play VIP', updatedAt: '18/05/2026 16:20', updatedBy: 'Admin User' },
       { code: 'INT-LUX800', name: 'Internet LUX 800 (800Mbps)', kind: 'Dịch vụ', group: 'Internet', price: '430.000đ', status: 'active', cms: false, source: 'ECP', devices: 'ONT 2 port 1G, Thiết bị Wi-Fi 6', addons: 'Fsafe – Bảo mật, Ultra Fast – Chơi game, FPT Play VIP', updatedAt: '17/05/2026 10:05', updatedBy: 'FI-25128' },
-      { code: 'CAM-IQ3', name: 'FPT Camera IQ3', kind: 'Thiết bị', group: 'Camera', price: '1.490.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Camera IQ3 Full HD', addons: 'Cloud 7 ngày miễn phí', updatedAt: '20/05/2026 09:30', updatedBy: 'FI-25128' },
-      { code: 'CAM-IQ4S', name: 'FPT Camera IQ4S (AI)', kind: 'Thiết bị', group: 'Camera', price: '1.890.000đ', status: 'active', cms: true, source: 'ECP', devices: 'Camera IQ4S 4K AI', addons: 'Cloud 7 ngày, Nhận diện khuôn mặt', updatedAt: '20/05/2026 09:40', updatedBy: 'FI-25128' },
+      { code: 'CAM-IQ3', name: 'FPT Camera IQ3', kind: 'Thiết bị', group: 'Camera', price: '1.490.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Camera IQ3 Full HD', addons: 'Cloud 7 ngày miễn phí', hasCloud: true, updatedAt: '20/05/2026 09:30', updatedBy: 'FI-25128' },
+      { code: 'CAM-IQ4S', name: 'FPT Camera IQ4S (AI)', kind: 'Thiết bị', group: 'Camera', price: '1.890.000đ', status: 'active', cms: true, source: 'ECP', devices: 'Camera IQ4S 4K AI', addons: 'Cloud 7 ngày, Nhận diện khuôn mặt', hasCloud: true, updatedAt: '20/05/2026 09:40', updatedBy: 'FI-25128' },
+      { code: 'CAM-IQ3-LITE', name: 'FPT Camera IQ3 Lite (không Cloud)', kind: 'Thiết bị', group: 'Camera', price: '990.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Camera IQ3 Lite — lưu thẻ nhớ, không đồng bộ Cloud', addons: '—', hasCloud: false, updatedAt: '24/12/2026 09:00', updatedBy: 'Admin User' },
       { code: 'SA-SMAX', name: 'FPT Play SMax', kind: 'Dịch vụ', group: 'Truyền hình', price: '120.000đ', status: 'active', cms: true, source: 'FCP', devices: 'FPT Play Box (tặng kèm)', addons: 'HBO, K+, FPT Play', updatedAt: '18/05/2026 15:30', updatedBy: '24092 - Nguyễn' },
       { code: 'SA-SVIP', name: 'FPT Play SVip', kind: 'Dịch vụ', group: 'Truyền hình', price: '199.000đ', status: 'inactive', cms: false, source: 'ECP', devices: 'FPT Play Box 4K', addons: 'HBO, K+, BritBox, FPT Play', updatedAt: '15/05/2026 11:00', updatedBy: 'Admin User' },
       { code: 'DEV-WIFI7', name: 'Router Wi-Fi 7', kind: 'Thiết bị', group: 'Internet', price: '2.190.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Router Wi-Fi 7 BE9300', addons: '—', updatedAt: '16/05/2026 14:22', updatedBy: 'FI-25128' },
@@ -1256,8 +1257,8 @@ class Component extends DCLogic {
       { code: 'INT-LUX1000', name: 'Internet LUX 1000 (1Gbps/300Mbps)', kind: 'Dịch vụ', group: 'Internet', price: '480.000đ', status: 'active', cms: true, source: 'ECP', devices: 'ONT 2 port 10G, Thiết bị Wi-Fi 6E', addons: 'Fsafe – Bảo mật, Ultra Fast – Chơi game, FPT Play VIP', updatedAt: '22/05/2026 09:10', updatedBy: '24092 - Nguyễn' },
       { code: 'INT-COMBO200', name: 'Internet Combo Gia Đình (200Mbps)', kind: 'Dịch vụ', group: 'Internet', price: '250.000đ', status: 'active', cms: true, source: 'FCP', devices: 'ONT 1 port 1G, Thiết bị Wi-Fi 6', addons: 'FPT Play VIP', updatedAt: '22/05/2026 09:20', updatedBy: 'Admin User' },
       { code: 'INT-BIZ500', name: 'Internet Doanh Nghiệp (500Mbps)', kind: 'Dịch vụ', group: 'Internet', price: '890.000đ', status: 'active', cms: true, source: 'ECP', devices: 'ONT 2 port 1G, Thiết bị Wi-Fi 6', addons: 'IP tĩnh, SLA cam kết', updatedAt: '22/05/2026 09:30', updatedBy: 'FI-25128' },
-      { code: 'CAM-IQ5', name: 'FPT Camera IQ5 (AI 4K)', kind: 'Thiết bị', group: 'Camera', price: '2.190.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Camera IQ5 4K AI', addons: 'Cloud 7 ngày, Nhận diện khuôn mặt', updatedAt: '22/05/2026 10:00', updatedBy: 'FI-25128' },
-      { code: 'CAM-OUTDOOR', name: 'FPT Camera Outdoor IP66', kind: 'Thiết bị', group: 'Camera', price: '1.690.000đ', status: 'active', cms: true, source: 'ECP', devices: 'Camera ngoài trời chống nước IP66', addons: 'Cloud 7 ngày miễn phí', updatedAt: '22/05/2026 10:10', updatedBy: 'FI-25128' },
+      { code: 'CAM-IQ5', name: 'FPT Camera IQ5 (AI 4K)', kind: 'Thiết bị', group: 'Camera', price: '2.190.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Camera IQ5 4K AI', addons: 'Cloud 7 ngày, Nhận diện khuôn mặt', hasCloud: true, updatedAt: '22/05/2026 10:00', updatedBy: 'FI-25128' },
+      { code: 'CAM-OUTDOOR', name: 'FPT Camera Outdoor IP66', kind: 'Thiết bị', group: 'Camera', price: '1.690.000đ', status: 'active', cms: true, source: 'ECP', devices: 'Camera ngoài trời chống nước IP66', addons: 'Cloud 7 ngày miễn phí', hasCloud: true, updatedAt: '22/05/2026 10:10', updatedBy: 'FI-25128' },
       { code: 'SA-KPLUS', name: 'FPT Play K+', kind: 'Dịch vụ', group: 'Truyền hình', price: '150.000đ', status: 'active', cms: true, source: 'FCP', devices: 'FPT Play Box (tặng kèm)', addons: 'K+, FPT Play', updatedAt: '22/05/2026 10:20', updatedBy: '24092 - Nguyễn' },
       { code: 'SA-HBOMAX', name: 'FPT Play HBO Max', kind: 'Dịch vụ', group: 'Truyền hình', price: '179.000đ', status: 'active', cms: true, source: 'ECP', devices: 'FPT Play Box 4K', addons: 'HBO, FPT Play', updatedAt: '22/05/2026 10:30', updatedBy: 'Admin User' },
       { code: 'DEV-MESH', name: 'Router Mesh Wi-Fi 6E (2 Pack)', kind: 'Thiết bị', group: 'Internet', price: '2.890.000đ', status: 'active', cms: true, source: 'FCP', devices: 'Mesh Wi-Fi 6E 2 Pack', addons: '—', updatedAt: '22/05/2026 10:40', updatedBy: 'FI-25128' },
@@ -2549,6 +2550,7 @@ class Component extends DCLogic {
       'INT-COMBO200': { name: 'Combo Internet Gia Đình 200Mbps', route: 'int-combo200-fptvn' },
       'INT-BIZ500': { name: 'Internet Doanh Nghiệp 500Mbps', route: '' },
       'CAM-IQ4S': { name: 'FPT Camera IQ4S - AI nhận diện khuôn mặt', route: 'cam-iq4s-fptvn' },
+      'CAM-IQ3-LITE': { name: 'FPT Camera IQ3 Lite - Không kèm Cloud', route: 'cam-iq3-lite-fptvn' },
       'CAM-IQ5': { name: 'FPT Camera IQ5 - AI 4K sắc nét', route: 'cam-iq5-fptvn' },
       'CAM-OUTDOOR': { name: 'FPT Camera Ngoài Trời IP66', route: 'cam-outdoor-fptvn' },
       'SA-KPLUS': { name: 'FPT Play K+ - Kênh thể thao đỉnh cao', route: 'sa-kplus-fptvn' },
@@ -4371,16 +4373,43 @@ class Component extends DCLogic {
     const updateDraftOfferLine = (cycleId, idx, val) => updateDraftCycle(cycleId, { offers: sharedDraft.cycles.find(c => c.id === cycleId).offers.map((o, i) => i === idx ? val : o) });
     const addDraftOfferLine = cycleId => updateDraftCycle(cycleId, { offers: [...sharedDraft.cycles.find(c => c.id === cycleId).offers, ''] });
     const removeDraftOfferLine = (cycleId, idx) => updateDraftCycle(cycleId, { offers: sharedDraft.cycles.find(c => c.id === cycleId).offers.filter((_, i) => i !== idx) });
-    // ── Chu kỳ lồng trong Gói Cloud — dùng cho tab Camera ──
-    const updateDraftCloudCycle = (cpId, cycleId, patch) => applyDraft({ ...sharedDraft, cloudPackages: sharedDraft.cloudPackages.map(cp => cp.id !== cpId ? cp : { ...cp, cycles: cp.cycles.map(c => c.id === cycleId ? { ...c, ...patch } : c) }) });
-    const updateDraftCloudOfferLine = (cpId, cycleId, idx, val) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.map((o, i) => i === idx ? val : o) });
-    const addDraftCloudOfferLine = (cpId, cycleId) => updateDraftCloudCycle(cpId, cycleId, { offers: [...sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers, ''] });
-    const removeDraftCloudOfferLine = (cpId, cycleId, idx) => updateDraftCloudCycle(cpId, cycleId, { offers: sharedDraft.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers.filter((_, i) => i !== idx) });
+    // ── Camera: mỗi gói (SKU) đã chọn giữ nội dung Gói Cloud/Chu kỳ RIÊNG — không còn dùng 1 draft chung áp
+    // dụng đồng loạt cho mọi gói như Internet/Gói SA/Thiết bị khác: chọn N gói → hiện N khối độc lập, sửa gói
+    // nào chỉ lưu vào đúng gói đó (đọc/ghi thẳng vào checkoutCycles[cid][code], không qua sharedDraft). ──
+    const applyEntryForSku = (code, entry) => this.setState(st => ({
+      checkoutCycles: { ...st.checkoutCycles, [cid]: { ...((st.checkoutCycles || {})[cid]), [code]: entry } }
+    }));
+    // entry phải là giá trị ĐÃ ĐỌC SẴN lúc render (từ renderCameraSkuBlock), không gọi lại getProductEntry ở đây:
+    // defaultEntryFor() sinh id ngẫu nhiên MỚI mỗi lần gọi, nên gọi lại sẽ làm cpId/cycleId của lần render trước
+    // (đang nằm trong closure onClick) không còn khớp id nào trong entry vừa sinh lại → find() trả undefined và vỡ.
+    const updateSkuCloudCycle = (code, entry, cpId, cycleId, patch) => {
+      applyEntryForSku(code, { ...entry, cloudPackages: entry.cloudPackages.map(cp => cp.id !== cpId ? cp : { ...cp, cycles: cp.cycles.map(c => c.id === cycleId ? { ...c, ...patch } : c) }) });
+    };
+    const updateSkuCloudOfferLine = (code, entry, cpId, cycleId, idx, val) => {
+      const offers = entry.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers;
+      updateSkuCloudCycle(code, entry, cpId, cycleId, { offers: offers.map((o, i) => i === idx ? val : o) });
+    };
+    const addSkuCloudOfferLine = (code, entry, cpId, cycleId) => {
+      const offers = entry.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers;
+      updateSkuCloudCycle(code, entry, cpId, cycleId, { offers: [...offers, ''] });
+    };
+    const removeSkuCloudOfferLine = (code, entry, cpId, cycleId, idx) => {
+      const offers = entry.cloudPackages.find(cp => cp.id === cpId).cycles.find(c => c.id === cycleId).offers;
+      updateSkuCloudCycle(code, entry, cpId, cycleId, { offers: offers.filter((_, i) => i !== idx) });
+    };
     // ── Thời gian áp dụng dùng chung cho toàn bộ nội dung hiển thị của draft (mọi chu kỳ/gói Cloud) — Internet/Gói SA/Camera ──
     // 2 chế độ: "Luôn hiển thị" (mặc định bản ghi mới/dữ liệu cũ chưa có) / "Cài đặt thời gian" (bắt buộc đủ Bắt đầu+Kết thúc).
     // Chỉ chặn chọn/nhập giờ ở quá khứ (xử lý trong DatePicker.js) — không khóa mốc Bắt đầu dù lịch đang chạy hay chưa.
-    const updateDraftContentRange = range => applyDraft({ ...sharedDraft, contentRange: range });
-    const updateDraftContentRangeMode = mode => applyDraft({ ...sharedDraft, contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : (sharedDraft.contentRange || {}) });
+    // Camera: mốc này vẫn dùng CHUNG cho mọi gói đang chọn (chỉ nội dung Gói Cloud mới tách riêng từng gói ở trên) —
+    // ghi thẳng vào checkoutSharedDraft, không copy sang từng gói trong checkoutCycles như applyDraft vẫn làm.
+    const applyCameraRange = patch => this.setState(st => ({
+      checkoutSharedDraft: { ...st.checkoutSharedDraft, [cid]: { ...((st.checkoutSharedDraft || {})[cid]), [mainTab]: { ...sharedDraft, ...patch } } }
+    }));
+    const updateDraftContentRange = range => isCameraMain ? applyCameraRange({ contentRange: range }) : applyDraft({ ...sharedDraft, contentRange: range });
+    const updateDraftContentRangeMode = mode => {
+      const patch = { contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : (sharedDraft.contentRange || {}) };
+      isCameraMain ? applyCameraRange(patch) : applyDraft({ ...sharedDraft, ...patch });
+    };
     const contentRangeMode = sharedDraft.contentRangeMode || 'always';
     const contentRange = sharedDraft.contentRange || {};
     const contentRangeMissing = contentRangeMode === 'schedule' && !(contentRange.start && contentRange.end);
@@ -4495,7 +4524,7 @@ class Component extends DCLogic {
     // Dữ liệu được sửa trực tiếp vào state nên cần mốc "đã lưu" (baseline): chụp lần đầu mỗi gói được chọn xuất hiện, cập nhật lại khi Lưu, khôi phục khi Hủy.
     // Đơn vị đếm: mỗi trường/dòng ưu đãi/chu kỳ bị đổi = 1 thay đổi (cùng 1 chỉnh sửa áp dụng cho nhiều gói chỉ tính 1); mô tả thiết bị/dịch vụ tính riêng từng gói.
     if (!isChild && selectedSkus.length > 0) {
-      const ckBase = this._ckBase = this._ckBase || { offers: {}, bundled: {} };
+      const ckBase = this._ckBase = this._ckBase || { offers: {}, bundled: {}, cameraRange: {} };
       const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
       const diffPaths = (a, b, path, out) => {
         if (Array.isArray(a) || Array.isArray(b)) {
@@ -4522,22 +4551,39 @@ class Component extends DCLogic {
           if (!(k in ckBase.bundled)) ckBase.bundled[k] = clone(this.getSkuConfigItems(sk, f));
         });
       });
+      if (isOffersScope && isCameraMain && !(cid in ckBase.cameraRange)) {
+        ckBase.cameraRange[cid] = clone({ contentRangeMode: sharedDraft.contentRangeMode, contentRange: sharedDraft.contentRange });
+      }
       const changed = new Set();
-      // Nội dung ưu đãi: 1 bộ chỉnh sửa chung cho mọi gói chọn → đếm khác biệt của form đang hiển thị so với mốc đã lưu của gói đầu tiên (không cộng dồn theo từng gói).
-      if (isOffersScope) diffPaths(ckBase.offers[cid + '|' + selectedSkus[0].code], sharedDraft, 'o', changed);
-      else selectedSkus.forEach(sk => BFIELDS.forEach(f => diffPaths(ckBase.bundled[sk.code + '|' + f], this.getSkuConfigItems(sk, f), sk.code + '.' + f, changed)));
+      if (isOffersScope && isCameraMain) {
+        // Camera: mỗi gói đã chọn có nội dung Gói Cloud riêng → đếm cộng dồn theo từng gói; Thời gian áp dụng
+        // vẫn dùng chung cho cả kênh nên chỉ đếm 1 lần, tách riêng khỏi phần cộng dồn trên.
+        selectedSkus.forEach(sk => diffPaths(ckBase.offers[cid + '|' + sk.code], cyclesMap[sk.code] || defaultEntryFor(), 'o.' + sk.code, changed));
+        diffPaths(ckBase.cameraRange[cid], { contentRangeMode: sharedDraft.contentRangeMode, contentRange: sharedDraft.contentRange }, 'r', changed);
+      } else if (isOffersScope) {
+        // Nội dung ưu đãi: 1 bộ chỉnh sửa chung cho mọi gói chọn → đếm khác biệt của form đang hiển thị so với mốc đã lưu của gói đầu tiên (không cộng dồn theo từng gói).
+        diffPaths(ckBase.offers[cid + '|' + selectedSkus[0].code], sharedDraft, 'o', changed);
+      } else {
+        selectedSkus.forEach(sk => BFIELDS.forEach(f => diffPaths(ckBase.bundled[sk.code + '|' + f], this.getSkuConfigItems(sk, f), sk.code + '.' + f, changed)));
+      }
       const changeCount = changed.size;
-      const commitBase = () => selectedSkus.forEach(sk => {
-        if (isOffersScope) ckBase.offers[cid + '|' + sk.code] = clone(cyclesMap[sk.code] || defaultEntryFor());
-        else BFIELDS.forEach(f => { ckBase.bundled[sk.code + '|' + f] = clone(this.getSkuConfigItems(sk, f)); });
-      });
+      const commitBase = () => {
+        selectedSkus.forEach(sk => {
+          if (isOffersScope) ckBase.offers[cid + '|' + sk.code] = clone(cyclesMap[sk.code] || defaultEntryFor());
+          else BFIELDS.forEach(f => { ckBase.bundled[sk.code + '|' + f] = clone(this.getSkuConfigItems(sk, f)); });
+        });
+        if (isOffersScope && isCameraMain) ckBase.cameraRange[cid] = clone({ contentRangeMode: sharedDraft.contentRangeMode, contentRange: sharedDraft.contentRange });
+      };
       const revertToBase = () => {
         if (isOffersScope) {
           this.setState(st => {
             const map = { ...((st.checkoutCycles || {})[cid] || {}) };
             selectedSkus.forEach(sk => { map[sk.code] = clone(ckBase.offers[cid + '|' + sk.code]); });
             const drafts = { ...((st.checkoutSharedDraft || {})[cid] || {}) };
-            delete drafts[mainTab]; // bộ chỉnh sửa dựng lại từ dữ liệu đã khôi phục của gói đầu tiên
+            // Camera: mỗi gói đã khôi phục riêng ở trên — ở đây chỉ cần khôi phục lại Thời gian áp dụng dùng chung.
+            // Các tab còn lại: xóa hẳn bộ chỉnh sửa chung, để nó dựng lại từ dữ liệu đã khôi phục của gói đầu tiên.
+            if (isCameraMain) drafts[mainTab] = clone(ckBase.cameraRange[cid]);
+            else delete drafts[mainTab];
             return { checkoutCycles: { ...st.checkoutCycles, [cid]: map }, checkoutSharedDraft: { ...st.checkoutSharedDraft, [cid]: drafts } };
           });
         } else {
@@ -4709,9 +4755,10 @@ class Component extends DCLogic {
       )
     );
     };
-    // ── Camera: mỗi Gói Cloud là 1 khối gấp/mở riêng (đồng bộ từ QLCS), bên trong là các Chu kỳ con — phân cấp Gói Cloud → Chu kỳ → Tag line/Nội dung ưu đãi.
-    const renderCloudPackageBlock = cp => h('div', { key: cp.id, style: { border: '1px solid var(--color-border)', borderRadius: 10, marginBottom: 10, padding: '12px 14px', background: 'var(--color-surface)' } },
-      this.collapsibleSection('camCloudOpen_' + cid + '_' + cp.name,
+    // ── Camera: mỗi gói (SKU) đã chọn có 1 khối riêng; bên trong, mỗi Gói Cloud là 1 khối gấp/mở con (đồng bộ
+    // từ QLCS), rồi tới các Chu kỳ — phân cấp Gói (SKU) → Gói Cloud → Chu kỳ → Tag line/Nội dung ưu đãi.
+    const renderCloudPackageBlock = (code, entry, cp) => h('div', { key: cp.id, style: { border: '1px solid var(--color-border)', borderRadius: 10, marginBottom: 10, padding: '12px 14px', background: 'var(--color-surface)' } },
+      this.collapsibleSection('camCloudOpen_' + cid + '_' + code + '_' + cp.name,
         h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
           h(DS.Icon, { name: 'upload-cloud-line', size: 15, color: 'var(--color-accent-text)' }),
           h('span', null, cp.name)
@@ -4719,14 +4766,31 @@ class Component extends DCLogic {
         h('div', null,
           cp.cycles.map(cy => renderCycleRow(cy, {
             showBilling: false,
-            onTagline: val => updateDraftCloudCycle(cp.id, cy.id, { tagline: val }),
-            onOfferChange: (i, val) => updateDraftCloudOfferLine(cp.id, cy.id, i, val),
-            onOfferAdd: () => addDraftCloudOfferLine(cp.id, cy.id),
-            onOfferRemove: i => removeDraftCloudOfferLine(cp.id, cy.id, i)
+            onTagline: val => updateSkuCloudCycle(code, entry, cp.id, cy.id, { tagline: val }),
+            onOfferChange: (i, val) => updateSkuCloudOfferLine(code, entry, cp.id, cy.id, i, val),
+            onOfferAdd: () => addSkuCloudOfferLine(code, entry, cp.id, cy.id),
+            onOfferRemove: i => removeSkuCloudOfferLine(code, entry, cp.id, cy.id, i)
           }))
         )
       )
     );
+    // ── Camera: khối riêng cho từng gói (SKU) đã chọn — chip mã + tên gói, rồi tới nội dung Gói Cloud (nếu gói
+    // có dịch vụ Cloud, hasCloud !== false) hoặc 1 dòng ghi chú tĩnh (gói không có Cloud, vd. "...noCloud"). ──
+    const renderCameraSkuBlock = sku => {
+      const entry = getProductEntry(sku.code);
+      const hasCloud = sku.hasCloud !== false;
+      return h('div', { key: sku.code, style: { border: '1px dashed var(--color-border)', borderRadius: 10, marginBottom: 10, overflow: 'hidden', background: 'var(--color-surface)' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px 6px' } },
+          h('span', { style: { fontFamily: 'var(--font-dev)', fontWeight: 700, fontSize: 11.5, color: 'var(--color-accent-text)', background: 'var(--color-accent-bg)', padding: '2px 7px', borderRadius: 5 } }, sku.code),
+          h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--color-text)' } }, sku.name)
+        ),
+        h('div', { style: { padding: '4px 14px 0' } },
+          hasCloud
+            ? entry.cloudPackages.map(cp => renderCloudPackageBlock(sku.code, entry, cp))
+            : h('div', { style: { fontSize: 13, color: 'var(--color-text-subtle)', paddingBottom: 14 } }, 'Gói này không có dịch vụ Cloud đi kèm.')
+        )
+      );
+    };
     // ── Thiết bị khác: không có khái niệm chu kỳ/tag line, chỉ 1 danh sách Nội dung ưu đãi áp dụng thẳng cho gói ──
     const renderFlatOffersBlock = () => h('div', { style: { padding: '12px 14px' } },
       h('div', { style: { fontSize: 11, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '.03em', marginBottom: 8 } }, 'Nội dung ưu đãi'),
@@ -4772,9 +4836,11 @@ class Component extends DCLogic {
           }, t.l))
         ),
         h('p', { style: { fontSize: 12, color: 'var(--color-text-subtle)', margin: '0 0 10px' } },
-          effectiveContentTab === 'offers'
-            ? 'Tick chọn một hoặc nhiều gói cước ở danh sách bên trái để áp dụng cho trang Checkout — chỉnh sửa nội dung ưu đãi bên phải sẽ áp dụng đồng thời cho tất cả các gói đang được chọn.'
-            : 'Tick chọn một hoặc nhiều gói cước ở danh sách bên trái — thiết bị đi kèm & dịch vụ bổ sung được đồng bộ tự động từ QLCS theo từng gói, chỉ có thể chỉnh sửa mô tả.'
+          effectiveContentTab !== 'offers'
+            ? 'Tick chọn một hoặc nhiều gói cước ở danh sách bên trái — thiết bị đi kèm & dịch vụ bổ sung được đồng bộ tự động từ QLCS theo từng gói, chỉ có thể chỉnh sửa mô tả.'
+            : isCameraMain
+            ? 'Tick chọn một hoặc nhiều gói cước ở danh sách bên trái để áp dụng cho trang Checkout — mỗi gói hiện 1 khối nội dung riêng bên phải, chỉnh sửa gói nào chỉ áp dụng cho đúng gói đó.'
+            : 'Tick chọn một hoặc nhiều gói cước ở danh sách bên trái để áp dụng cho trang Checkout — chỉnh sửa nội dung ưu đãi bên phải sẽ áp dụng đồng thời cho tất cả các gói đang được chọn.'
         ),
         h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.36fr) minmax(0, 3fr)', gap: 16, alignItems: 'stretch' } },
 
@@ -4834,7 +4900,7 @@ class Component extends DCLogic {
                 selectedSkus.map(sku => renderBundledSkuCard(sku))
               )
             : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
-                showOverwriteWarning && h(DS.Alert, { theme: 'warning', title: 'Chỉnh sửa sẽ ghi đè nội dung hiện có', style: { borderRadius: 10 } },
+                showOverwriteWarning && !isCameraMain && h(DS.Alert, { theme: 'warning', title: 'Chỉnh sửa sẽ ghi đè nội dung hiện có', style: { borderRadius: 10 } },
                   'Đang chọn ' + selectedSkus.length + ' gói, trong đó ' + selectedWithContent.length + ' gói (' + selectedWithContent.map(s => s.code).join(', ') + ') đã có nội dung ưu đãi. Mọi thay đổi bên dưới sẽ áp dụng đồng loạt và ghi đè — nội dung cũ của các gói này sẽ bị xóa.'
                 ),
                 h(DS.Card, { style: { padding: 0, overflow: 'hidden', borderRadius: 10 } },
@@ -4855,7 +4921,7 @@ class Component extends DCLogic {
                   isCameraMain
                     ? h('div', { style: { padding: 14 } },
                         renderContentRangeField(),
-                        sharedDraft.cloudPackages.map(cp => renderCloudPackageBlock(cp))
+                        selectedSkus.map(sku => renderCameraSkuBlock(sku))
                       )
                     : isOtherMain
                     ? renderFlatOffersBlock()
@@ -5393,6 +5459,17 @@ class Component extends DCLogic {
     const p = n => String(n).padStart(2, '0');
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + (withTime ? ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) : '');
   }
+  // Một số bản ghi demo của module khác (LDP, Banner, Danh mục FAQ…) tự ghi sẵn createdAt/updatedAt/lastEdit nhưng
+  // chỉ có ngày, không có giờ (vd. LDP lastEdit: '27/10/26') → nếu dùng nguyên văn thì cột "Ngày cập nhật"/"Ngày tạo"
+  // bị lệch "có giờ"/"không giờ" giữa các module dùng chung audit() này. auditWithTime() bổ sung giờ:phút suy ổn định
+  // theo hash id (cùng kiểu suy ngày tạo bên dưới) cho mọi chuỗi ngày thiếu giờ, đồng thời chuẩn hoá luôn năm 2 số
+  // thành 4 số — không đổi gì với chuỗi đã có sẵn giờ.
+  auditWithTime(raw, n) {
+    const p = this.auditParse(raw);
+    if (!p || p.time) return raw;
+    const h = 8 + (n % 12), m = (n * 13) % 60;
+    return this.auditFmt(new Date(p.d.getFullYear(), p.d.getMonth(), p.d.getDate(), h, m), true);
+  }
   audit(r, opts) {
     const o = opts || {};
     const key = String(r.id != null ? r.id : (r.code || r.slug || r.skuCode || r.name || r.tag || ''));
@@ -5400,15 +5477,21 @@ class Component extends DCLogic {
     const day = 86400000;
     const posted = o.postedKey ? this.auditParse(r[o.postedKey]) : null;
     const upd = this.auditParse(r.updatedAt || r.lastEdit) || posted;
-    let createdAt = r.createdAt || (o.createdKey ? r[o.createdKey] : '');
-    if (!createdAt) {
+    let createdAtRaw = r.createdAt || (o.createdKey ? r[o.createdKey] : '');
+    let createdAt;
+    if (!createdAtRaw) {
       const base = upd ? upd.d : new Date(2026, 0, 5 + (n % 90), 9 + (n % 8), (n * 7) % 60);
       const back = posted ? 1 + (n % 5) : (upd ? 1 + (n % 25) : 0);
-      createdAt = this.auditFmt(new Date(base.getTime() - back * day), true);
+      createdAtRaw = this.auditFmt(new Date(base.getTime() - back * day), true);
+      createdAt = createdAtRaw;
+    } else {
+      createdAt = this.auditWithTime(createdAtRaw, n);
     }
     const createdBy = r.createdBy || (o.byKey && r[o.byKey]) || this.AUDIT_PEOPLE()[n % 3];
-    const updatedAt = r.updatedAt || r.lastEdit || (posted ? r[o.postedKey] : createdAt);
-    const updatedBy = r.updatedBy || r.lastEditBy || (updatedAt === createdAt ? createdBy : this.AUDIT_PEOPLE()[(n + 1) % 3]);
+    const updatedAtRaw = r.updatedAt || r.lastEdit || (posted ? r[o.postedKey] : createdAtRaw);
+    const sameAsCreated = updatedAtRaw === createdAtRaw;
+    const updatedAt = sameAsCreated ? createdAt : this.auditWithTime(updatedAtRaw, (n + 97) >>> 0);
+    const updatedBy = r.updatedBy || r.lastEditBy || (sameAsCreated ? createdBy : this.AUDIT_PEOPLE()[(n + 1) % 3]);
     return { createdBy, createdAt, updatedBy, updatedAt };
   }
   auditCols(opts) {
