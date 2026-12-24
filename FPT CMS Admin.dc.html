@@ -14648,7 +14648,10 @@ class Component extends DCLogic {
             this._seenErr = mainThis.state.ldpSecFieldErr;
           }
           // Sau mỗi lần Lưu báo thiếu trường bắt buộc: mở tab có lỗi và chọn sẵn gói lỗi đầu tiên (fptRevealTabErrors).
-          componentDidUpdate() { fptRevealTabErrors(this, mainThis, CFG.key + '-', p => pkgMissing(p, cardBadges())); }
+          // + mỗi lần render xong, đối chiếu lại các gói đang bật "Cho phép cập nhật mọi lúc" với dữ liệu mới nhất từ
+          // Nội dung sản phẩm (reconcileAutoSync) — đây là cách cơ chế toggle "luôn luôn đồng bộ" tự làm mới, không cần bấm lại.
+          componentDidMount() { this.reconcileAutoSync(); }
+          componentDidUpdate() { fptRevealTabErrors(this, mainThis, CFG.key + '-', p => pkgMissing(p, cardBadges())); this.reconcileAutoSync(); }
           // Đổi kiểu hiển thị. Sang "Không tab" mà đang có ≥2 tab thì phải bỏ bớt (chỉ còn 1 tab) → hỏi xác nhận, giữ lại tab Mặc định; từ "Không tab" về "Có tab" không mất gì.
           setTabMode(mode) {
             const { tabs, defaultTab, tabMode } = this.state;
@@ -14672,48 +14675,70 @@ class Component extends DCLogic {
           setPkgImg(tid, pidx, field, v) {
             this.setState(s => ({ tabs: s.tabs.map(t => t.id!==tid ? t : {...t, pkgs: t.pkgs.map((p,i) => i!==pidx ? p : {...p, [field]: typeof v === 'function' ? v(p[field]) : v})}) }));
           }
-          // Đồng bộ (CFG.syncBtn, chỉ Card_1/4/5/6): 2 nút riêng đặt ngay trong nhóm liên quan trên giao diện (không còn 1 nút chung ở đầu panel gói) —
-          // mode 'image' (nhóm "Hình ảnh card", ẩn khi CFG.noImage): chỉ đồng bộ Ảnh Desktop/Mobile; mode 'content' (nhóm "Nội dung gói bán", luôn có):
-          // đồng bộ Tên gói + Nội dung gói bán + Tooltip ghi chú giá. Lấy từ bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng
-          // mã gói đã chọn. Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu — không xoá trắng trường đang có nội dung chỉ vì nguồn chưa có gì (vd Internet/
-          // Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị — nên nút "Đồng bộ ảnh" báo "chưa có dữ liệu").
-          syncFromPkg(tid, pidx, mode) {
+          // Cho phép cập nhật mọi lúc (CFG.syncBtn, chỉ Card_1/4/5/6): THAY cho 2 nút "Đồng bộ" bấm-thủ-công trước đây —
+          // giờ là 1 toggle duy nhất mỗi gói. Bật thì card (ảnh Desktop/Mobile + tên/nội dung gói bán/tooltip ghi chú giá)
+          // tự động khớp với bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng mã gói, MỌI LÚC —
+          // không chỉ tại thời điểm bật, mà còn mỗi khi dữ liệu nguồn đổi sau đó (xem reconcileAutoSync, gọi lại sau mỗi lần
+          // render). Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu — không xoá trắng trường đang có nội dung chỉ vì nguồn
+          // chưa có gì (vd Internet/Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị).
+          livePkgSrc(code) {
+            const sku = mainThis.SKUS().find(s => s.code === code);
+            const matches = sku ? mainThis.PKG_CONTENTS().filter(c => c.skuCode === code) : [];
+            const picked = matches.find(c => c.channel === 'fptvn') || matches[0];
+            if (!sku || !picked) return null;
+            const imgs = picked.images || {};
+            const nm = mainThis.PKG_CHANNEL_NAME_OF(picked) || picked.displayName;
+            return {
+              name: fptHasTxt(nm) ? nm : null,
+              features: fptHasTxt(picked.pkgDesc) ? picked.pkgDesc : null,
+              priceTooltip: fptHasTxt(picked.priceTooltip) ? picked.priceTooltip : null,
+              imgDesktop: imgs.cardDesktop || null,
+              imgMobile: imgs.cardMobile || null
+            };
+          }
+          // Quét mọi gói đang bật autoSync, so với dữ liệu nguồn mới nhất, vá lại trường nào lệch (so theo giá trị thật —
+          // url ảnh / chuỗi text — chứ không theo tham chiếu object, vì PKG_CONTENTS() dựng mảng/object mới mỗi lần gọi).
+          // Idempotent: sau khi vá xong, lần gọi kế tiếp thấy đã khớp nên không vá nữa → không lặp vô hạn.
+          reconcileAutoSync() {
+            let changed = false;
+            const urlOf = v => (v && v.url) || '';
+            const newTabs = this.state.tabs.map(t => ({
+              ...t,
+              pkgs: t.pkgs.map(p => {
+                if (!p.autoSync) return p;
+                const live = this.livePkgSrc(p.code);
+                if (!live) return p;
+                const patch = {};
+                if (live.name && live.name !== p.name) patch.name = live.name;
+                if (live.features && live.features !== p.features) patch.features = live.features;
+                if (live.priceTooltip && live.priceTooltip !== p.priceTooltip) patch.priceTooltip = live.priceTooltip;
+                if (live.imgDesktop && urlOf(live.imgDesktop) !== urlOf(p.imgDesktop)) patch.imgDesktop = live.imgDesktop;
+                if (live.imgMobile && urlOf(live.imgMobile) !== urlOf(p.imgMobile)) patch.imgMobile = live.imgMobile;
+                if (!Object.keys(patch).length) return p;
+                changed = true;
+                return { ...p, ...patch };
+              })
+            }));
+            if (changed) this.setState({ tabs: newTabs });
+          }
+          toggleAutoSync(tid, pidx, on) {
             const tab = this.state.tabs.find(t => t.id === tid);
             const pkg = tab && tab.pkgs[pidx];
             if (!pkg) return;
-            const sku = mainThis.SKUS().find(s => s.code === pkg.code);
-            const matches = sku ? mainThis.PKG_CONTENTS().filter(c => c.skuCode === pkg.code) : [];
-            const picked = matches.find(c => c.channel === 'fptvn') || matches[0];
-            if (!sku || !picked) {
-              mainThis.toast('danger', 'Không tìm thấy nội dung', 'Chưa có nội dung sản phẩm tương ứng với mã "' + pkg.code + '" trong module Nội dung sản phẩm.');
-              return;
-            }
-            const patch = {};
-            if (mode === 'image') {
-              const imgs = picked.images || {};
-              if (imgs.cardDesktop) patch.imgDesktop = imgs.cardDesktop;
-              if (imgs.cardMobile) patch.imgMobile = imgs.cardMobile;
-            } else {
-              const nm = mainThis.PKG_CHANNEL_NAME_OF(picked) || picked.displayName;
-              if (fptHasTxt(nm)) patch.name = nm;
-              if (fptHasTxt(picked.pkgDesc)) patch.features = picked.pkgDesc;
-              if (fptHasTxt(picked.priceTooltip)) patch.priceTooltip = picked.priceTooltip;
-            }
-            if (!Object.keys(patch).length) {
-              mainThis.toast('info', 'Chưa có dữ liệu', mode === 'image'
-                ? 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có ảnh card để đồng bộ.'
-                : 'Nội dung sản phẩm của mã "' + pkg.code + '" hiện chưa có nội dung nào để đồng bộ.');
-              return;
-            }
+            if (!on) { this.updPkg(tid, pidx, { autoSync: false }); return; }
+            const live = this.livePkgSrc(pkg.code);
+            // CFG.noImage (Card_5): không có nhóm "Hình ảnh card" nên bỏ "Ảnh card" khỏi danh sách trường bị ảnh hưởng, tránh nhắc tới thứ không hiển thị.
+            const fieldList = (CFG.noImage ? ['Tên gói'] : ['Ảnh card', 'tên gói']).concat(['nội dung gói bán', 'tooltip ghi chú giá']).join(', ');
             mainThis.confirm(
-              mode === 'image' ? 'Đồng bộ ảnh card từ Nội dung sản phẩm?' : 'Đồng bộ nội dung từ Nội dung sản phẩm?',
-              (mode === 'image' ? 'Ảnh card' : 'Nội dung') + ' của gói "' + (pkg.name || pkg.code) + '" trong card sẽ bị ghi đè bằng dữ liệu mới nhất từ Nội dung sản phẩm (mã ' + pkg.code + '). Thao tác này không thể hoàn tác.',
+              'Bật "Cho phép cập nhật mọi lúc"?',
+              (live
+                ? fieldList + ' của "' + (pkg.name || pkg.code) + '" sẽ bị ghi đè bằng dữ liệu hiện có từ Nội dung sản phẩm (mã ' + pkg.code + '), '
+                : 'Hiện chưa tìm thấy Nội dung sản phẩm tương ứng với mã "' + pkg.code + '" — ')
+              + 'và từ nay sẽ tự động cập nhật lại mỗi khi dữ liệu nguồn thay đổi, không cần bấm Đồng bộ thủ công. Các trường liên quan sẽ bị khoá, chỉnh sửa tại module Nội dung sản phẩm.',
               () => {
-                this.updPkg(tid, pidx, patch);
+                this.updPkg(tid, pidx, { autoSync: true });
                 mainThis.closeModal();
-                mainThis.toast('success', 'Đã đồng bộ', mode === 'image'
-                  ? 'Đã đồng bộ ảnh card của gói "' + pkg.name + '" từ Nội dung sản phẩm.'
-                  : 'Đã đồng bộ nội dung gói "' + (patch.name || pkg.name) + '" từ Nội dung sản phẩm.');
+                mainThis.toast('success', 'Đã bật cập nhật tự động', 'Gói "' + pkg.name + '" sẽ luôn khớp với Nội dung sản phẩm.');
               },
               true
             );
@@ -14772,6 +14797,7 @@ class Component extends DCLogic {
                 const existingCodes = new Set(pkgs.map(p => p.code));
                 const filtered = q ? pkgs.filter(p => p.name.toLowerCase().includes(q.toLowerCase()) || p.code.toLowerCase().includes(q.toLowerCase())) : pkgs;
                 const sel = selIdx >= 0 && selIdx < pkgs.length ? pkgs[selIdx] : null;
+                const autoSync = !!(sel && sel.autoSync);
                 const filtModal = INET_PKGS.filter(p =>
                   (addCat==='all' || p.cat===addCat) &&
                   (p.source || 'ECP').toLowerCase() === addSource &&
@@ -14855,31 +14881,46 @@ class Component extends DCLogic {
                 );
 
                 // Ô tải ảnh bắt buộc: bọc viền đỏ + dòng lỗi khi thiếu. Luôn bọc (kể cả không lỗi) để ô upload không bị mount lại khi lỗi bật/tắt.
+                // Khi autoSync bật: khoá tương tác (pointerEvents none + mờ) thay vì disabled — FptUploadSlot không có prop disabled riêng —
+                // và thay dòng lỗi/hint bằng ghi chú khoá, vì giá trị lúc này đến từ Nội dung sản phẩm (xem reconcileAutoSync), không phải người tự tải lên.
                 const upl = (field, label, hint, maxKB) => {
                   const v = sel[field] || null; const bad = E(field);
                   return h('div',{key:field+tab.id+selIdx},
-                    h('div',{className:bad?'fpt-req-box-err':undefined,style:bad?{padding:2}:undefined},
+                    h('div',{className:bad?'fpt-req-box-err':undefined,style:Object.assign({},bad?{padding:2}:null,autoSync?{opacity:.6,pointerEvents:'none'}:null)},
                       uploadBox(label,hint,true,null,{maxKB,value:v,onChange:x=>this.setPkgImg(tab.id,selIdx,field,x)})),
-                    bad && h('div',{className:'fpt-req-err-msg'},fptUpErr(v))
+                    autoSync
+                      ? h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Đang đồng bộ tự động từ Nội dung sản phẩm.')
+                      : (bad && h('div',{className:'fpt-req-err-msg'},fptUpErr(v)))
                   );
                 };
-
-                // Nút "Đồng bộ" (CFG.syncBtn, chỉ Card_1/4/5/6) — đặt ngay trong từng nhóm liên quan (góc phải tiêu đề nhóm, qua
-                // tham số headerExtra của grp()), KHÔNG còn 1 nút chung ở đầu panel gói: nhóm "Hình ảnh card" chỉ đồng bộ ảnh
-                // (mode 'image'), nhóm "Nội dung gói bán" đồng bộ phần còn lại (mode 'content'). Cỡ 'xs' + đúng 1 chữ "Đồng bộ"
-                // cho gọn (người dùng xem ảnh thật thấy 2 nút cỡ 'sm' quá to).
-                const syncBtn = mode => h(DS.Button,{level:'secondary',size:'xs',onClick:()=>this.syncFromPkg(tab.id,selIdx,mode)},
-                  h('span',{style:{display:'inline-flex',alignItems:'center',gap:4}},
-                    h('svg',{width:12,height:12,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
+                // Badge nhỏ thay cho nút "Đồng bộ" cũ trong tiêu đề mỗi nhóm (CFG.syncBtn) — chỉ còn là chỉ báo trạng thái,
+                // thao tác bật/tắt nay nằm ở toggle "Cho phép cập nhật mọi lúc" đặt đầu panel gói (xem syncStandingToggle).
+                const autoBadge = autoSync ? h('span',{style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,fontWeight:600,color:'var(--color-text-subtle)'}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Tự động') : null;
+                // Toggle đứng đầu panel gói, thay cho 2 nút "Đồng bộ" bấm-thủ-công trước đây (headerExtra của 2 nhóm bên dưới giờ chỉ còn autoBadge).
+                // Bật/tắt gọi this.toggleAutoSync — xem comment đầy đủ tại định nghĩa method đó.
+                const syncStandingToggle = CFG.syncBtn && sel && h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:12,marginBottom:16,background:'var(--color-surface-alt)',borderRadius:10}},
+                  h('div',{style:{display:'flex',alignItems:'center',gap:10,minWidth:0}},
+                    h('svg',{width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'var(--color-accent)',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
                       h('polyline',{points:'23 4 23 10 17 10'}),
                       h('polyline',{points:'1 20 1 14 7 14'}),
                       h('path',{d:'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'})
                     ),
-                    'Đồng bộ'
-                  )
+                    h('div',{style:{minWidth:0}},
+                      h('div',{style:{fontWeight:700,fontSize:13.5}},'Cho phép cập nhật mọi lúc'),
+                      h('div',{style:{fontSize:11.5,color:'var(--color-text-subtle)',marginTop:2}},
+                        autoSync
+                          ? (CFG.noImage ? 'Tên gói, nội dung gói bán' : 'Ảnh card, tên gói, nội dung gói bán') + ' và tooltip ghi chú giá đang tự động khớp với Nội dung sản phẩm (mã ' + sel.code + ').'
+                          : 'Bật để ' + (CFG.noImage ? 'nội dung gói bán' : 'ảnh card và nội dung gói bán') + ' luôn tự động khớp với Nội dung sản phẩm (mã ' + sel.code + '), không cần bấm Đồng bộ thủ công.')
+                    )
+                  ),
+                  h(DS.Switch,{checked:autoSync,onChange:v=>this.toggleAutoSync(tab.id,selIdx,v)})
                 );
 
-                const rightPanel = h('div',{style:{flex:1,paddingLeft:14,minWidth:0,overflowY:'auto'}},
+                // paddingRight (không chỉ paddingLeft) để viền focus/box-shadow của nút "Đồng bộ" (sát mép phải, headerExtra
+                // của grp() căn flex-end) không bị cắt: overflowY:'auto' khiến overflowX tính thành 'auto' thay vì 'visible'
+                // (quy tắc CSS khi 1 trục overflow khác 'visible' còn trục kia là 'visible' → UA ép cả 2 trục 'auto'), nên
+                // nội dung sát mép phải hết buffer sẽ bị khung cuộn này cắt mất phần tràn ra ngoài (glow 3px của box-shadow).
+                const rightPanel = h('div',{style:{flex:1,paddingLeft:14,paddingRight:14,minWidth:0,overflowY:'auto'}},
                   sel ? h('div',null,
                     // Không kẻ đường dưới tiêu đề gói: nhóm đầu tiên ngay dưới ("Thông tin hiển thị trên card") đã có đường kẻ riêng, thêm đường nữa sẽ thành 2 đường liền nhau.
                     h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:16}},
@@ -14893,13 +14934,20 @@ class Component extends DCLogic {
                       }},'Xóa')
                     ),
 
+                    syncStandingToggle,
+
                     grp('Thông tin hiển thị trên card', null,
                       (() => {
                         const priceF = fld0('Giá cước', h('div',{style:{padding:'0 12px',height:48,background:'var(--color-surface-sunken)',borderRadius:12,fontSize:13,color:'var(--color-text-muted)',border:'1px solid var(--color-border)',display:'flex',alignItems:'center'}},sel.price));
                         // Tooltip ghi chú giá (mọi Card gói): nằm kế ô giá, dùng chung nhãn/chú thích/trường dữ liệu priceTooltip với "Cài đặt web" của Nội dung sản phẩm. Không bắt buộc (như bên đó).
+                        // Khoá khi autoSync bật (Card_1/4/5/6): giá trị lúc này đến từ Nội dung sản phẩm, không để người dùng tự gõ đè.
                         const tipF = fld0('Nội dung Tooltip ghi chú giá', h('div',null,
-                          h(DS.Input,{key:'pt'+tab.id+selIdx,defaultValue:sel.priceTooltip||'',placeholder:'VD: Giá đã gồm VAT, có thể thay đổi theo khu vực',onChange:e=>this.updPkg(tab.id,selIdx,{priceTooltip:e.target.value})}),
-                          h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4}},'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.')
+                          autoSync
+                            ? h(DS.Input,{key:'pt'+tab.id+selIdx+'-locked',value:sel.priceTooltip||'',disabled:true})
+                            : h(DS.Input,{key:'pt'+tab.id+selIdx,defaultValue:sel.priceTooltip||'',placeholder:'VD: Giá đã gồm VAT, có thể thay đổi theo khu vực',onChange:e=>this.updPkg(tab.id,selIdx,{priceTooltip:e.target.value})}),
+                          autoSync
+                            ? h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Đang đồng bộ tự động từ Nội dung sản phẩm.')
+                            : h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4}},'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.')
                         ));
                         const priceRow = g2(priceF, tipF);
                         // Card_3 (CFG.subText): "Nội dung phụ" đứng trên hàng giá (đúng thứ tự trên card: tên → nội dung phụ → giá).
@@ -14978,7 +15026,7 @@ class Component extends DCLogic {
                       })()
                     ),
 
-                    !CFG.noImage && grp('Hình ảnh card', CFG.syncBtn && syncBtn('image'),
+                    !CFG.noImage && grp('Hình ảnh card', autoBadge,
                       h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))',gap:12}},
                         upl('imgDesktop','Ảnh Desktop','JPG, PNG, WEBP · ≤200KB',200),
                         upl('imgMobile','Ảnh Mobile','JPG, PNG, WEBP · ≤150KB',150)
@@ -15034,12 +15082,16 @@ class Component extends DCLogic {
                       );
                     })()),
 
-                    grp(h(React.Fragment,null,'Nội dung gói bán',star), CFG.syncBtn && syncBtn('content'),
+                    grp(h(React.Fragment,null,'Nội dung gói bán',star), autoBadge,
                       CFG.richFeatures
                         ? fld(null, h(PkgRichText,{key:'rt'+tab.id+selIdx,html:sel.featuresHtml||'',onChange:html=>this.updPkg(tab.id,selIdx,{featuresHtml:html})}), E('features'), {mb:0})
                         : h('div',null,
-                            fld(null, h(DS.Textarea,{key:'ft'+tab.id+selIdx,rows:3,defaultValue:sel.features,placeholder:'Router Wi-Fi miễn phí\nHỗ trợ 24/7\nLắp đặt trong ngày',onChange:e=>this.updPkg(tab.id,selIdx,{features:e.target.value})}), E('features'), {mb:0}),
-                            h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'info-circle-line',size:12,color:'var(--color-text-subtle)'}), 'Mỗi dòng là 1 mục — xuống dòng bằng Enter, không phải word-wrap'))
+                            autoSync
+                              ? h('div',{style:{marginBottom:0}}, h(DS.Textarea,{key:'ft'+tab.id+selIdx+'-locked',rows:3,value:sel.features||'',disabled:true}))
+                              : fld(null, h(DS.Textarea,{key:'ft'+tab.id+selIdx,rows:3,defaultValue:sel.features,placeholder:'Router Wi-Fi miễn phí\nHỗ trợ 24/7\nLắp đặt trong ngày',onChange:e=>this.updPkg(tab.id,selIdx,{features:e.target.value})}), E('features'), {mb:0}),
+                            h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}},
+                              h(DS.Icon,{name:autoSync?'lock-01-line':'info-circle-line',size:12,color:'var(--color-text-subtle)'}),
+                              autoSync ? 'Đang đồng bộ tự động từ Nội dung sản phẩm.' : 'Mỗi dòng là 1 mục — xuống dòng bằng Enter, không phải word-wrap'))
                     ),
 
                     grp('Nút kêu gọi hành động (CTA)', null,
