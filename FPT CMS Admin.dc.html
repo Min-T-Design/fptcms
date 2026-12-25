@@ -2231,7 +2231,7 @@ class Component extends DCLogic {
           h('div', { className: 'fpt-library-modal-stage' }, h('div', { className: 'fpt-library-modal-card' },
             h('div', { className: 'fpt-library-modal-head' },
               h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: 'var(--gap-md)', fontSize: 20, fontWeight: 600, color: 'var(--color-text)' } }, h(DS.Icon, { name: 'alert-triangle-line', size: 22, color: 'var(--color-warning-text)' }), 'Route-name đang được sử dụng'),
-              h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })
+              h(DS.Icon, { name: 'x-circle-line', size: 20, color: 'var(--color-text-subtle)' })        
             ),
             h('div', { className: 'fpt-library-modal-body' },
               'Route-name ', h('strong', { style: { color: 'var(--color-danger-text)' } }, 'int-giga-fptvn'), ' đang được sử dụng tại gói ', h('strong', null, 'Internet Giga'), '. Mỗi route-name chỉ tồn tại ở một gói duy nhất.',
@@ -14648,10 +14648,12 @@ class Component extends DCLogic {
             this._seenErr = mainThis.state.ldpSecFieldErr;
           }
           // Sau mỗi lần Lưu báo thiếu trường bắt buộc: mở tab có lỗi và chọn sẵn gói lỗi đầu tiên (fptRevealTabErrors).
-          // + mỗi lần render xong, đối chiếu lại các gói đang bật "Cho phép cập nhật mọi lúc" với dữ liệu mới nhất từ
-          // Nội dung sản phẩm (reconcileAutoSync) — đây là cách cơ chế toggle "luôn luôn đồng bộ" tự làm mới, không cần bấm lại.
+          // + lúc mount, đối chiếu lại các gói đang bật "Cho phép cập nhật mọi lúc" với dữ liệu mới nhất từ Nội dung sản
+          // phẩm (reconcileAutoSync) — phòng trường hợp dữ liệu đã cũ từ trước khi mở lại section này. KHÔNG gọi ở
+          // componentDidUpdate: các trường vẫn cho người dùng tự chỉnh sửa bình thường dù autoSync đang bật, nên không
+          // được tự vá đè lên mỗi lần render (sẽ xoá mất thao tác gõ của người dùng).
           componentDidMount() { this.reconcileAutoSync(); }
-          componentDidUpdate() { fptRevealTabErrors(this, mainThis, CFG.key + '-', p => pkgMissing(p, cardBadges())); this.reconcileAutoSync(); }
+          componentDidUpdate() { fptRevealTabErrors(this, mainThis, CFG.key + '-', p => pkgMissing(p, cardBadges())); }
           // Đổi kiểu hiển thị. Sang "Không tab" mà đang có ≥2 tab thì phải bỏ bớt (chỉ còn 1 tab) → hỏi xác nhận, giữ lại tab Mặc định; từ "Không tab" về "Có tab" không mất gì.
           setTabMode(mode) {
             const { tabs, defaultTab, tabMode } = this.state;
@@ -14677,10 +14679,11 @@ class Component extends DCLogic {
           }
           // Cho phép cập nhật mọi lúc (CFG.syncBtn, chỉ Card_1/4/5/6): THAY cho 2 nút "Đồng bộ" bấm-thủ-công trước đây —
           // giờ là 1 toggle duy nhất mỗi gói. Bật thì card (ảnh Desktop/Mobile + tên/nội dung gói bán/tooltip ghi chú giá)
-          // tự động khớp với bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng mã gói, MỌI LÚC —
-          // không chỉ tại thời điểm bật, mà còn mỗi khi dữ liệu nguồn đổi sau đó (xem reconcileAutoSync, gọi lại sau mỗi lần
-          // render). Chỉ ghi đè trường nào nguồn THỰC SỰ có dữ liệu — không xoá trắng trường đang có nội dung chỉ vì nguồn
-          // chưa có gì (vd Internet/Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị).
+          // được lấy ngay theo bản ghi Nội dung sản phẩm (kênh fptvn, hoặc bản đầu tiên tìm thấy) theo đúng mã gói, và tiếp
+          // tục tự khớp lại mỗi khi mở lại section này sau này (xem reconcileAutoSync, gọi ở componentDidMount) — nhưng
+          // KHÔNG khoá trường: người dùng vẫn gõ/sửa các trường đó bình thường ngay sau khi bật, y như lúc tắt. Chỉ ghi đè
+          // trường nào nguồn THỰC SỰ có dữ liệu — không xoá trắng trường đang có nội dung chỉ vì nguồn chưa có gì (vd
+          // Internet/Dịch vụ hiện chưa có "Ảnh card gói" trong Nội dung sản phẩm, control đó chỉ dành cho SKU Thiết bị).
           livePkgSrc(code) {
             const sku = mainThis.SKUS().find(s => s.code === code);
             const matches = sku ? mainThis.PKG_CONTENTS().filter(c => c.skuCode === code) : [];
@@ -14715,6 +14718,8 @@ class Component extends DCLogic {
                 if (live.imgDesktop && urlOf(live.imgDesktop) !== urlOf(p.imgDesktop)) patch.imgDesktop = live.imgDesktop;
                 if (live.imgMobile && urlOf(live.imgMobile) !== urlOf(p.imgMobile)) patch.imgMobile = live.imgMobile;
                 if (!Object.keys(patch).length) return p;
+                // Tăng syncVer để ép remount ô priceTooltip/features (defaultValue-based) hiển thị đúng giá trị vừa vá — xem key của tipF/Textarea.
+                patch.syncVer = (p.syncVer || 0) + 1;
                 changed = true;
                 return { ...p, ...patch };
               })
@@ -14727,20 +14732,33 @@ class Component extends DCLogic {
             if (!pkg) return;
             if (!on) { this.updPkg(tid, pidx, { autoSync: false }); return; }
             const live = this.livePkgSrc(pkg.code);
-            // CFG.noImage (Card_5): không có nhóm "Hình ảnh card" nên bỏ "Ảnh card" khỏi danh sách trường bị ảnh hưởng, tránh nhắc tới thứ không hiển thị.
-            const fieldList = (CFG.noImage ? ['Tên gói'] : ['Ảnh card', 'tên gói']).concat(['nội dung gói bán', 'tooltip ghi chú giá']).join(', ');
+            // CFG.noImage (Card_5): không có nhóm "Hình ảnh card" nên bỏ "Ảnh card" khỏi danh sách trường được lấy dữ liệu, tránh nhắc tới thứ không hiển thị.
+            // joinVN: nối "và" trước mục cuối thay vì toàn dấu phẩy, đọc tự nhiên hơn ("A, B và C" thay vì "A, B, C").
+            const joinVN = arr => arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + ' và ' + arr[arr.length - 1];
+            const fieldList = joinVN((CFG.noImage ? ['Tên gói'] : ['Ảnh card', 'tên gói']).concat(['nội dung gói bán', 'tooltip ghi chú giá']));
+            // Xác nhận kiểu đơn giản (CLAUDE.md §17 — không phải thao tác nguy hiểm): thứ tự thường, "Hủy" trái — "Xác nhận" phải, không gọi 4 tham số `danger`.
+            // Lời nhắc "vẫn chỉnh sửa được bình thường" đã có sẵn ở mô tả dưới toggle (syncStandingToggle) nên bỏ khỏi modal cho gọn, không lặp lại.
             mainThis.confirm(
-              'Bật "Cho phép cập nhật mọi lúc"?',
+              'Lấy dữ liệu từ Nội dung sản phẩm?',
               (live
-                ? fieldList + ' của "' + (pkg.name || pkg.code) + '" sẽ bị ghi đè bằng dữ liệu hiện có từ Nội dung sản phẩm (mã ' + pkg.code + '), '
+                ? fieldList + ' của "' + (pkg.name || pkg.code) + '" sẽ được cập nhật theo dữ liệu hiện có từ routename: ' + pkg.code + ', '
                 : 'Hiện chưa tìm thấy Nội dung sản phẩm tương ứng với mã "' + pkg.code + '" — ')
-              + 'và từ nay sẽ tự động cập nhật lại mỗi khi dữ liệu nguồn thay đổi, không cần bấm Đồng bộ thủ công. Các trường liên quan sẽ bị khoá, chỉnh sửa tại module Nội dung sản phẩm.',
+              + 'và tiếp tục tự khớp lại mỗi khi mở lại section này.',
               () => {
-                this.updPkg(tid, pidx, { autoSync: true });
+                // syncVer tăng mỗi lần patch dữ liệu để ép remount 2 ô defaultValue-based (priceTooltip/features — xem key
+                // của tipF/Textarea bên dưới) hiển thị đúng giá trị mới; gõ tay bình thường không đổi syncVer nên không bị remount giữa chừng.
+                const patch = { autoSync: true, syncVer: (pkg.syncVer || 0) + 1 };
+                if (live) {
+                  if (live.name) patch.name = live.name;
+                  if (live.features) patch.features = live.features;
+                  if (live.priceTooltip) patch.priceTooltip = live.priceTooltip;
+                  if (live.imgDesktop) patch.imgDesktop = live.imgDesktop;
+                  if (live.imgMobile) patch.imgMobile = live.imgMobile;
+                }
+                this.updPkg(tid, pidx, patch);
                 mainThis.closeModal();
-                mainThis.toast('success', 'Đã bật cập nhật tự động', 'Gói "' + pkg.name + '" sẽ luôn khớp với Nội dung sản phẩm.');
-              },
-              true
+                mainThis.toast('success', 'Đã bật cập nhật tự động', 'Gói "' + pkg.name + '" đã lấy dữ liệu mới nhất từ Nội dung sản phẩm.');
+              }
             );
           }
           render() {
@@ -14881,21 +14899,22 @@ class Component extends DCLogic {
                 );
 
                 // Ô tải ảnh bắt buộc: bọc viền đỏ + dòng lỗi khi thiếu. Luôn bọc (kể cả không lỗi) để ô upload không bị mount lại khi lỗi bật/tắt.
-                // Khi autoSync bật: khoá tương tác (pointerEvents none + mờ) thay vì disabled — FptUploadSlot không có prop disabled riêng —
-                // và thay dòng lỗi/hint bằng ghi chú khoá, vì giá trị lúc này đến từ Nội dung sản phẩm (xem reconcileAutoSync), không phải người tự tải lên.
+                // autoSync KHÔNG khoá ô này — người dùng vẫn tải ảnh mới/thay ảnh bình thường dù đang bật "Cho phép cập nhật mọi lúc".
                 const upl = (field, label, hint, maxKB) => {
                   const v = sel[field] || null; const bad = E(field);
                   return h('div',{key:field+tab.id+selIdx},
-                    h('div',{className:bad?'fpt-req-box-err':undefined,style:Object.assign({},bad?{padding:2}:null,autoSync?{opacity:.6,pointerEvents:'none'}:null)},
+                    h('div',{className:bad?'fpt-req-box-err':undefined,style:bad?{padding:2}:undefined},
                       uploadBox(label,hint,true,null,{maxKB,value:v,onChange:x=>this.setPkgImg(tab.id,selIdx,field,x)})),
-                    autoSync
-                      ? h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Đang đồng bộ tự động từ Nội dung sản phẩm.')
-                      : (bad && h('div',{className:'fpt-req-err-msg'},fptUpErr(v)))
+                    bad && h('div',{className:'fpt-req-err-msg'},fptUpErr(v))
                   );
                 };
-                // Badge nhỏ thay cho nút "Đồng bộ" cũ trong tiêu đề mỗi nhóm (CFG.syncBtn) — chỉ còn là chỉ báo trạng thái,
-                // thao tác bật/tắt nay nằm ở toggle "Cho phép cập nhật mọi lúc" đặt đầu panel gói (xem syncStandingToggle).
-                const autoBadge = autoSync ? h('span',{style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,fontWeight:600,color:'var(--color-text-subtle)'}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Tự động') : null;
+                // Badge nhỏ thay cho nút "Đồng bộ" cũ trong tiêu đề mỗi nhóm (CFG.syncBtn) — chỉ là chỉ báo trạng thái (đã lấy
+                // dữ liệu từ Nội dung sản phẩm), KHÔNG có nghĩa trường đang bị khoá. Thao tác bật/tắt nay nằm ở toggle
+                // "Cho phép cập nhật mọi lúc" đặt đầu panel gói (xem syncStandingToggle).
+                const autoBadge = autoSync ? h('span',{style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,fontWeight:600,color:'var(--color-text-subtle)'}},
+                  h('svg',{width:11,height:11,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
+                    h('polyline',{points:'23 4 23 10 17 10'}), h('polyline',{points:'1 20 1 14 7 14'}), h('path',{d:'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'})
+                  ), 'Đã đồng bộ') : null;
                 // Toggle đứng đầu panel gói, thay cho 2 nút "Đồng bộ" bấm-thủ-công trước đây (headerExtra của 2 nhóm bên dưới giờ chỉ còn autoBadge).
                 // Bật/tắt gọi this.toggleAutoSync — xem comment đầy đủ tại định nghĩa method đó.
                 const syncStandingToggle = CFG.syncBtn && sel && h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:12,marginBottom:16,background:'var(--color-surface-alt)',borderRadius:10}},
@@ -14909,8 +14928,8 @@ class Component extends DCLogic {
                       h('div',{style:{fontWeight:700,fontSize:13.5}},'Cho phép cập nhật mọi lúc'),
                       h('div',{style:{fontSize:11.5,color:'var(--color-text-subtle)',marginTop:2}},
                         autoSync
-                          ? (CFG.noImage ? 'Tên gói, nội dung gói bán' : 'Ảnh card, tên gói, nội dung gói bán') + ' và tooltip ghi chú giá đang tự động khớp với Nội dung sản phẩm (mã ' + sel.code + ').'
-                          : 'Bật để ' + (CFG.noImage ? 'nội dung gói bán' : 'ảnh card và nội dung gói bán') + ' luôn tự động khớp với Nội dung sản phẩm (mã ' + sel.code + '), không cần bấm Đồng bộ thủ công.')
+                          ? (CFG.noImage ? 'Tên gói, nội dung gói bán' : 'Ảnh card, tên gói, nội dung gói bán') + ' và tooltip ghi chú giá đã khớp với Nội dung sản phẩm (mã ' + sel.code + '). Bạn vẫn có thể tự chỉnh sửa các trường này như bình thường.'
+                          : 'Bật để lấy ngay ' + (CFG.noImage ? 'nội dung gói bán' : 'ảnh card và nội dung gói bán') + ' từ Nội dung sản phẩm (mã ' + sel.code + '), không cần bấm Đồng bộ thủ công.')
                     )
                   ),
                   h(DS.Switch,{checked:autoSync,onChange:v=>this.toggleAutoSync(tab.id,selIdx,v)})
@@ -14940,14 +14959,12 @@ class Component extends DCLogic {
                       (() => {
                         const priceF = fld0('Giá cước', h('div',{style:{padding:'0 12px',height:48,background:'var(--color-surface-sunken)',borderRadius:12,fontSize:13,color:'var(--color-text-muted)',border:'1px solid var(--color-border)',display:'flex',alignItems:'center'}},sel.price));
                         // Tooltip ghi chú giá (mọi Card gói): nằm kế ô giá, dùng chung nhãn/chú thích/trường dữ liệu priceTooltip với "Cài đặt web" của Nội dung sản phẩm. Không bắt buộc (như bên đó).
-                        // Khoá khi autoSync bật (Card_1/4/5/6): giá trị lúc này đến từ Nội dung sản phẩm, không để người dùng tự gõ đè.
+                        // KHÔNG khoá khi autoSync bật — vẫn gõ sửa bình thường; key cộng thêm syncVer chỉ để ép remount đúng 1 lần
+                        // ngay sau khi bật (ô dùng defaultValue/uncontrolled nên cần đổi key mới nhận defaultValue mới), gõ tay bình
+                        // thường sau đó không đổi syncVer nên không bị remount/mất con trỏ giữa chừng.
                         const tipF = fld0('Nội dung Tooltip ghi chú giá', h('div',null,
-                          autoSync
-                            ? h(DS.Input,{key:'pt'+tab.id+selIdx+'-locked',value:sel.priceTooltip||'',disabled:true})
-                            : h(DS.Input,{key:'pt'+tab.id+selIdx,defaultValue:sel.priceTooltip||'',placeholder:'VD: Giá đã gồm VAT, có thể thay đổi theo khu vực',onChange:e=>this.updPkg(tab.id,selIdx,{priceTooltip:e.target.value})}),
-                          autoSync
-                            ? h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'lock-01-line',size:12}), 'Đang đồng bộ tự động từ Nội dung sản phẩm.')
-                            : h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4}},'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.')
+                          h(DS.Input,{key:'pt'+tab.id+selIdx+'-'+(sel.syncVer||0),defaultValue:sel.priceTooltip||'',placeholder:'VD: Giá đã gồm VAT, có thể thay đổi theo khu vực',onChange:e=>this.updPkg(tab.id,selIdx,{priceTooltip:e.target.value})}),
+                          h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4}},'Hiển thị khi khách hover hoặc click icon (ⓘ) cạnh giá trên Website/App.')
                         ));
                         const priceRow = g2(priceF, tipF);
                         // Card_3 (CFG.subText): "Nội dung phụ" đứng trên hàng giá (đúng thứ tự trên card: tên → nội dung phụ → giá).
@@ -15085,13 +15102,10 @@ class Component extends DCLogic {
                     grp(h(React.Fragment,null,'Nội dung gói bán',star), autoBadge,
                       CFG.richFeatures
                         ? fld(null, h(PkgRichText,{key:'rt'+tab.id+selIdx,html:sel.featuresHtml||'',onChange:html=>this.updPkg(tab.id,selIdx,{featuresHtml:html})}), E('features'), {mb:0})
+                        // KHÔNG khoá khi autoSync bật — xem ghi chú syncVer tại tipF phía trên, áp dụng tương tự cho ô này.
                         : h('div',null,
-                            autoSync
-                              ? h('div',{style:{marginBottom:0}}, h(DS.Textarea,{key:'ft'+tab.id+selIdx+'-locked',rows:3,value:sel.features||'',disabled:true}))
-                              : fld(null, h(DS.Textarea,{key:'ft'+tab.id+selIdx,rows:3,defaultValue:sel.features,placeholder:'Router Wi-Fi miễn phí\nHỗ trợ 24/7\nLắp đặt trong ngày',onChange:e=>this.updPkg(tab.id,selIdx,{features:e.target.value})}), E('features'), {mb:0}),
-                            h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}},
-                              h(DS.Icon,{name:autoSync?'lock-01-line':'info-circle-line',size:12,color:'var(--color-text-subtle)'}),
-                              autoSync ? 'Đang đồng bộ tự động từ Nội dung sản phẩm.' : 'Mỗi dòng là 1 mục — xuống dòng bằng Enter, không phải word-wrap'))
+                            fld(null, h(DS.Textarea,{key:'ft'+tab.id+selIdx+'-'+(sel.syncVer||0),rows:3,defaultValue:sel.features,placeholder:'Router Wi-Fi miễn phí\nHỗ trợ 24/7\nLắp đặt trong ngày',onChange:e=>this.updPkg(tab.id,selIdx,{features:e.target.value})}), E('features'), {mb:0}),
+                            h('div',{style:{fontSize:11,color:'var(--color-text-subtle)',marginTop:4,display:'flex',alignItems:'center',gap:4}}, h(DS.Icon,{name:'info-circle-line',size:12,color:'var(--color-text-subtle)'}), 'Mỗi dòng là 1 mục — xuống dòng bằng Enter, không phải word-wrap'))
                     ),
 
                     grp('Nút kêu gọi hành động (CTA)', null,
@@ -19918,7 +19932,7 @@ class Component extends DCLogic {
       render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
         h('div', { style: { display: 'flex', justifyContent: 'center', padding: '12px 0' } }, h(DS.Avatar, { name: r.name, src: r.avatar || undefined, size: 'xl' })),
         this.detailRow('Tên hệ thống', r.name),
-        this.detailRow('Tên hiển thị trên giao diện Web', r.displayName || r.name),
+        this.detailRow('Tên hiển thị web', r.displayName || r.name),
         this.detailRow('Giới thiệu bản thân', r.bio),
         this.detailRow('Mạng xã hội', socials.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...socials.map(p => h('div', { key: p.key, style: { display: 'flex', gap: 8, alignItems: 'baseline' } },
           h('span', { style: { fontWeight: 600, minWidth: 72, flexShrink: 0 } }, p.label),
@@ -19985,7 +19999,7 @@ class Component extends DCLogic {
               h(DS.Button, { level: 'secondary', leadingIcon: 'upload-01-line', onClick: pickAvatar }, 'Tải ảnh'))))),
           h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 } },
             this.field('Tên hệ thống', h(DS.Input, { value: d.name, disabled: true, readOnly: true })),
-            this.field('Tên hiển thị trên giao diện Web', h(DS.Input, { value: d.displayName, placeholder: 'Tên hiển thị ra trang tin tức', onChange: e => setD({ displayName: e.target ? e.target.value : e }) }), true)
+            this.field('Tên hiển thị web', h(DS.Input, { value: d.displayName, placeholder: 'Tên hiển thị ra trang tin tức', onChange: e => setD({ displayName: e.target ? e.target.value : e }) }))
           )
         ),
         section(2, 'file-doc-line', 'Giới thiệu',
