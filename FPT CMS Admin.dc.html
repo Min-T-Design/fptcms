@@ -4405,13 +4405,30 @@ class Component extends DCLogic {
     const applyCameraRange = patch => this.setState(st => ({
       checkoutSharedDraft: { ...st.checkoutSharedDraft, [cid]: { ...((st.checkoutSharedDraft || {})[cid]), [mainTab]: { ...sharedDraft, ...patch } } }
     }));
-    const updateDraftContentRange = range => isCameraMain ? applyCameraRange({ contentRange: range }) : applyDraft({ ...sharedDraft, contentRange: range });
-    const updateDraftContentRangeMode = mode => {
-      const patch = { contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : (sharedDraft.contentRange || {}) };
-      isCameraMain ? applyCameraRange(patch) : applyDraft({ ...sharedDraft, ...patch });
+    // ── Tab con của "Gói Internet": "Nội dung ưu đãi" vs "Thiết bị đi kèm & Dịch vụ bổ sung" (SKU và gói SA chỉ có Nội dung ưu đãi) ──
+    const contentTab = ((this.state.checkoutContentTab || {})[cid]) || 'offers';
+    const setContentTab = tab => this.setState(st => ({ checkoutContentTab: { ...st.checkoutContentTab, [cid]: tab } }));
+    const contentTabDefs = [
+      { v: 'offers', l: 'Nội dung ưu đãi' },
+      { v: 'bundled', l: 'Thiết bị đi kèm & Dịch vụ bổ sung' },
+    ];
+    const effectiveContentTab = isInternetMain ? contentTab : 'offers';
+
+    const isBundledTab = effectiveContentTab === 'bundled';
+    const bundledRangeKey = 'checkoutBundledRange_' + cid;
+    const bundledSchedule = this.state[bundledRangeKey] || { contentRangeMode: 'always', contentRange: { start: null, end: null } };
+    const schedule = isBundledTab ? bundledSchedule : sharedDraft;
+    const contentRangeMode = schedule.contentRangeMode || 'always';
+    const contentRange = schedule.contentRange || {};
+    const updateSchedule = patch => {
+      if (isBundledTab) this.setState({ [bundledRangeKey]: { ...bundledSchedule, ...patch } });
+      else if (isCameraMain) applyCameraRange(patch);
+      else applyDraft({ ...sharedDraft, ...patch });
     };
-    const contentRangeMode = sharedDraft.contentRangeMode || 'always';
-    const contentRange = sharedDraft.contentRange || {};
+    const updateDraftContentRange = range => updateSchedule({ contentRange: range });
+    const updateDraftContentRangeMode = mode => updateSchedule({
+      contentRangeMode: mode, contentRange: mode === 'always' ? { start: null, end: null } : contentRange
+    });
     const contentRangeMissing = contentRangeMode === 'schedule' && !(contentRange.start && contentRange.end);
     const contentRangeEndPast = contentRangeMode === 'schedule' && contentRange.end && new Date(contentRange.end).getTime() <= Date.now();
     const contentRangeInvalid = contentRangeMissing || contentRangeEndPast;
@@ -4435,7 +4452,7 @@ class Component extends DCLogic {
             })
           ),
           showErr && h('div', { className: 'fpt-req-err-msg' }, contentRangeMissing ? 'Trường bắt buộc — vui lòng chọn thời gian bắt đầu và kết thúc.' : 'Thời gian kết thúc phải sau thời điểm hiện tại.'),
-          h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới.')
+          h('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', marginTop: 4 } }, isBundledTab ? 'Áp dụng chung cho thiết bị đi kèm và dịch vụ bổ sung của kênh này.' : 'Áp dụng chung cho tag line & nội dung ưu đãi của tất cả chu kỳ bên dưới.')
         )
       );
     };
@@ -4452,15 +4469,6 @@ class Component extends DCLogic {
       { value: 'sa', label: 'Gói SA', iconKey: 'sa' },
       { value: 'other', label: 'Thiết bị khác', iconKey: 'other' },
     ];
-    // ── Tab con của "Gói Internet": "Nội dung ưu đãi" vs "Thiết bị đi kèm & Dịch vụ bổ sung" (SKU và gói SA chỉ có Nội dung ưu đãi) ──
-    const contentTab = ((this.state.checkoutContentTab || {})[cid]) || 'offers';
-    const setContentTab = tab => this.setState(st => ({ checkoutContentTab: { ...st.checkoutContentTab, [cid]: tab } }));
-    const contentTabDefs = [
-      { v: 'offers', l: 'Nội dung ưu đãi' },
-      { v: 'bundled', l: 'Thiết bị đi kèm & Dịch vụ bổ sung' },
-    ];
-    const effectiveContentTab = isInternetMain ? contentTab : 'offers';
-
     // ── Item thiết bị đi kèm / dịch vụ bổ sung — đồng bộ từ QLCS, chỉ sửa icon, mô tả & hiển thị Web ──
     const onBundledIconFile = (sku, field, i) => e => {
       const file = e.target.files && e.target.files[0];
@@ -4518,13 +4526,21 @@ class Component extends DCLogic {
         renderBundledSection('Dịch vụ bổ sung', sku, 'addons')
       )
     );
+    const renderNoCheckoutSkus = () => h('div', null,
+      !isChild
+        ? h(DS.Alert, { theme: 'warning', title: 'Bắt buộc chọn tối thiểu 1 SKU', style: { borderRadius: 10 } }, 'Vui lòng chọn ít nhất một gói cước ở danh sách bên trái để cấu hình nội dung.')
+        : h('div', { style: { padding: '30px 16px', textAlign: 'center', fontSize: 13, color: 'var(--color-text-subtle)', fontStyle: 'italic', border: '1px dashed var(--color-border)', borderRadius: 10 } },
+            'Chưa chọn gói nào — để trống → kế thừa Global.'
+          )
+    );
+
     const saveBundledConfig = () => this.toast('success', 'Đã lưu', 'Đã lưu thiết bị đi kèm & dịch vụ bổ sung cho ' + selectedSkus.length + ' gói.');
 
     // ── Đếm thay đổi chưa lưu + Lưu/Hủy cho tab đang mở — hiển thị trên thanh tiêu đề "Tất cả các kênh (Global)" (xem renderCheckoutChannel) ──
     // Dữ liệu được sửa trực tiếp vào state nên cần mốc "đã lưu" (baseline): chụp lần đầu mỗi gói được chọn xuất hiện, cập nhật lại khi Lưu, khôi phục khi Hủy.
     // Đơn vị đếm: mỗi trường/dòng ưu đãi/chu kỳ bị đổi = 1 thay đổi (cùng 1 chỉnh sửa áp dụng cho nhiều gói chỉ tính 1); mô tả thiết bị/dịch vụ tính riêng từng gói.
-    if (!isChild && selectedSkus.length > 0) {
-      const ckBase = this._ckBase = this._ckBase || { offers: {}, bundled: {}, cameraRange: {} };
+    if (!isChild && (selectedSkus.length > 0 || isBundledTab)) {
+      const ckBase = this._ckBase = this._ckBase || { offers: {}, bundled: {}, bundledRange: {}, cameraRange: {} };
       const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
       const diffPaths = (a, b, path, out) => {
         if (Array.isArray(a) || Array.isArray(b)) {
@@ -4554,6 +4570,7 @@ class Component extends DCLogic {
       if (isOffersScope && isCameraMain && !(cid in ckBase.cameraRange)) {
         ckBase.cameraRange[cid] = clone({ contentRangeMode: sharedDraft.contentRangeMode, contentRange: sharedDraft.contentRange });
       }
+      if (isBundledTab && !(cid in ckBase.bundledRange)) ckBase.bundledRange[cid] = clone(bundledSchedule);
       const changed = new Set();
       if (isOffersScope && isCameraMain) {
         // Camera: mỗi gói đã chọn có nội dung Gói Cloud riêng → đếm cộng dồn theo từng gói; Thời gian áp dụng
@@ -4564,10 +4581,12 @@ class Component extends DCLogic {
         // Nội dung ưu đãi: 1 bộ chỉnh sửa chung cho mọi gói chọn → đếm khác biệt của form đang hiển thị so với mốc đã lưu của gói đầu tiên (không cộng dồn theo từng gói).
         diffPaths(ckBase.offers[cid + '|' + selectedSkus[0].code], sharedDraft, 'o', changed);
       } else {
+        diffPaths(ckBase.bundledRange[cid], bundledSchedule, 'range', changed);
         selectedSkus.forEach(sk => BFIELDS.forEach(f => diffPaths(ckBase.bundled[sk.code + '|' + f], this.getSkuConfigItems(sk, f), sk.code + '.' + f, changed)));
       }
       const changeCount = changed.size;
       const commitBase = () => {
+        if (isBundledTab) ckBase.bundledRange[cid] = clone(bundledSchedule);
         selectedSkus.forEach(sk => {
           if (isOffersScope) ckBase.offers[cid + '|' + sk.code] = clone(cyclesMap[sk.code] || defaultEntryFor());
           else BFIELDS.forEach(f => { ckBase.bundled[sk.code + '|' + f] = clone(this.getSkuConfigItems(sk, f)); });
@@ -4587,7 +4606,7 @@ class Component extends DCLogic {
             return { checkoutCycles: { ...st.checkoutCycles, [cid]: map }, checkoutSharedDraft: { ...st.checkoutSharedDraft, [cid]: drafts } };
           });
         } else {
-          const patch = {};
+          const patch = { [bundledRangeKey]: clone(ckBase.bundledRange[cid]) };
           selectedSkus.forEach(sk => BFIELDS.forEach(f => { patch['skuCfg_' + sk.code + '_' + f] = clone(ckBase.bundled[sk.code + '|' + f]); }));
           this.setState(patch);
         }
@@ -4597,8 +4616,7 @@ class Component extends DCLogic {
         count: changeCount,
         onSave: () => {
           // §14: nút Lưu không bao giờ bị disabled — validate trong onClick, chặn & báo lỗi tại chỗ.
-          // Nội dung hiển thị (contentRange) chỉ liên quan khi đang lưu nhánh ưu đãi (không phải Thiết bị đi kèm) và có tồn tại (không áp dụng cho "Thiết bị khác").
-          const contentCheck = isOffersScope && !isOtherMain && contentRangeInvalid;
+          const contentCheck = !isOtherMain && contentRangeInvalid;
           if (contentCheck || msgRangeInvalid) {
             this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: true } }));
             this.toast('danger', 'Thiếu thông tin', 'Vui lòng hoàn tất Thời gian áp dụng (Bắt đầu — Kết thúc) trước khi lưu.');
@@ -4886,25 +4904,15 @@ class Component extends DCLogic {
             )
           ),
 
-          // ── Phải: 1 bộ chỉnh sửa duy nhất, áp dụng đồng thời cho mọi gói đang được chọn ──
-          selectedSkus.length === 0
-            ? h('div', null,
-                !isChild
-                  ? h(DS.Alert, { theme: 'warning', title: 'Bắt buộc chọn tối thiểu 1 SKU', style: { borderRadius: 10 } }, 'Vui lòng chọn ít nhất một gói cước ở danh sách bên trái để cấu hình nội dung.')
-                  : h('div', { style: { padding: '30px 16px', textAlign: 'center', fontSize: 13, color: 'var(--color-text-subtle)', fontStyle: 'italic', border: '1px dashed var(--color-border)', borderRadius: 10 } },
-                      'Chưa chọn gói nào — để trống → kế thừa Global.'
-                    )
-              )
-            : effectiveContentTab !== 'offers'
-            ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 } },
-                selectedSkus.map(sku => renderBundledSkuCard(sku))
-              )
+          // ── Phải: Khung cấu hình cho các gói đang chọn ──
+          selectedSkus.length === 0 && !isBundledTab
+            ? renderNoCheckoutSkus()
             : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
-                showOverwriteWarning && !isCameraMain && h(DS.Alert, { theme: 'warning', title: 'Chỉnh sửa sẽ ghi đè nội dung hiện có', style: { borderRadius: 10 } },
+                showOverwriteWarning && !isCameraMain && !isBundledTab && h(DS.Alert, { theme: 'warning', title: 'Chỉnh sửa sẽ ghi đè nội dung hiện có', style: { borderRadius: 10 } },
                   'Đang chọn ' + selectedSkus.length + ' gói, trong đó ' + selectedWithContent.length + ' gói (' + selectedWithContent.map(s => s.code).join(', ') + ') đã có nội dung ưu đãi. Mọi thay đổi bên dưới sẽ áp dụng đồng loạt và ghi đè — nội dung cũ của các gói này sẽ bị xóa.'
                 ),
                 h(DS.Card, { style: { padding: 0, overflow: 'hidden', borderRadius: 10 } },
-                  h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-alt)' } },
+                  selectedSkus.length > 0 && h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-alt)' } },
                     h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' } },
                       h('span', { style: { fontSize: 11.5, fontWeight: 700, color: 'var(--color-text-subtle)', marginRight: 2 } }, 'Áp dụng cho ' + selectedSkus.length + ' gói:'),
                       visibleSkus.map(s => h(DS.Tag, { key: s.code, color: 'var(--color-accent)', onClose: () => toggleSkuSelect(s.code) }, s.code)),
@@ -4918,7 +4926,16 @@ class Component extends DCLogic {
                       )
                     )
                   ),
-                  isCameraMain
+                  isBundledTab
+                    ? h('div', { style: { padding: 14 } },
+                        renderContentRangeField(),
+                        selectedSkus.length > 0
+                          ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+                              selectedSkus.map(sku => renderBundledSkuCard(sku))
+                            )
+                          : renderNoCheckoutSkus()
+                      )
+                    : isCameraMain
                     ? h('div', { style: { padding: 14 } },
                         renderContentRangeField(),
                         selectedSkus.map(sku => renderCameraSkuBlock(sku))
@@ -5010,7 +5027,7 @@ class Component extends DCLogic {
         h(DS.Button, {
           level: 'primary', leadingIcon: 'check-line',
           onClick: () => {
-            const contentCheck = effectiveContentTab === 'offers' && !isOtherMain && contentRangeInvalid;
+            const contentCheck = !isOtherMain && contentRangeInvalid;
             if (contentCheck || msgRangeInvalid) {
               this.setState(st => ({ checkoutSaveAttempted: { ...st.checkoutSaveAttempted, [cid]: true } }));
               this.toast('danger', 'Thiếu thông tin', 'Vui lòng hoàn tất Thời gian áp dụng (Bắt đầu — Kết thúc) trước khi lưu.');
