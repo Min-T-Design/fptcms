@@ -209,6 +209,27 @@
        DS.Input/DS.Textarea own their error visuals; do not paint the nested native input here. */
     .fpt-req-err-msg{margin-top:4px;font-size:13px;line-height:1.4;color:var(--color-danger-text);font-family:var(--font-sans, inherit)}
     .fpt-req-box-err{border-radius:8px}
+    .fpt-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+    .fpt-hi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--gap-lg)}
+    .fpt-hi-richtext img{max-width:100%;max-height:260px;vertical-align:middle}
+    .fpt-hi-product-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-md)}
+    @media(max-width:1000px){.fpt-hi-product-info{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:520px){.fpt-hi-product-info{grid-template-columns:minmax(0,1fr)}}
+    .fpt-hi-panel{display:flex;flex-direction:column;gap:var(--gap-md)}
+    .fpt-hi-editor .fpt-hi-toolbar{flex-wrap:wrap}
+    .fpt-hi-upload:focus-within{outline:2px solid var(--color-accent);outline-offset:2px}
+    .fpt-hi-table tr,.fpt-hi-table tr>td.fpt-table-sticky-col,.fpt-hi-table tr>td.fpt-table-sticky-inner{transition:background-color .18s var(--ease-standard,ease)}
+    .fpt-hi-sidebar{height:100%;flex:none}
+    .fpt-hi-sidebar>div{height:100%}
+    .fpt-hi-mobile-menu{display:none}
+    @media(max-width:760px){
+      .fpt-hi-shell .fpt-hi-sidebar{display:none}
+      .fpt-hi-shell .fpt-hi-sidebar.is-open{display:block;position:absolute;inset:60px auto 0 0;z-index:19;height:calc(100% - 60px)}
+      .fpt-hi-shell .fpt-hi-sidebar>div{height:100%}
+      .fpt-hi-shell .fpt-hi-mobile-menu{display:flex}
+      .fpt-hi-editor .fpt-hi-toolbar{gap:var(--gap-sm);padding-inline:var(--space-4)}
+    }
+
   </style>
 </helmet>
 <div id="fpt-cms">{{ app }}</div>
@@ -998,7 +1019,7 @@ class Component extends DCLogic {
     userMenuDir: 'down',
     channelMenu: false,
     channelMenuDir: 'down',
-    navOpen: { 'g-structure': true },
+    navOpen: { 'g-structure': true, 'g-hifpt': true },
     sidebarCollapsed: false,
     sidebarHovered: false,
     toasts: [],
@@ -1134,7 +1155,7 @@ class Component extends DCLogic {
     };
     const onDragMouseDown = (e) => {
       const el = e.currentTarget;
-      if (e.button !== 0) return;
+      if (e.button !== 0 || (el.classList.contains('fpt-hi-table') && e.target.closest('input, button, label, a, [draggable]'))) return;
       el._dragStartX = e.pageX;
       el._dragScrollLeft = el.scrollLeft;
       el._isDragging = false;
@@ -1170,6 +1191,7 @@ class Component extends DCLogic {
         if ((window.ZENKaizenDesignSystem_4069b4 || {}).Button) { clearInterval(this._poll); this.forceUpdate(); }
       }, 60);
     }
+    this.loadHiContent();
     // seed sku active states
     const a = {}; this.SKUS().forEach(s => a[s.code] = s.cms); this.setState({ skuActive: a });
     // deep-link: open a module directly via a pasted URL (#module=xxx, also accepts ?module=xxx)
@@ -1197,6 +1219,9 @@ class Component extends DCLogic {
     window.addEventListener('hashchange', this._onHashChange);
   }
   componentWillUnmount() {
+    clearTimeout(this._hiSearchTimer);
+    this._hiDb?.then(db => db.close(), () => {});
+    this._hiMediaUrls?.forEach(url => URL.revokeObjectURL(url));
     if (this._poll) clearInterval(this._poll);
     if (this._scrollObserver) this._scrollObserver.disconnect();
     if (this._onHashChange) window.removeEventListener('hashchange', this._onHashChange);
@@ -1278,6 +1303,10 @@ class Component extends DCLogic {
       { type: 'item', id: 'cms-display', label: 'Thông tin checkout', icon: 'settings-01-line' },
       { type: 'item', id: 'cms-payment', label: 'Phương thức Thanh toán', icon: 'file-check-line' },
       { type: 'item', id: 'badge-tag', label: 'Quản lý Badge/Tag', icon: 'stars-01-line' },
+      { type: 'group', id: 'g-hifpt', label: 'App Hi FPT', logo: 'assets/logo-hi-fpt.png', children: [
+        { id: 'hifpt-products', label: 'Nội dung sản phẩm Hi FPT' },
+        { id: 'hifpt-badges', label: 'Quản lý Badge/Tag Hi FPT' },
+      ].filter(item => this.hiPermission(item.id).view) },
       { type: 'cat', label: 'QUẢN LÝ NỘI DUNG (CMS)' },
       { type: 'group', id: 'g-structure', label: 'Cấu trúc Trang', icon: 'file-doc-line', children: [
         { id: 'urls', label: 'Quản lý URL' },
@@ -1310,11 +1339,12 @@ class Component extends DCLogic {
       { type: 'item', id: 'sales-report-online', label: 'Báo cáo đăng ký Online', icon: 'globe-01-line' },
       { type: 'cat', label: 'TÀI LIỆU' },
       { type: 'item', id: 'design-system', label: 'Thư viện Component', icon: 'dots-grid-line' },
-    ];
+    ].filter(item => item.type !== 'group' || item.children.length);
   }
   TITLES() {
     return {
       'dashboards': 'Dashboards', 'pdh-sku': 'Nội dung sản phẩm', 'badge-tag': 'Quản lý Badge/Tag', 'cms-display': 'Thông tin checkout',
+      'hifpt-products': 'Nội dung sản phẩm Hi FPT', 'hifpt-badges': 'Quản lý Badge/Tag Hi FPT',
       'cms-payment': 'Phương thức Thanh toán', 'urls': 'Quản lý URL', 'pages': 'Quản lý Trang (Pages)', 'sections': 'Quản lý Sections',
       'blocks': 'Quản lý Blocks', 'landing': 'Landing Page (LDP)', 'ldp-approval': 'Duyệt LDP', 'cms-menu': 'Quản lý Menu',
       'omisell-campaign': 'Quản lý chiến dịch',
@@ -1328,7 +1358,7 @@ class Component extends DCLogic {
 
   // ---------- infra ----------
   go(id) {
-    this.setState({ active: id, userMenu: false, channelMenu: false, _contentKey: (this.state._contentKey || 0) + 1 });
+    this.setState({ active: id, userMenu: false, channelMenu: false, hiMobileMenu: false, _contentKey: (this.state._contentKey || 0) + 1 });
     try { history.replaceState(null, '', '#module=' + id); } catch (e) {}
   }
   // Sao chép văn bản vào clipboard (có fallback execCommand) + toast kết quả. Dùng chung cho link module và link ảnh đã tải lên.
@@ -1397,11 +1427,12 @@ class Component extends DCLogic {
     if (!DS.Button) {
       return h('div', { style: { height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-subtle)', fontSize: 14 } }, 'Đang tải FPT Design System…');
     }
-    return h('div', { className: 'fpt-scroll', style: { display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--color-bg)' } },
-      this.renderSidebar(),
+    const hi = this.state.active === 'hifpt-products' || this.state.active === 'hifpt-badges';
+    return h('div', { className: hi ? 'fpt-scroll fpt-hi-shell' : 'fpt-scroll', style: { display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--color-bg)' } },
+      hi ? h('div', { className: 'fpt-hi-sidebar' + (this.state.hiMobileMenu ? ' is-open' : '') }, this.renderSidebar()) : this.renderSidebar(),
       h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 } },
         this.renderTopbar(),
-        h('div', { key: this.state._contentKey || 0, className: 'fpt-scroll fpt-content-anim', style: { flex: 1, overflow: 'auto', padding: '24px 28px' } }, this.renderContent())
+        h('div', { key: this.state._contentKey || 0, className: 'fpt-scroll fpt-content-anim', style: { flex: 1, overflow: 'auto', padding: '24px 28px' }, ref: node => { this._mainContent = node; } }, this.renderContent())
       ),
       this.renderToasts(),
       this.renderDrawer(),
@@ -1459,6 +1490,10 @@ class Component extends DCLogic {
         (c.id === 'ldp-approval' && count) ? h('span', { style: { flexShrink: 0, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: 'var(--color-accent)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 } }, count) : null
       );
     };
+    const groupIcon = (group, size, active) => group.logo
+      ? h('span', { style: { position: 'relative', width: size, height: size, overflow: 'hidden', flexShrink: 0 } },
+          h('img', { src: group.logo, alt: '', style: { position: 'absolute', top: '4%', left: '-18%', width: '136%', height: 'auto', maxWidth: 'none' } }))
+      : h(DS.Icon, { name: group.icon, size, color: active ? 'var(--color-accent)' : 'var(--color-text-subtle)' });
     const nodes = [];
     this.NAV().forEach((n, i) => {
       if (n.type === 'cat') nodes.push(h('div', { key: 'c' + i, style: { fontSize: 11.5, fontWeight: 700, letterSpacing: '.06em', color: 'var(--color-text-subtle)', padding: '16px 22px 8px' } }, n.label.toUpperCase()));
@@ -1468,8 +1503,8 @@ class Component extends DCLogic {
         const hasActive = n.children.some(c => c.id === this.state.active);
         nodes.push(h('div', { key: n.id, className: 'fpt-navitem fpt-sidebar-item', onClick: () => this.toggleGroup(n.id),
           style: { display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', padding: '9px 12px', margin: '1px 10px', borderRadius: 10, fontSize: 14, fontWeight: 700, color: 'var(--color-text)', background: 'transparent' } },
-          h(DS.Icon, { name: n.icon, size: 20, color: hasActive ? 'var(--color-accent)' : 'var(--color-text-subtle)' }),
-          h('span', { style: { flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, n.label),
+          groupIcon(n, 20, hasActive),
+          h('span', { title: n.label, style: { flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, n.label),
           h('span', { className: 'fpt-chevron' + (open ? ' fpt-chevron-open' : '') }, h(DS.Icon, { name: 'chevron-down-line', size: 18, color: 'var(--color-text-subtle)' }))
         ));
         if (open) nodes.push(h('div', { key: n.id + '-kids', style: { position: 'relative', margin: '0 10px 4px 28px', paddingLeft: 0, borderLeft: '2px solid var(--color-border)', animation: 'fptNavGroup .2s cubic-bezier(.2,0,0,1)' } },
@@ -1483,7 +1518,7 @@ class Component extends DCLogic {
       this.NAV().forEach((n, ni) => {
         if (n.type === 'cat') ci.push(h('div', { key: 'sep'+ni, style: { height: 1, margin: '8px 10px', background: 'var(--color-border)' } }));
         else if (n.type === 'item') { const on = this.state.active === n.id; ci.push(h('div', { key: n.id, className: 'fpt-navitem', onClick: () => this.go(n.id), style: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: 42, margin: '2px 8px', borderRadius: 9, cursor: 'pointer', background: on ? 'var(--color-accent-bg)' : 'transparent' } }, h(DS.Icon, { name: n.icon, size: 22, color: on ? 'var(--color-accent)' : 'var(--color-text-subtle)' }))); }
-        else if (n.type === 'group') { const ha = n.children.some(c => c.id === this.state.active); ci.push(h('div', { key: n.id, className: 'fpt-navitem', onClick: () => this.go(n.children[0].id), style: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: 42, margin: '2px 8px', borderRadius: 9, cursor: 'pointer', background: ha ? 'var(--color-accent-bg)' : 'transparent' } }, h(DS.Icon, { name: n.icon, size: 22, color: ha ? 'var(--color-accent)' : 'var(--color-text-subtle)' }))); }
+        else if (n.type === 'group') { const ha = n.children.some(c => c.id === this.state.active); ci.push(h('div', { key: n.id, className: 'fpt-navitem', onClick: () => this.go(n.children[0].id), style: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: 42, margin: '2px 8px', borderRadius: 9, cursor: 'pointer', background: ha ? 'var(--color-accent-bg)' : 'transparent' } }, groupIcon(n, 22, ha))); }
       });
       return h('div', { style: { position: 'relative', flexShrink: 0 }, onMouseEnter: () => this.setState({ sidebarHovered: true }), onMouseLeave: () => this.setState({ sidebarHovered: false }) },
         h('div', { style: { width: 64, background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', overflow: 'hidden', height: '100%', animation: 'fptFade .18s cubic-bezier(.2,0,0,1)' } },
@@ -1521,6 +1556,10 @@ class Component extends DCLogic {
     const cur = channels.find(c => c.id === this.state.channel) || channels[1];
     return h('div', { style: { height: 60, flexShrink: 0, background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 28px', position: 'relative', zIndex: 20 } },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
+        (this.state.active === 'hifpt-products' || this.state.active === 'hifpt-badges') && h('div', { className: 'fpt-hi-mobile-menu' },
+          h(DS.IconButton, { icon: 'menu-01-line', label: 'Menu CMS', level: 'tertiary', size: 'sm', 'aria-expanded': !!this.state.hiMobileMenu,
+            onClick: () => this.setState(state => ({ hiMobileMenu: !state.hiMobileMenu })) })
+        ),
         h('h1', { style: { fontSize: 18, fontWeight: 700, margin: 0, letterSpacing: '-.01em' } }, this.TITLES()[this.state.active] || ''),
         h('button', {
           onClick: () => this.copyModuleLink(),
@@ -1588,6 +1627,8 @@ class Component extends DCLogic {
       case 'dashboards': return this.renderDashboard();
       case 'pdh-sku': return this.renderSku();
       case 'badge-tag': return this.renderBadgeTag();
+      case 'hifpt-products': return this.renderHiModule('hifpt-products', () => this.renderHiProducts());
+      case 'hifpt-badges': return this.renderHiModule('hifpt-badges', () => this.renderBadgeTag(true));
       case 'cms-display': return this.renderCheckout();
       case 'cms-payment': return this.renderPayment();
       case 'urls': return this.renderUrls();
@@ -2654,7 +2695,13 @@ class Component extends DCLogic {
         displayName: 'Internet Giga', slug: 'internet-giga',
         tags: ['bestseller'], tagText: 'HOT', tagColor: '#ef4444', tagTextColor: '#ffffff',
         priceTooltip: 'Mức giá bao gồm VAT và có thể được thay đổi theo khu vực và thời điểm. Giá chưa bao gồm phí thuê thiết bị đầu cuối, phí thu tiền tận nhà và các dịch vụ gia tăng khác.',
-        bundledFee: '', attributes: [], bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: '', included: true }],
+        bundledFee: '',
+        attributes: [
+          { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '150 Mbps', featured: true },
+          { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '150 Mbps', featured: false },
+          { icon: 'settings-01-line', name: 'Công nghệ', value: 'Cáp quang GPON', featured: false },
+        ],
+        bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: '', included: true }],
         privTitle: 'Đặc quyền Internet Giga', privileges: [{ icon: 'zap-line', title: 'Tốc độ vượt trội', content: 'Tốc độ 150Mbps ổn định.' }],
         pkgDesc: '150Mbps ổn định\nModem Wi-Fi 6 miễn phí',
         shortDesc: 'Gói Internet Giga tốc độ 150Mbps.',
@@ -2667,6 +2714,7 @@ class Component extends DCLogic {
         priceTooltip: 'Mức giá bao gồm VAT và có thể được thay đổi theo khu vực và thời điểm. Giá chưa bao gồm phí thuê thiết bị đầu cuối, phí thu tiền tận nhà và các dịch vụ gia tăng khác.',
         bundledFee: '', attributes: [
           { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '1 Gbps', featured: true },
+          { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '150 Mbps', featured: true },
           { icon: 'star-01-line', name: 'Ưu tiên băng thông', value: 'Có', featured: false },
         ], bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: '', included: true }, { rawName: 'FPTPLAY_VIP_ADDON', name: 'FPT Play VIP', tooltip: '', included: false }],
         privTitle: 'Đặc quyền Internet Sky',
@@ -2682,14 +2730,21 @@ class Component extends DCLogic {
       { id: 'INT-SKY__tdw', skuCode: 'INT-SKY', channel: 'tdw', status: 'inactive', packageType: 'Dịch vụ',
         displayName: 'Internet Sky', slug: 'internet-sky',
         tags: [], tagText: '', tagColor: '#ef4444', tagTextColor: '#ffffff', priceTooltip: '',
-        bundledFee: '', attributes: [], bundledProducts: [], privTitle: '', privileges: [],
+        bundledFee: '', attributes: [
+          { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '1 Gbps', featured: true },
+          { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '150 Mbps', featured: false },
+        ], bundledProducts: [], privTitle: '', privileges: [],
         pkgDesc: '', shortDesc: '', longDesc: '', promoIcon: 'star-01-line', promoList: [], videos: [], faqCat: '', faqList: [], midBanners: [],
         createdAt: '28/04/2026 08:31', createdBy: 'Trần Minh Khoa', updatedAt: '28/04/2026 08:31', updatedBy: 'Trần Minh Khoa' },
       { id: 'INT-META__fptvn', skuCode: 'INT-META', channel: 'fptvn', status: 'active', packageType: 'Dịch vụ',
         displayName: 'Internet Meta - Chuẩn Wi-Fi 6E', slug: 'internet-meta',
         tags: ['new', 'recommended'], tagText: 'MỚI', tagColor: '#10b981', tagTextColor: '#ffffff',
         priceTooltip: 'Mức giá bao gồm VAT và có thể được thay đổi theo khu vực và thời điểm. Giá chưa bao gồm phí thuê thiết bị đầu cuối, phí thu tiền tận nhà và các dịch vụ gia tăng khác.',
-        bundledFee: '', attributes: [{ icon: 'stars-01-line', name: 'Chuẩn Wi-Fi', value: 'Wi-Fi 6E', featured: true }], bundledProducts: [{ rawName: 'DEVICE_WIFI6E_STD', name: 'Thiết bị Wi-Fi 6E', tooltip: '', included: true }],
+        bundledFee: '', attributes: [
+          { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '1 Gbps', featured: true },
+          { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '1 Gbps', featured: true },
+          { icon: 'stars-01-line', name: 'Chuẩn Wi-Fi', value: 'Wi-Fi 6E', featured: false },
+        ], bundledProducts: [{ rawName: 'DEVICE_WIFI6E_STD', name: 'Thiết bị Wi-Fi 6E', tooltip: '', included: true }],
         privTitle: 'Đặc quyền Internet Meta', privileges: [{ icon: 'stars-01-line', title: 'Công nghệ mới nhất', content: 'Chuẩn Wi-Fi 6E băng tần 6GHz.' }],
         pkgDesc: 'Chuẩn Wi-Fi 6E băng tần 6GHz\nThiết bị đi kèm miễn phí',
         shortDesc: 'Internet Meta tích hợp thiết bị Wi-Fi 6E thế hệ mới.',
@@ -2765,6 +2820,22 @@ class Component extends DCLogic {
         longDesc: 'Kho nội dung khổng lồ: Trọn bộ kênh HBO, K+, FPT Play và VTV Cab cùng hàng ngàn phim, show giải trí bản quyền.\nXem đa thiết bị: Đăng nhập cùng lúc trên tối đa 2 thiết bị — Smart TV, điện thoại, máy tính bảng.\nChất lượng Full HD/4K: Trải nghiệm hình ảnh sắc nét Full HD hoặc 4K tùy nội dung, không quảng cáo gián đoạn.',
         promoIcon: 'star-01-line', promoList: [], videos: [], faqCat: '', faqList: [], midBanners: [],
         createdAt: '18/05/2026 15:30', createdBy: 'Nguyễn Thị Thùy', updatedAt: '18/05/2026 15:30', updatedBy: 'Nguyễn Thị Thùy' },
+      { id: 'SA-SMAX__hifpt', skuCode: 'SA-SMAX', channel: 'hifpt', status: 'active', packageType: 'SA',
+        displayName: 'FPT Play SMax', slug: 'fpt-play-smax',
+        tags: [], tagText: '', tagColor: '#3b82f6', tagTextColor: '#ffffff', priceTooltip: '',
+        bundledFee: '',
+        attributes: [
+          { icon: 'stars-01-line', name: 'Kho nội dung', value: 'HBO, K+, FPT Play, VTV Cab', featured: true },
+          { icon: 'user-circle-line', name: 'Số thiết bị xem cùng lúc', value: 'Tối đa 2 thiết bị', featured: false },
+          { icon: 'eye-line', name: 'Chất lượng hình ảnh', value: 'Full HD / 4K (tùy nội dung)', featured: false },
+        ],
+        bundledProducts: [], privTitle: 'Đặc quyền FPT Play SMax',
+        privileges: [
+          'Kho nội dung khổng lồ: HBO, K+, FPT Play và nhiều kênh khác',
+          'Xem đa thiết bị: Đăng nhập cùng lúc trên TV, điện thoại, máy tính bảng',
+        ],
+        pkgDesc: '', shortDesc: '', longDesc: '', promoIcon: 'star-01-line', promoList: [], videos: [], faqCat: '', faqList: [], midBanners: [],
+        createdAt: '18/05/2026 15:31', createdBy: 'Nguyễn Thị Thùy', updatedAt: '18/05/2026 15:31', updatedBy: 'Nguyễn Thị Thùy' },
       { id: 'DEV-WIFI7__fptvn', skuCode: 'DEV-WIFI7', channel: 'fptvn', status: 'draft', packageType: 'Thiết bị',
         displayName: 'Router Wi-Fi 7 - Chuẩn kết nối tương lai', slug: 'router-wifi-7',
         tags: ['new'], tagText: 'MỚI', tagColor: '#10b981', tagTextColor: '#ffffff', priceTooltip: '',
@@ -2788,7 +2859,10 @@ class Component extends DCLogic {
       { id: 'INT-LUX500__tdw', skuCode: 'INT-LUX500', channel: 'tdw', status: 'active', packageType: 'Dịch vụ',
         displayName: 'Internet LUX 500', slug: 'internet-lux-500',
         tags: [], tagText: '', tagColor: '#ef4444', tagTextColor: '#ffffff', priceTooltip: '',
-        bundledFee: '', attributes: [], bundledProducts: [], privTitle: '', privileges: [],
+        bundledFee: '', attributes: [
+          { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '500 Mbps', featured: true },
+          { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '500 Mbps', featured: false },
+        ], bundledProducts: [], privTitle: '', privileges: [],
         pkgDesc: '', shortDesc: '', longDesc: '', promoIcon: 'star-01-line', promoList: [], videos: [], faqCat: '', faqList: [], midBanners: [],
         createdAt: '18/05/2026 16:20', createdBy: 'Admin User', updatedAt: '18/05/2026 16:20', updatedBy: 'Admin User' },
       { id: 'TV-BOXS4K__fptvn', skuCode: 'TV-BOXS4K', channel: 'fptvn', status: 'active', packageType: 'Thiết bị',
@@ -2921,7 +2995,7 @@ class Component extends DCLogic {
     const sourceF = this.state.skuSourceFilter || 'all';
     const routeQ = (this.state.skuRouteSearch || '').trim().toLowerCase();
     const skuByCode = new Map(this.SKUS().map(s => [s.code, s]));
-    const all = this.PKG_CONTENTS();
+    const all = this.PKG_CONTENTS().filter(r => r.channel === 'fptvn');
     const data = all.filter(r => {
       const sku = skuByCode.get(r.skuCode);
       const matchQ = !q || (r.displayName + ' ' + this.PKG_CHANNEL_NAME_OF(r) + ' ' + r.skuCode + ' ' + (sku ? sku.name : '')).toLowerCase().includes(q);
@@ -2939,11 +3013,7 @@ class Component extends DCLogic {
       { key: 'name', header: 'Tên hệ thống', width: 300,
         render: (_, r) => {
           const sku = skuByCode.get(r.skuCode);
-          return h('div', null,
-            h('span', { style: { fontWeight: 600 } }, r.displayName || (sku ? sku.name : r.skuCode)),
-            h('div', { style: { fontFamily: 'var(--font-dev)', fontSize: 11.5, color: 'var(--color-accent-text)', marginTop: 2, fontWeight: 500 } },
-              r.skuCode)
-          );
+          return h('span', { style: { fontWeight: 600 } }, r.displayName || (sku ? sku.name : r.skuCode));
         } },
       { key: 'channelName', header: 'Tên hiển thị', width: 300,
         render: (_, r) => h('span', { style: { fontWeight: 600 } }, this.PKG_CHANNEL_NAME_OF(r) || '—') },
@@ -3168,17 +3238,20 @@ class Component extends DCLogic {
     );
   }
 
+  productEditorTabs(attributesTab) {
+    return [
+      { value: attributesTab, label: 'Đặc tính, Thiết bị', icon: 'star-01-line' },
+      { value: 'content', label: 'Quản lý Content', icon: 'file-doc-line' },
+    ];
+  }
+
   renderSkuEditor(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r;
     const back = () => this.setState({ skuEditor: undefined });
     const ch = r ? this.PKG_CHANNELS().find(c => c.id === r.channel) : null;
     const tab = this.state.skuEditorTab || 'attrs';
-    const tabs = [
-      { value: 'attrs', label: 'Đặc tính, Thiết bị', icon: 'star-01-line' },
-      { value: 'content', label: 'Quản lý Content', icon: 'file-doc-line' },
-      { value: 'faq', label: 'FAQ', icon: 'message-chat-circle-line' },
-    ];
+    const tabs = [...this.productEditorTabs('attrs'), { value: 'faq', label: 'FAQ', icon: 'message-chat-circle-line' }];
     let tabContent;
     if (tab === 'attrs') tabContent = this.renderSkuEditorAttrs(r);
     else if (tab === 'content') tabContent = this.renderSkuEditorContent(r);
@@ -3271,7 +3344,7 @@ class Component extends DCLogic {
   }
 
   // ---------- Card-style collapsible row used by "Quản lý Content" (rounded white pill, chevron only, no leading icon) ----------
-  collapsibleCard(stateKey, title, content) {
+  collapsibleCard(stateKey, title, content, keepMounted) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const open = this.state[stateKey] !== false;
     return h('div', { style: { background: 'var(--color-surface)', border: '1px solid var(--color-border-pale)', borderRadius: 14, boxShadow: '0px 1px 6px rgba(0,0,0,0.03), 0px 2px 12px rgba(16,24,40,0.05)', overflow: 'hidden' } },
@@ -3282,21 +3355,21 @@ class Component extends DCLogic {
         h(DS.Icon, { name: 'chevron-down-line', size: 15, color: 'var(--color-text-subtle)', style: { transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s', flexShrink: 0 } }),
         title
       ),
-      open && h('div', { style: { padding: '0 20px 20px' } }, content)
+      (open || keepMounted) && h('div', { hidden: !open, style: { padding: '0 20px 20px' } }, content)
     );
   }
 
   // ---------- Tab 1 helper: Thông tin sản phẩm (QLCS) subsection (part of "Đặc tính, Thiết bị") ----------
   // Modal cảnh báo trùng route name — "Xác nhận" (trái) chuyển route name từ gói cũ sang gói mới, "Hủy" (phải) giữ nguyên trạng thái lỗi.
-  askRouteTransfer(r, val) {
+  askRouteTransfer(r, val, appTransfer) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const owners = this.PKG_ROUTE_OWNERS(val, r.id);
+    const owners = appTransfer ? appTransfer.owners : this.PKG_ROUTE_OWNERS(val, r.id);
     if (!owners.length) return;
     const owner = owners[0];
     const ownerSkuObj = this.SKUS().find(s => s.code === owner.skuCode);
     const ownerChan = ownerSkuObj ? ownerSkuObj.source : (owner.displayName ? '' : owner.skuCode);
     const ownerName = owner.displayName || owner.skuCode;
-    const aff = this.PKG_ROUTE_AFFECTED(val, r.id);
+    const aff = appTransfer ? { blocks: [], ldps: [], checkoutDisplay: [], checkoutPromo: [], payment: [] } : this.PKG_ROUTE_AFFECTED(val, r.id);
     const { blocks, ldps, checkoutDisplay, checkoutPromo, payment } = aff;
     const checkoutCount = checkoutDisplay.length + checkoutPromo.length;
     const affModules = [
@@ -3326,16 +3399,16 @@ class Component extends DCLogic {
             h('div', { style: { fontSize: 14, lineHeight: 1.7, color: 'var(--color-danger-text)' } },
               'Nếu ',
               h('strong', { style: { fontWeight: 700 } }, 'Xác nhận áp dụng'),
-              ' route-name cho gói này, gói cũ sẽ bị gỡ route-name và bạn cần cập nhật lại gói mới thay thế gói cũ ở các nơi đang áp dụng',
-              affModules.length > 0
-                ? h('span', null, ' (', affModules.join(', '), ').')
-                : '.'
+              appTransfer
+                ? ' route-name cho gói này, gói cũ trên App Hi FPT sẽ bị gỡ route-name sau khi lưu.'
+                : ' route-name cho gói này, gói cũ sẽ bị gỡ route-name và bạn cần cập nhật lại gói mới thay thế gói cũ ở các nơi đang áp dụng' +
+                  (affModules.length ? ' (' + affModules.join(', ') + ').' : '.')
             ),
             // Nút hành động — §17 nghiêm trọng: nút chính trái, Hủy phải
             h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
               h(DS.Button, {
                 level: 'primary',
-                onClick: () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase(), pkgRouteDetailOpen: false })
+                onClick: appTransfer ? appTransfer.onConfirm : () => this.setState({ modal: null, pkgRouteConfirmed: val.toLowerCase(), pkgRouteDetailOpen: false })
               }, 'Xác nhận áp dụng'),
               h(DS.Button, { level: 'tertiary', onClick: () => { this.closeModal(); this.setState({ pkgRouteDetailOpen: false }); } }, 'Hủy')
             )
@@ -3358,6 +3431,19 @@ class Component extends DCLogic {
       )
     });
   }
+  productRouteField({ value, disabled, duplicate, missing, onChange, onCheck }) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    return h('div', { 'data-hi-field': 'routeName' },
+      this.field(h(React.Fragment, null, 'Route name ', h('span', { style: { color: 'var(--color-danger)' } }, '*')), h(DS.Input, {
+        'aria-label': 'Route name', 'aria-required': true, value, disabled, placeholder: 'VD: internet-giga',
+        error: duplicate ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : (missing ? 'Trường bắt buộc — vui lòng nhập route name.' : undefined),
+        onChange: e => onChange(e.target.value),
+        onKeyDown: e => { if (e.key === 'Enter') onCheck(); },
+        onBlur: onCheck,
+      })),
+      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } }, 'Vui lòng kiểm tra kỹ route name trước khi lưu.')
+    );
+  }
   qlcsField(label, value) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     return this.field(label, h(DS.Input, { value: value || '—', disabled: true }));
@@ -3377,16 +3463,10 @@ class Component extends DCLogic {
       this._routeAsked = v.toLowerCase();
       this.askRouteTransfer(r, v);
     };
-    const routeNameField = h('div', null,
-      this.field('Route name', h(DS.Input, {
-        value: routeVal, disabled: !r, placeholder: 'VD: internet-giga',
-        error: dup ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : (missing ? 'Trường bắt buộc — vui lòng nhập route name.' : undefined),
-        onChange: e => { const v = e && e.target ? e.target.value : e; this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
-        onKeyDown: e => { if (e.key === 'Enter') ask(); },
-        onBlur: () => ask()
-      }), true),
-      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } }, 'Vui lòng kiểm tra kỹ route name trước khi lưu.')
-    );
+    const routeNameField = this.productRouteField({
+      value: routeVal, disabled: !r, duplicate: dup, missing, onCheck: ask,
+      onChange: v => { this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
+    });
 
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
       h('div', { style: { fontSize: 14 } },
@@ -5534,7 +5614,7 @@ class Component extends DCLogic {
   // Nếu bảng còn có cột bật/tắt "Hoạt động"/"Hiển thị" (key 'active' | 'visible') thì Switch được GỘP vào chính cột này, đứng bên
   // trái icon: [Switch 36][gap 6][icon…] (cả cụm căn phải) — không còn cột "Bật/Tắt" riêng.
   // Hàm render gốc của từng module (switch, icon, tooltip, khóa quyền…) được gọi nguyên vẹn, không đổi chức năng.
-  stickyCols(columns, actAlign) {
+  stickyCols(columns, actAlign, splitToggle) {
     const h = React.createElement;
     const TOGGLE_KEYS = ['active', 'visible'];
     const act = columns.find(c => c.key === 'act');
@@ -5542,6 +5622,10 @@ class Component extends DCLogic {
     const tog = columns.find(c => TOGGLE_KEYS.includes(c.key));
     const rest = columns.filter(c => c !== act && c !== tog);
     const std = { sticky: true, fit: true, width: 56, align: actAlign || 'right', header: 'Thao tác' };
+    if (splitToggle) {
+      const label = h('span', { className: 'fpt-visually-hidden' }, 'Thao tác');
+      return [...rest, ...(tog ? [{ ...tog, header: 'Bật/Tắt', width: 76, align: 'center', sticky: true }] : []), { ...act, ...std, header: label }];
+    }
     if (!tog) return [...rest, { ...act, ...std }];
     const merged = {
       ...act, ...std,
@@ -5553,12 +5637,12 @@ class Component extends DCLogic {
     };
     return [...rest, merged];
   }
-  tbl(columns, data, rowKey, onRowClick, actAlign) {
+  tbl(columns, data, rowKey, onRowClick, actAlign, splitToggle) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const cols = this.stickyCols(columns, actAlign);
+    const cols = this.stickyCols(columns, actAlign, splitToggle);
     const minW = cols.reduce((s, c) => s + Math.max(c.width || 150, c.minWidth || 0), 0);
     return h('div', {
-      className: 'fpt-scroll fpt-drag-scroll',
+      className: 'fpt-scroll fpt-drag-scroll' + (splitToggle ? ' fpt-hi-table' : ''),
       style: { overflowX: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' },
       onScroll: e => { e.currentTarget.classList.toggle('fpt-table-scrolled', e.currentTarget.scrollLeft > 2); }
     },
@@ -5583,7 +5667,7 @@ class Component extends DCLogic {
       )
     );
   }
-  renderPagBar(total, key, label) {
+  renderPagBar(total, key, label, pageSizes = [5, 10, 20, 50]) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const pg = this.state[key + '_pg'] || 1;
     const sz = this.state[key + '_sz'] || 10;
@@ -5594,7 +5678,7 @@ class Component extends DCLogic {
       h('span', { style: { fontSize: 13, color: 'var(--color-text-subtle)', whiteSpace: 'nowrap' } }, 'Hiển thị ' + from + '–' + to + ' / ' + total + (label ? ' ' + label : '')),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
         h('span', { style: { fontSize: 13, color: 'var(--color-text-subtle)', whiteSpace: 'nowrap' } }, 'Hiển thị:'),
-        h(DS.Select, { size: 'sm', value: String(sz), options: [{ value: '5', label: '5 / trang' }, { value: '10', label: '10 / trang' }, { value: '20', label: '20 / trang' }, { value: '50', label: '50 / trang' }], onChange: v => this.setState({ [key + '_pg']: 1, [key + '_sz']: +v }), style: { minWidth: 120 } }),
+        h(DS.Select, { size: 'sm', value: String(sz), options: pageSizes.map(size => ({ value: String(size), label: size + ' / trang' })), onChange: v => this.setState({ [key + '_pg']: 1, [key + '_sz']: +v }), style: { minWidth: 120 } }),
         h(DS.Pagination, { page: pg, total: totalPages, onChange: p => this.setState({ [key + '_pg']: p }) })
       )
     );
@@ -5742,7 +5826,7 @@ class Component extends DCLogic {
     opts = opts || {};
     return h(FptCategoryTreePicker, { cats, selected, onChange, placeholder: opts.placeholder, searchPlaceholder: opts.searchPlaceholder });
   }
-  editorShell(title, subtitle, onBack, content, onSave, saveLabel, headerExtra, shellKey, saveDisabled) {
+  editorShell(title, subtitle, onBack, content, onSave, saveLabel, headerExtra, shellKey, saveDisabled, responsive) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     // CLAUDE.md §14 — block Save until every this.field(..., true)-marked field (wrapped via
     // this.reqFieldWrap above) is filled; show the error on the field itself, not just a toast.
@@ -5759,8 +5843,8 @@ class Component extends DCLogic {
       }
       onSave();
     } : undefined;
-    return h('div', { key: shellKey, ref: node => { this._editorShellRoot = node; }, style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-      h('div', { style: { position: 'sticky', top: -24, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 28px', background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', margin: '-24px -28px 0', boxShadow: '0 2px 8px rgba(0,0,0,0.10)' } },
+    return h('div', { key: shellKey, className: responsive ? 'fpt-hi-editor' : undefined, ref: node => { this._editorShellRoot = node; }, style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      h('div', { className: responsive ? 'fpt-hi-toolbar' : undefined, style: { position: 'sticky', top: -24, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 28px', background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', margin: '-24px -28px 0', boxShadow: '0 2px 8px rgba(0,0,0,0.10)' } },
         h(DS.Button, { level: 'tertiary', leadingIcon: 'arrow-left-line', size: 'sm', onClick: onBack }, 'Quay lại'),
         h('div', { style: { width: 1, height: 18, background: 'var(--color-border)', margin: '0 2px' } }),
         h('div', null,
@@ -11106,9 +11190,651 @@ class Component extends DCLogic {
     );
   }
 
+  // ===== Quản lý nội dung Hi FPT =====
+  hiPermission(module) {
+    return this.rbacPerm(this.TITLES()[module], this.state.currentRole);
+  }
+  hiDatabase() {
+    if (!this._hiDb) this._hiDb = new Promise((resolve, reject) => {
+      const request = indexedDB.open('fpt-cms-hifpt', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('content');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return this._hiDb;
+  }
+  // Demo data cho Quản lý Badge/Tag Hi FPT (chỉ phân loại Card gói/Trang chi tiết — xem badgeCategories(hi)); ghi một lần vào IndexedDB khi
+  // chưa có bản ghi 'badge' nào (lần mở đầu tiên), từ đó về sau coi như badge thật — sửa/xóa/thêm mới đều ghi đè bình thường qua changeHiBadge().
+  HI_BADGE_TAGS_SEED() { return [
+    { id: 'bdg-hi-extreme', name: 'SIÊU ƯU ĐÃI THÁNG 10 – GIẢM SỐC 50% CHO KHÁCH HÀNG ĐĂNG KÝ MỚI GÓI INTERNET TỐC ĐỘ CAO', bgColor: '#7c3aed', textColor: '#ffffff', status: 'active', categories: ['card', 'detail'], icon: null, iconPosition: 'left', createdAt: '27/10/2026 09:15', createdBy: 'Nguyễn Thị Thùy Linh Phương Anh', updatedAt: '27/10/2026 09:15', updatedBy: 'Nguyễn Thị Thùy Linh Phương Anh' },
+    { id: 'bdg-hi-hot', name: 'HOT', bgColor: '#ef4444', textColor: '#ffffff', status: 'active', categories: ['card', 'detail'], icon: null, iconPosition: 'left', createdAt: '02/05/2026 09:10', createdBy: 'Admin User', updatedAt: '20/05/2026 13:40', updatedBy: 'Admin User' },
+    { id: 'bdg-hi-new', name: 'MỚI', bgColor: '#10b981', textColor: '#ffffff', status: 'active', categories: ['card'], icon: null, iconPosition: 'left', createdAt: '28/04/2026 08:30', createdBy: 'Trần Minh Khoa', updatedAt: '28/04/2026 08:30', updatedBy: 'Trần Minh Khoa' },
+    { id: 'bdg-hi-sale', name: 'SALE', bgColor: '#f97316', textColor: '#ffffff', status: 'active', categories: ['card'], icon: null, iconPosition: 'left', createdAt: '10/05/2026 08:30', createdBy: 'Admin User', updatedAt: '10/05/2026 08:30', updatedBy: 'Admin User' },
+    { id: 'bdg-hi-toc-do', name: 'SIÊU TỐC ĐỘ', bgColor: '#3b82f6', textColor: '#ffffff', status: 'active', categories: ['detail'], icon: null, iconPosition: 'left', createdAt: '18/05/2026 15:30', createdBy: 'Nguyễn Thị Thùy', updatedAt: '18/05/2026 15:30', updatedBy: 'Nguyễn Thị Thùy' },
+    { id: 'bdg-hi-limited', name: 'GIỚI HẠN', bgColor: '#f59e0b', textColor: '#ffffff', status: 'inactive', categories: ['detail'], icon: null, iconPosition: 'left', createdAt: '05/03/2026 10:00', createdBy: 'Admin User', updatedAt: '05/03/2026 10:00', updatedBy: 'Admin User' },
+  ]; }
+  async loadHiContent() {
+    try {
+      const db = await this.hiDatabase();
+      const records = await new Promise((resolve, reject) => {
+        const request = db.transaction('content').objectStore('content').getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      if (!records.some(r => r.kind === 'badge')) {
+        await Promise.all(this.HI_BADGE_TAGS_SEED().map(badge => this.writeHiContent('badge', badge.id, badge)));
+        return this.loadHiContent();
+      }
+      this.setState({
+        hiBadgeTagListData: records.filter(r => r.kind === 'badge').map(r => r.value).reverse(),
+      });
+    } catch {
+      this.setState({ hiStorageError: true });
+    }
+  }
+  async writeHiContent(kind, id, value) {
+    try {
+      const db = await this.hiDatabase();
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction('content', 'readwrite');
+        const store = transaction.objectStore('content');
+        const key = kind + '/' + id;
+        if (value) store.put({ kind, id, value }, key);
+        else store.delete(key);
+        transaction.oncomplete = resolve;
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      return true;
+    } catch {
+      this.toast('danger', 'Không thể lưu', 'Không ghi được dữ liệu Hi FPT trong trình duyệt.');
+      return false;
+    }
+  }
+  renderHiModule(module, render) {
+    if (!this.hiPermission(module).view) return this.empty('Bạn không có quyền xem nội dung này.');
+    if (this.state.hiStorageError) return this.empty('Không thể mở dữ liệu Hi FPT trong trình duyệt.');
+    if (!this.state.hiBadgeTagListData) return this.empty('Đang tải dữ liệu Hi FPT…');
+    return render();
+  }
+  hiMediaUrl(file) {
+    if (!file) return '';
+    if (!this._hiMediaUrls) this._hiMediaUrls = new Map();
+    if (!this._hiMediaUrls.has(file)) this._hiMediaUrls.set(file, URL.createObjectURL(file));
+    return this._hiMediaUrls.get(file);
+  }
+  async hiImageError(file, maxKB) {
+    const formats = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+    const mime = formats[file.name.split('.').pop().toLowerCase()];
+    if (!mime || (file.type && file.type !== mime)) return 'Chọn ảnh JPG, JPEG, PNG hoặc WEBP.';
+    if (file.size > maxKB * 1024) return 'Mỗi ảnh tối đa ' + maxKB.toLocaleString('vi-VN') + ' KB.';
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return '';
+    } catch {
+      return 'Tệp không đọc được dưới dạng hình ảnh.';
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  hiSaveAudit(previous) {
+    const date = this.auditFmt(new Date(), true);
+    return { createdBy: previous?.createdBy || 'Admin User', createdAt: previous?.createdAt || date, updatedBy: 'Admin User', updatedAt: date };
+  }
+  hiEditorStart(module) {
+    const table = this._mainContent?.querySelector('.fpt-drag-scroll');
+    this._hiListScroll = { module, top: this._mainContent?.scrollTop || 0, left: table?.scrollLeft || 0 };
+    if (this._mainContent) this._mainContent.scrollTop = 0;
+  }
+  hiEditorEnd(module, patch) {
+    this.setState(patch, () => {
+      const scroll = this._hiListScroll;
+      if (this.state.active !== module || scroll?.module !== module || !this._mainContent) return;
+      this._mainContent.scrollTop = scroll.top;
+      const table = this._mainContent.querySelector('.fpt-drag-scroll');
+      if (table) table.scrollLeft = scroll.left;
+    });
+  }
+  // ===== Nội dung sản phẩm Hi FPT (bản sao UI/behavior y hệt module "Nội dung sản phẩm" chính — xem renderSku/renderSkuEditor) =====
+  openHiProductEditor(r) {
+    if (!this.hiPermission('hifpt-products').edit) return;
+    this.setState({ hiSkuEditor: r, hiSkuEditorTab: 'attrs', hiPkgForm: this.seedPkgForm(r), hiPkgTagEnabled: undefined, hiPkgTagBadgeId: undefined, hiPkgPriceFromEnabled: undefined, hiPkgPriceFromPages: undefined, hiPkgPriceFromAttempted: false, hiPkgRouteErr: false, hiPkgDisplayErr: false, hiPkgRouteConfirmed: undefined, hiPkgRouteInput: this.PKG_ROUTE_OF(r), hiPkgRouteDetailOpen: false });
+  }
+
+  renderHiProducts() {
+    if (this.state.hiSkuEditor !== undefined) return this.renderHiProductEditor(this.state.hiSkuEditor);
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const q = (this.state.hiSkuSearch || '').toLowerCase();
+    const typeF = this.state.hiSkuTypeFilter || 'all';
+    const sourceF = this.state.hiSkuSourceFilter || 'all';
+    const routeQ = (this.state.hiSkuRouteSearch || '').trim().toLowerCase();
+    const skuByCode = new Map(this.SKUS().map(s => [s.code, s]));
+    const all = this.PKG_CONTENTS().filter(r => r.channel === 'hifpt');
+    const data = all.filter(r => {
+      const sku = skuByCode.get(r.skuCode);
+      const matchQ = !q || (r.displayName + ' ' + this.PKG_CHANNEL_NAME_OF(r) + ' ' + r.skuCode + ' ' + (sku ? sku.name : '')).toLowerCase().includes(q);
+      const matchType = typeF === 'all' || (sku && this.PKG_TYPE_CATEGORY(sku) === typeF);
+      const matchSource = sourceF === 'all' || (sku && (sku.source || 'ECP') === sourceF);
+      const matchRoute = !routeQ || (this.PKG_ROUTE_OF(r) || '').toLowerCase().includes(routeQ);
+      return matchQ && matchType && matchSource && matchRoute;
+    });
+    const sliced = this.sliceData(data, 'hiPkg');
+    const pkgPg = this.state.hiPkg_pg || 1; const pkgSz = this.state.hiPkg_sz || 10;
+
+    const columns = [
+      { key: 'stt', header: 'STT', width: 56, align: 'center',
+        render: (_, r) => h('span', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)' } }, (pkgPg - 1) * pkgSz + sliced.indexOf(r) + 1) },
+      { key: 'name', header: 'Tên hệ thống', width: 300,
+        render: (_, r) => {
+          const sku = skuByCode.get(r.skuCode);
+          return h('span', { style: { fontWeight: 600 } }, r.displayName || (sku ? sku.name : r.skuCode));
+        } },
+      { key: 'channelName', header: 'Tên hiển thị', width: 300,
+        render: (_, r) => h('span', { style: { fontWeight: 600 } }, this.PKG_CHANNEL_NAME_OF(r) || '—') },
+      { key: 'route', header: 'Route name', width: 180,
+        render: (_, r) => { const rn = this.PKG_ROUTE_OF(r); return rn ? h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12.5, fontWeight: 500 } }, rn) : h('span', { style: { color: 'var(--color-text-subtle)' } }, '—'); } },
+      { key: 'type', header: 'Loại sản phẩm', width: 140,
+        render: (_, r) => { const sku = skuByCode.get(r.skuCode); const cat = this.PKG_TYPE_CATEGORY(sku); return h(DS.Badge, { theme: this.PKG_TYPE_THEME(cat) }, cat || '—'); } },
+      { key: 'source', header: 'Hệ thống', width: 100,
+        render: (_, r) => { const sku = skuByCode.get(r.skuCode); const src = sku ? (sku.source || 'ECP') : null; return src ? h(DS.Badge, { theme: this.PKG_SOURCE_THEME(src) }, src) : h('span', null, '—'); } },
+      { key: 'priceMin', header: 'Giá Min', width: 120, align: 'right',
+        render: (_, r) => { const meta = this.PKG_QLCS_META(skuByCode.get(r.skuCode)); return h('span', { style: { fontWeight: 600, whiteSpace: 'nowrap' } }, meta ? meta.giaMin : '—'); } },
+      { key: 'priceMax', header: 'Giá Max', width: 120, align: 'right',
+        render: (_, r) => { const meta = this.PKG_QLCS_META(skuByCode.get(r.skuCode)); return h('span', { style: { fontWeight: 600, whiteSpace: 'nowrap' } }, meta ? meta.giaMax : '—'); } },
+      ...this.auditCols(),
+      { key: 'act', header: 'Thao tác', width: 110, align: 'right',
+        render: (_, r) => this.hiPermission('hifpt-products').edit ? this.rowActions([
+          { icon: 'edit-01-line', label: 'Sửa', onClick: () => this.openHiProductEditor(r) },
+        ]) : null },
+    ];
+
+    const typeOptions = [{ value: 'all', label: 'Loại sản phẩm' }, ...this.PKG_TYPE_CATEGORIES().map(g => ({ value: g, label: g }))];
+    const sourceOptions = [{ value: 'all', label: 'Hệ thống' }, { value: 'ECP', label: 'ECP' }, { value: 'FCP', label: 'FCP' }];
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+      this.listCard(
+        this.toolbar(
+          h('div', { style: { display: 'flex', gap: 8, flex: 1, alignItems: 'center', flexWrap: 'nowrap', minWidth: 0 } },
+            this.search('Tìm tên gói bán, hiển thị…', 'hiSkuSearch'),
+            this.search('Tìm route name…', 'hiSkuRouteSearch'),
+            h('div', { style: { width: 200, flexShrink: 0 } }, h(DS.Select, { options: typeOptions, value: typeF, searchable: true, searchPlaceholder: 'Tìm loại sản phẩm…', onChange: v => this.setState({ hiSkuTypeFilter: v, pkg_pg: 1 }) })),
+            h('div', { style: { width: 160, flexShrink: 0 } }, h(DS.Select, { options: sourceOptions, value: sourceF, onChange: v => this.setState({ hiSkuSourceFilter: v, pkg_pg: 1 }) }))
+          ),
+          h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 } },
+            h(DS.Button, { level: 'secondary', onClick: () => this.toast('success', 'Đã đồng bộ', 'Dữ liệu gói bán đã được đồng bộ mới nhất từ hệ thống QLCS.') },
+              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } },
+                h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', style: { flexShrink: 0 } },
+                  h('polyline', { points: '23 4 23 10 17 10' }),
+                  h('polyline', { points: '1 20 1 14 7 14' }),
+                  h('path', { d: 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' })
+                ),
+                'Sync'
+              )
+            )
+          )
+        ),
+        this.filterChipsBar([
+          q && this.filterChip('Tìm: ' + this.state.hiSkuSearch, 'neutral', () => this.setState({ hiSkuSearch: '', hiPkg_pg: 1 })),
+          routeQ && this.filterChip('Route name: ' + this.state.hiSkuRouteSearch.trim(), 'neutral', () => this.setState({ hiSkuRouteSearch: '', hiPkg_pg: 1 })),
+          typeF !== 'all' && this.filterChip('Loại sản phẩm: ' + typeF, 'brand', () => this.setState({ hiSkuTypeFilter: 'all', hiPkg_pg: 1 })),
+          sourceF !== 'all' && this.filterChip('Hệ thống: ' + sourceF, 'brand', () => this.setState({ hiSkuSourceFilter: 'all', hiPkg_pg: 1 })),
+        ]),
+        data.length ? this.tbl(columns, sliced, 'id', r => this.openHiProductDetail(r)) : this.empty('Không tìm thấy nội dung sản phẩm phù hợp.'),
+        data.length ? this.renderPagBar(data.length, 'hiPkg', 'nội dung') : null
+      )
+    );
+  }
+
+  openHiProductDetail(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const sku = this.SKUS().find(s => s.code === r.skuCode);
+    const ch = this.PKG_CHANNELS().find(c => c.id === r.channel);
+    this.openDrawer({
+      title: r.displayName || r.skuCode, subtitle: 'Nội dung sản phẩm · ' + (ch ? ch.name : r.channel), width: 480,
+      render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
+        this.detailRow('Gói bán từ PDH', sku ? (sku.name + ' (' + sku.code + ')') : r.skuCode),
+        this.detailRow('Hệ thống', sku ? h(DS.Badge, { theme: this.PKG_SOURCE_THEME(sku.source || 'ECP') }, sku.source || 'ECP') : '—'),
+        this.detailRow('Route name', this.PKG_ROUTE_OF(r) || '—'),
+        this.detailRow('Loại sản phẩm', r.packageType || '—'),
+        this.detailRow('Giá Min', sku ? this.PKG_QLCS_META(sku).giaMin : '—'),
+        this.detailRow('Giá Max', sku ? this.PKG_QLCS_META(sku).giaMax : '—'),
+        this.detailRow('Tên hiển thị trên kênh', this.PKG_CHANNEL_NAME_OF(r)),
+        this.detailRow('Tag nổi bật', r.tagText || '—'),
+        this.detailRow('Đặc tính nổi bật', (r.attributes || []).length ? r.attributes.length + ' đặc tính' : '—'),
+        this.detailRow('Đặc quyền', (r.privileges || []).length ? r.privileges.length + ' đặc quyền' : '—'),
+        this.detailRow('Danh mục FAQ', r.faqCat || '—'),
+        this.detailRow('FAQ đính kèm', (r.faqList || []).length ? r.faqList.length + ' câu hỏi (' + (r.faqList || []).filter(x => !x.hidden).length + ' đang hiển thị)' : '—'),
+        ...this.auditRows(r)
+      ),
+      footer: () => h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
+        h(DS.Button, { level: 'tertiary', onClick: () => this.closeDrawer() }, 'Đóng'),
+        this.hiPermission('hifpt-products').edit && h(DS.Button, { level: 'primary', leadingIcon: 'edit-01-line', onClick: () => { this.closeDrawer(); this.openHiProductEditor(r); } }, 'Chỉnh sửa')
+      )
+    });
+  }
+
+  renderHiProductEditor(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const isNew = !r;
+    const back = () => this.setState({ hiSkuEditor: undefined });
+    const ch = r ? this.PKG_CHANNELS().find(c => c.id === r.channel) : null;
+    const tab = this.state.hiSkuEditorTab || 'attrs';
+    const tabs = this.productEditorTabs('attrs');
+    let tabContent;
+    if (tab === 'attrs') tabContent = this.renderHiProductEditorAttrs(r);
+    else tabContent = this.renderHiProductEditorContent(r);
+
+    const finishSave = () => {
+      if (r) this.setState(s => ({ pkgChannelNameSaved: { ...(s.pkgChannelNameSaved || {}), [r.id]: (s.hiPkgForm.channelDisplayName || '').trim() } }));
+      const label = isNew ? 'Nội dung mới' : (r.displayName || r.skuCode);
+      back();
+      this.toast('success', isNew ? 'Đã tạo nội dung sản phẩm' : 'Đã lưu nội dung sản phẩm', label + ' đã được cập nhật.');
+    };
+    const onSave = () => {
+      if (!((this.state.hiPkgForm.channelDisplayName || '').trim())) {
+        this.setState({ hiSkuEditorTab: 'content', hiPkgDisplayErr: true, hiPkgSecWebOpen: true });
+        this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Tên hiển thị trên kênh.');
+        return;
+      }
+      const priceFromEnabledNow = this.state.hiPkgPriceFromEnabled !== undefined ? this.state.hiPkgPriceFromEnabled : !!(r && r.priceFromEnabled);
+      const priceFromPagesNow = this.state.hiPkgPriceFromPages !== undefined ? this.state.hiPkgPriceFromPages : (r && r.priceFromPages ? r.priceFromPages : []);
+      if (priceFromEnabledNow && !priceFromPagesNow.length) {
+        this.setState({ hiSkuEditorTab: 'content', hiPkgPriceFromAttempted: true, hiPkgSecWebOpen: true });
+        this.toast('danger', 'Thiếu thông tin', 'Vui lòng chọn Trang hiển thị cho "Hiển thị Chỉ từ".');
+        return;
+      }
+      if (r) {
+        const val = (this.state.hiPkgRouteInput || '').trim();
+        if (!val) {
+          this.setState({ hiSkuEditorTab: 'attrs', hiPkgRouteErr: true });
+          this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Route name.');
+          return;
+        }
+        const owners = this.PKG_ROUTE_OWNERS(val, r.id);
+        if (owners.length) {
+          // Trùng route name: phải xác nhận chuyển từ gói cũ sang gói mới mới được lưu.
+          if (this.state.hiPkgRouteConfirmed !== val.toLowerCase()) {
+            this.setState({ hiSkuEditorTab: 'attrs' });
+            if (!this.state.modal) this.askRouteTransfer(r, val);
+            return;
+          }
+        }
+        // Lưu: luôn hỏi xác nhận lại route name có dùng cho gói này không (Xác nhận trái, Hủy phải).
+        const commit = () => {
+          this.setState(s => {
+            const m = { ...(s.pkgRouteSaved || {}) };
+            owners.forEach(o => { m[o.id] = ''; });
+            m[r.id] = val;
+            return { pkgRouteSaved: m, modal: null };
+          });
+          if (owners.length) this.toast('success', 'Cập nhật Route-name thành công', 'Route name "' + val + '" đã được chuyển từ ' + owners.map(o => this.PKG_ROUTE_LABEL(o)).join(', ') + ' sang gói này.');
+          finishSave();
+        };
+        this.askRouteSave(r, val, commit);
+        return;
+      }
+      finishSave();
+    };
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, animation: 'fptContentIn .22s cubic-bezier(.2,0,0,1)' } },
+      h('div', { style: { position: 'sticky', top: -24, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 28px', background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', margin: '-24px -28px 0', boxShadow: '0 2px 8px rgba(0,0,0,0.10)' } },
+        h(DS.Button, { level: 'tertiary', leadingIcon: 'arrow-left-line', size: 'sm', onClick: back }, 'Quay lại'),
+        h('div', { style: { width: 1, height: 18, background: 'var(--color-border)', margin: '0 2px' } }),
+        h('div', { style: { minWidth: 0 } },
+          h('div', { style: { fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, isNew ? 'Tạo nội dung sản phẩm mới' : (r.displayName || r.skuCode))
+        ),
+        h('div', { style: { flex: 1 } }),
+        h(DS.Button, { level: 'tertiary', size: 'sm', onClick: back }, 'Hủy'),
+        h(DS.Button, { level: 'primary', size: 'sm', leadingIcon: 'check-line', onClick: onSave }, isNew ? 'Tạo nội dung' : 'Lưu nội dung')
+      ),
+      h(DS.Card, { style: { padding: 0 } },
+        h(DS.Tabs, { value: tab, onChange: v => this.setState({ hiSkuEditorTab: v }), items: tabs }),
+        h('div', { key: tab, className: 'fpt-tab-content', style: { padding: 24 } }, tabContent)
+      )
+    );
+  }
+  renderHiProductEditorInfo(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const sku = r ? this.SKUS().find(s => s.code === r.skuCode) : null;
+    const meta = this.PKG_QLCS_META(sku) || {};
+    const open = this.state.hiPkgQlcsInfoOpen !== false;
+    // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
+    const routeVal = this.state.hiPkgRouteInput !== undefined ? this.state.hiPkgRouteInput : this.PKG_ROUTE_OF(r);
+    const dup = !!r && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.hiPkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const missing = !!r && !!this.state.hiPkgRouteErr && !(routeVal || '').trim();
+    const ask = () => {
+      const v = (routeVal || '').trim();
+      if (!r || !dup || this.state.modal || this._routeAsked === v.toLowerCase()) return;
+      this._routeAsked = v.toLowerCase();
+      this.askRouteTransfer(r, v);
+    };
+    const routeNameField = this.productRouteField({
+      value: routeVal, disabled: !r, duplicate: dup, missing, onCheck: ask,
+      onChange: v => { this._routeAsked = undefined; this.setState({ hiPkgRouteInput: v, hiPkgRouteErr: false }); },
+    });
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      h('div', { style: { fontSize: 14 } },
+        h('span', { style: { color: 'var(--color-text-muted)' } }, 'Loại sản phẩm: '),
+        h('span', { style: { fontWeight: 700 } }, r ? r.packageType : '—')
+      ),
+      h('div', null,
+        h('button', {
+          type: 'button', onClick: () => this.setState({ hiPkgQlcsInfoOpen: !open }),
+          style: { display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '4px 0', marginBottom: 12, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--color-text)', fontFamily: 'inherit' }
+        },
+          h(DS.Icon, { name: 'chevron-down-line', size: 15, color: 'var(--color-text-subtle)', style: { transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .15s' } }),
+          'Thông tin sản phẩm (QLCS)'
+        ),
+        open && h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16 } },
+          this.qlcsField('Danh mục', meta.dichVu),
+          this.qlcsField('Loại sản phẩm', meta.loaiGoiBan),
+          this.qlcsField('Tên gói bán (tên raw từ QLCS)', meta.tenRaw),
+          this.qlcsField('Giá Min', meta.giaMin),
+          this.qlcsField('Giá Max', meta.giaMax),
+          this.qlcsField('Hình thức thanh toán', meta.goiTinhCuoc),
+          this.qlcsField('Phí', meta.phi),
+          routeNameField
+        )
+      )
+    );
+  }
+
+  // ---------- Tab 1 helpers: Đặc tính, Thiết bị ----------
+  renderHiPkgAttributes(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const isDevice = this.PKG_IS_DEVICE(r);
+    const items = this.state.hiPkgForm.attributes || [];
+    const update = (i, key, val) => this.setState(s => ({ hiPkgForm: { ...s.hiPkgForm, attributes: s.hiPkgForm.attributes.map((it, j) => j === i ? { ...it, [key]: val } : it) } }));
+    const featuredCount = items.filter(it => it.featured).length;
+    const toggleFeatured = (i) => {
+      if (!items[i].featured && featuredCount >= 3) { this.toast('warning', 'Đã đạt giới hạn', 'Chỉ chọn tối đa 3 thông số nổi bật.'); return; }
+      update(i, 'featured', !items[i].featured);
+    };
+    const move = (from, to) => {
+      if (to < 0 || to >= items.length) return;
+      const next = items.slice(); const [it] = next.splice(from, 1); next.splice(to, 0, it);
+      this.setState(s => ({ hiPkgForm: { ...s.hiPkgForm, attributes: next } }));
+    };
+    const gridCols = isDevice ? '20px 32px 1fr 1fr 90px' : '20px 32px 1fr 1fr';
+    return h('div', null,
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 8 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+          h('span', { style: { fontSize: 13, fontWeight: 700 } }, 'Đặc tính sản phẩm')
+        ),
+        isDevice && h('span', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Nổi bật: ' + featuredCount + ' / 3')
+      ),
+      h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
+        items.length === 0
+          ? h('div', { style: { padding: '20px 16px', textAlign: 'center', color: 'var(--color-text-subtle)', fontSize: 13, fontStyle: 'italic' } }, 'Chưa có đặc tính nào.')
+          : items.map((it, i) => h('div', {
+              key: i, draggable: true,
+              onDragStart: e => { e.dataTransfer.effectAllowed = 'move'; this.setState({ hiPkgAttrDragIdx: i }); },
+              onDragOver: e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; this.setState({ hiPkgAttrDragOverIdx: i }); },
+              onDragLeave: () => this.setState({ hiPkgAttrDragOverIdx: undefined }),
+              onDrop: e => { e.preventDefault(); const from = this.state.hiPkgAttrDragIdx; if (from !== undefined && from !== i) move(from, i); this.setState({ hiPkgAttrDragIdx: undefined, hiPkgAttrDragOverIdx: undefined }); },
+              onDragEnd: () => this.setState({ hiPkgAttrDragIdx: undefined, hiPkgAttrDragOverIdx: undefined }),
+              style: { display: 'grid', gridTemplateColumns: gridCols, gap: 8, alignItems: 'center', padding: '8px 14px', borderBottom: i < items.length - 1 ? '1px solid var(--color-border-pale)' : 'none', background: this.state.hiPkgAttrDragOverIdx === i ? 'var(--color-accent-bg)' : 'transparent', opacity: this.state.hiPkgAttrDragIdx === i ? 0.4 : 1, transition: 'all .12s' }
+            },
+              h(DS.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 }, title: 'Kéo để sắp xếp vị trí' }),
+              h('div', { title: 'Icon đồng bộ từ QLCS', style: { width: 32, height: 32, borderRadius: 6, background: 'var(--color-accent-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, h(DS.Icon, { name: it.icon || 'star-01-line', size: 15, color: 'var(--color-accent)' })),
+              h(DS.Input, { value: it.name, disabled: true }),
+              h(DS.Input, { value: it.value, disabled: true }),
+              isDevice && (() => {
+                const locked = !it.featured && featuredCount >= 3;
+                return h('div', { style: { display: 'flex', justifyContent: 'center' } },
+                  h(DS.Checkbox, { label: 'Nổi bật', checked: it.featured, disabled: locked, onChange: () => toggleFeatured(i) })
+                );
+              })()
+            ))
+      )
+    );
+  }
+  renderHiPkgWebSettings(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const tagEnabled = this.state.hiPkgTagEnabled !== undefined ? this.state.hiPkgTagEnabled : !!(r && r.tagEnabled);
+    const badges = this.getBadgeTagList(true).filter(b => b.status === 'active' && (b.categories || []).includes('card'));
+    const legacyMatch = badges.find(b => b.name.trim().toLowerCase() === ((r && r.tagText) || '').trim().toLowerCase());
+    const resolvedDefault = r ? (r.tagBadgeId || (legacyMatch && legacyMatch.id)) : undefined;
+    const tagBadgeId = this.state.hiPkgTagBadgeId !== undefined ? this.state.hiPkgTagBadgeId : resolvedDefault;
+    const selectedBadge = badges.find(b => b.id === tagBadgeId);
+    const tagBg = selectedBadge ? selectedBadge.bgColor : 'var(--color-surface-sunken)';
+    const tagTextColor = selectedBadge ? selectedBadge.textColor : 'var(--color-text-subtle)';
+    const tagLabel = selectedBadge ? selectedBadge.name : 'Chưa chọn Badge/Tag';
+    const badgeOptions = badges.map(b => ({
+      value: b.id,
+      label: h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '3px 10px', borderRadius: 5, fontWeight: 700, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '.4px', background: b.bgColor, color: b.textColor } }, b.name)
+    }));
+    const goToBadgeModule = () => this.setState({ active: 'hifpt-badges', hiBadgeTagEditor: null, hiBadgeFormCategories: ['card'] });
+    const channelNameVal = this.state.hiPkgForm.channelDisplayName || '';
+    const channelNameMissing = !!this.state.hiPkgDisplayErr && !channelNameVal.trim();
+    const priceFromEnabled = this.state.hiPkgPriceFromEnabled !== undefined ? this.state.hiPkgPriceFromEnabled : !!(r && r.priceFromEnabled);
+    const priceFromPages = this.state.hiPkgPriceFromPages !== undefined ? this.state.hiPkgPriceFromPages : (r && r.priceFromPages ? r.priceFromPages : []);
+    const priceFromPagesErr = !!this.state.hiPkgPriceFromAttempted && priceFromEnabled && !priceFromPages.length;
+    const priceFromPageTypeMap = {};
+    this.BANNER_PAGES().forEach(p => { priceFromPageTypeMap[p] = { label: 'Trang thường', theme: 'info' }; });
+    const priceFromLdpPageNames = this.LDP_LIST().filter(l => l.status === 'publish').map(l => l.name);
+    priceFromLdpPageNames.forEach(n => { priceFromPageTypeMap[n] = { label: 'LDP', theme: 'danger' }; });
+    const priceFromApplyPages = [...this.BANNER_PAGES(), ...priceFromLdpPageNames];
+    return this.collapsibleCard('hiPkgSecWebOpen', 'Cài đặt app', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+        this.field('Tên hiển thị trên kênh', h(DS.Input, {
+          value: channelNameVal, placeholder: 'VD: Internet Giga - Siêu tốc độ cho gia đình',
+          error: channelNameMissing ? 'Trường bắt buộc — vui lòng nhập tên hiển thị trên kênh.' : undefined,
+          onChange: e => { const v = e && e.target ? e.target.value : e; this.setState(st => ({ hiPkgDisplayErr: false, hiPkgForm: { ...st.hiPkgForm, channelDisplayName: v || '' } })); }
+        }), true),
+        h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14 } },
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: tagEnabled ? 10 : 0, flexWrap: 'wrap', gap: 10 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+              h(DS.Switch, { size: 'sm', checked: tagEnabled, onChange: () => this.setState({ hiPkgTagEnabled: !tagEnabled }) }),
+              h('span', { style: { fontWeight: 700, fontSize: 13 } }, 'Tag nổi bật ', h('span', { style: { fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11.5 } }, '(gắn trên Banner/Card sản phẩm ngoài App)'))
+            ),
+            tagEnabled && h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-text-muted)' } },
+              'Xem trước:',
+              h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '5px 14px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: tagBg, color: tagTextColor } },
+                tagLabel
+              )
+            )
+          ),
+          tagEnabled && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+            badges.length
+              ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+                  h('div', { style: { width: 280 } }, h(DS.Select, { options: badgeOptions, value: tagBadgeId, placeholder: 'Chọn Badge/Tag…', onChange: v => this.setState({ hiPkgTagBadgeId: v }) }))
+                )
+              : h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', fontSize: 12.5 } },
+                  h(DS.Icon, { name: 'alert-triangle-line', size: 14, style: { flexShrink: 0 } }),
+                  h('span', null, 'Chưa có Badge/Tag nào thuộc phân loại "Card gói" đang hoạt động. ',
+                    h('button', { type: 'button', onClick: goToBadgeModule, style: { border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: 'inherit', textDecoration: 'underline' } }, 'Tạo Badge/Tag ngay')
+                  )
+                ),
+            h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)' } }, 'Tên hiển thị và màu sắc của Tag được quản lý tập trung tại module Quản lý Badge/Tag.')
+          )
+        ),
+        this.PKG_SHOW_BUNDLED(r) && h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14 } },
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: priceFromEnabled ? 10 : 0, flexWrap: 'wrap', gap: 10 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+              h(DS.Switch, { size: 'sm', checked: priceFromEnabled, onChange: () => this.setState({ hiPkgPriceFromEnabled: !priceFromEnabled }) }),
+              h('span', { style: { fontWeight: 700, fontSize: 13 } }, 'Hiển thị "Chỉ từ" ', h('span', { style: { fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11.5 } }, '(gắn trước giá bán trên Card sản phẩm)'))
+            )
+          ),
+          priceFromEnabled && h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
+              h('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Trang hiển thị', h('span', { style: { color: 'var(--color-danger)' } }, ' *')),
+              priceFromPages.length > 0 && h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, '(Đã chọn: ' + priceFromPages.length + ' trang)')
+            ),
+            h('div', { className: priceFromPagesErr ? 'fpt-req-box-err' : undefined, style: priceFromPagesErr ? { padding: 2 } : undefined },
+              this.tagPicker(priceFromApplyPages, priceFromPages, v => this.setState({ hiPkgPriceFromPages: v }), { placeholder: 'Chọn trang hiển thị...', searchPlaceholder: 'Tìm kiếm trang...', typeMap: priceFromPageTypeMap })
+            ),
+            priceFromPagesErr && h('div', { className: 'fpt-req-err-msg' }, 'Trường bắt buộc — vui lòng chọn ít nhất 1 trang hiển thị.')
+          )
+        ),
+        this.field('Nội dung Tooltip ghi chú giá', h('div', null,
+          h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', marginBottom: 4 } }, 'Nội dung hiển thị khi khách hàng hover hoặc click vào icon (ⓘ) bên cạnh giá trên App.'),
+          h(DS.Input, { defaultValue: r ? (r.priceTooltip || '') : '', placeholder: 'VD: Mức giá bao gồm VAT và có thể được thay đổi theo khu vực và thời điểm…' })
+        ))
+      )
+    );
+  }
+  // Ô tải ảnh có trạng thái của editor Nội dung sản phẩm: ảnh lưu trong hiPkgForm.images[slot] (không mất khi đổi tab trong editor).
+  // onChange nhận giá trị mới hoặc updater (prev) => next (FptUploadSlot dùng updater để cập nhật tiến trình tải lên); null/undefined = xóa ảnh.
+  hiPkgImgBox(slot, label, hint, ratio, maxKB, height) {
+    const images = this.state.hiPkgForm.images || {};
+    return this.uploadBox(label, hint, false, null, {
+      key: slot, ratio, maxKB, height, value: images[slot] || null,
+      onChange: v => this.setState(s => {
+        const imgs = { ...(s.hiPkgForm.images || {}) };
+        const next = typeof v === 'function' ? v(imgs[slot]) : v;
+        if (next) imgs[slot] = next; else delete imgs[slot];
+        return { hiPkgForm: { ...s.hiPkgForm, images: imgs } };
+      })
+    });
+  }
+  renderHiPkgCardImage(r) {
+    const h = React.createElement;
+    const ratio = (r && r.packageType === 'SA') ? '5:4' : '1:1';
+    return h('div', null,
+      h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Ảnh card gói'),
+      h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 10 } }, 'Tỉ lệ ' + ratio + ' · App ≤150KB'),
+      h('div', { style: { width: 'calc(50% - 6px)', minWidth: 260 } },
+        this.hiPkgImgBox('cardMobile', 'Ảnh card gói - App', '≤150KB', ratio, 150)
+      )
+    );
+  }
+  renderHiPkgImages(r) {
+    const h = React.createElement;
+    const isDevice = this.PKG_CONTENT_DEVICE_LAYOUT(r);
+    return isDevice
+      ? this.renderHiPkgCardImage(r)
+      : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 18 } },
+          h('div', null,
+            h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Ảnh gói cước'),
+            h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 10 } }, 'Tỉ lệ 4:3 · App ≤150KB'),
+            h('div', { style: { width: 'calc(50% - 6px)', minWidth: 260 } },
+              this.hiPkgImgBox('planMobile', 'Ảnh gói cước - App', '≤150KB', '4:3', 150)
+            )
+          )
+        );
+  }
+  renderHiProductEditorAttrs(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
+      this.renderHiProductEditorInfo(r),
+      h(DS.Divider, null),
+      this.renderHiPkgAttributes(r)
+    );
+  }
+
+  // ---------- Tab 2: Quản lý Content ----------
+  renderHiProductEditorContent(r) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const isDevice = this.PKG_CONTENT_DEVICE_LAYOUT(r);
+    const promoList = this.state.hiPkgForm.promoList || [];
+    const PKG_DESC_MAX = 1000;
+    const pkgDescVal = this.state.hiPkgForm.pkgDesc || '';
+    const pkgDescAtMax = pkgDescVal.length >= PKG_DESC_MAX;
+    const setPkgDesc = e => {
+      const v = e && e.target ? e.target.value : e;
+      this.setState(s => ({ hiPkgForm: { ...s.hiPkgForm, pkgDesc: (v || '').slice(0, PKG_DESC_MAX) } }));
+    };
+    const LONG_DESC_TITLE_MAX = 150;
+    const longDescTitleVal = this.state.hiPkgForm.longDescTitle || '';
+    const longDescTitleAtMax = longDescTitleVal.length >= LONG_DESC_TITLE_MAX;
+    const setLongDescTitle = e => {
+      const v = e && e.target ? e.target.value : e;
+      this.setState(s => ({ hiPkgForm: { ...s.hiPkgForm, longDescTitle: (v || '').slice(0, LONG_DESC_TITLE_MAX) } }));
+    };
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      this.renderHiPkgWebSettings(r),
+      this.collapsibleCard('hiPkgSecDescOpen', 'Mô tả sản phẩm',
+        isDevice
+          ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 18 } },
+              h('div', null,
+                h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Mô tả card gói'),
+                h('div', { style: { fontSize: 12, color: pkgDescAtMax ? 'var(--color-danger-text)' : 'var(--color-text-muted)', marginBottom: 4 } }, `Tối đa ${PKG_DESC_MAX} ký tự (${pkgDescVal.length}/${PKG_DESC_MAX})${pkgDescAtMax ? ' — đã đạt giới hạn' : ''}.`),
+                h(DS.Textarea, {
+                  value: pkgDescVal, rows: 4, maxLength: PKG_DESC_MAX, placeholder: 'Mỗi ý 1 dòng — VD:\nFull HD sắc nét, góc rộng 130 độ\nCảnh báo chuyển động tức thời qua App HiFPT',
+                  onChange: setPkgDesc
+                })
+              ),
+              h('div', null,
+                h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Mô tả dài'),
+                h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 } },
+                  h('div', { style: { fontSize: 12, color: longDescTitleAtMax ? 'var(--color-danger-text)' : 'var(--color-text-muted)' } }, `Tiêu đề — Tối đa ${LONG_DESC_TITLE_MAX} ký tự (${longDescTitleVal.length}/${LONG_DESC_TITLE_MAX})${longDescTitleAtMax ? ' — đã đạt giới hạn' : ''}.`),
+                  h(DS.Input, {
+                    value: longDescTitleVal, maxLength: LONG_DESC_TITLE_MAX, placeholder: 'VD: Thông tin sản phẩm',
+                    onChange: setLongDescTitle
+                  })
+                ),
+                this.richTextBox(r ? r.longDesc : '', 12, 'Nhập nội dung mô tả chi tiết sản phẩm thiết bị, tính năng công nghệ, hướng dẫn lắp đặt…')
+              )
+            )
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 18 } },
+              h('div', null,
+                h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Mô tả card gói'),
+                h('div', { style: { fontSize: 12, color: pkgDescAtMax ? 'var(--color-danger-text)' : 'var(--color-text-muted)', marginBottom: 4 } }, `Tối đa ${PKG_DESC_MAX} ký tự (${pkgDescVal.length}/${PKG_DESC_MAX})${pkgDescAtMax ? ' — đã đạt giới hạn' : ''}.`),
+                h(DS.Textarea, {
+                  value: pkgDescVal, rows: 4, maxLength: PKG_DESC_MAX, placeholder: 'Mỗi ý 1 dòng — VD:\n150Mbps ổn định cả giờ cao điểm\nModem Wi-Fi 6 miễn phí',
+                  onChange: setPkgDesc
+                })
+              ),
+              h('div', null,
+                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 } },
+                  h('span', { style: { fontSize: 13, fontWeight: 700 } }, 'Thông tin chi tiết'),
+                  h('span', { style: { fontSize: 11, color: 'var(--color-text-muted)' } }, 'Cú pháp: [Tiêu đề nổi bật]: [Nội dung chi tiết]')
+                ),
+                h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 4 } }, 'Mỗi dòng hiển thị 1 mục checklist (✓) trên trang chi tiết gói bán.'),
+                this.richTextBox(r ? r.longDesc : '', 8, 'Trang bị sẵn Modem Wi-Fi 6 băng tần kép: Trang bị modem Wi-Fi 6 đời mới nhất giúp kết nối ổn định…')
+              )
+            )
+      ),
+      this.collapsibleCard('hiPkgSecMediaOpen', 'Hình ảnh sản phẩm', this.renderHiPkgImages(r)),
+      this.collapsibleCard('hiPkgSecPromoOpen', 'Ưu đãi sản phẩm', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+        h('div', { style: { width: 'calc(50% - 6px)', minWidth: 260 } }, this.hiPkgImgBox('promoIcon', 'Icon ưu đãi', 'SVG, PNG, JPG, WEBP · ≤100KB', '1:1', 100)),
+        h('div', null,
+          h('div', { style: { fontSize: 13, fontWeight: 700, marginBottom: 4 } }, 'Danh sách Ưu đãi & Quà tặng'),
+          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 4 } }, 'Mỗi dòng hiển thị 1 mục checklist (✓) trên trang chi tiết gói bán.'),
+          this.richTextBox(promoList.join('\n'), 5, 'Mỗi dòng 1 ưu đãi — VD:\nTặng modem Wi-Fi 6 trị giá 1.200.000đ\nMiễn phí lắp đặt toàn quốc')
+        )
+      ))
+    );
+  }
+
   // ===== Badge/Tag =====
   // Thư viện Badge/Tag dùng chung — định nghĩa tên + màu nền/màu chữ + phân loại nơi sử dụng, được chọn (không phải tự phối màu) tại Card gói / Trang chi tiết / Check out.
-  getBadgeTagList() { return this.state.badgeTagListData || this.BADGE_TAGS(); }
+  getBadgeTagList(hi = false) {
+    return hi ? this.state.hiBadgeTagListData || [] : this.state.badgeTagListData || this.BADGE_TAGS();
+  }
+  badgeCategories(hi) {
+    const categories = this.BADGE_TAG_CATEGORIES();
+    return hi ? categories.filter(item => item.value === 'card' || item.value === 'detail') : categories;
+  }
+  async changeHiBadge(id, value) {
+    if (!this.hiPermission('hifpt-badges').edit || this._hiSavingBadge) return false;
+    this._hiSavingBadge = true;
+    this.setState({ hiSavingBadge: true });
+    const saved = await this.writeHiContent('badge', id, value);
+    this._hiSavingBadge = false;
+    this.setState(state => {
+      if (!saved) return { hiSavingBadge: false };
+      const list = state.hiBadgeTagListData;
+      const next = !value ? list.filter(badge => badge.id !== id) : list.some(badge => badge.id === id)
+        ? list.map(badge => badge.id === id ? value : badge) : [value, ...list];
+      const total = this.filterBadges(next, 'hiBadgeTag').length;
+      const page = Math.max(1, Math.min(state.hiBadgeTag_pg || 1, Math.ceil(total / (state.hiBadgeTag_sz || 10))));
+      return { hiBadgeTagListData: next, hiBadgeTag_pg: page, hiSavingBadge: false };
+    });
+    return saved;
+  }
+  filterBadges(list, key) {
+    const query = (this.state[key + 'Search'] || '').toLowerCase();
+    const category = this.state[key + 'CategoryFilter'] || 'all';
+    const status = this.state[key + 'StatusFilter'] || 'all';
+    return list.filter(badge => (!query || badge.name.toLowerCase().includes(query))
+      && (category === 'all' || (badge.categories || []).includes(category))
+      && (status === 'all' || badge.status === status));
+  }
   badgeTagCategoryLabels(categories) {
     const defs = this.BADGE_TAG_CATEGORIES();
     return (categories || []).map(c => (defs.find(d => d.value === c) || {}).label || c);
@@ -11121,21 +11847,30 @@ class Component extends DCLogic {
     const text = h('span', { key: 'tx' }, b.name || 'TAG');
     return b.iconPosition === 'right' ? [text, icon] : [icon, text];
   }
-  openBadgeEditor(r) {
-    this.setState({ badgeTagEditor: r, badgeFormName: undefined, badgeFormBg: undefined, badgeFormText: undefined, badgeFormStatus: undefined, badgeFormCategories: undefined, badgeFormIcon: undefined, badgeFormIconPos: undefined });
+  openBadgeEditor(r, hi = false) {
+    if (hi && !this.hiPermission('hifpt-badges').edit) return;
+    if (hi) {
+      this.hiEditorStart('hifpt-badges');
+      this._hiBadgeEditorSession = {};
+    }
+    const key = name => hi ? 'hiB' + name.slice(1) : name;
+    this.setState({
+      [key('badgeTagEditor')]: r, [key('badgeFormName')]: undefined, [key('badgeFormBg')]: undefined, [key('badgeFormText')]: undefined,
+      [key('badgeFormStatus')]: undefined, [key('badgeFormCategories')]: undefined, [key('badgeFormIcon')]: undefined, [key('badgeFormIconPos')]: undefined,
+      [key('badgeCatErr')]: false,
+    });
   }
-  renderBadgeTag() {
-    if (this.state.badgeTagEditor !== undefined) return this.renderBadgeTagEditor(this.state.badgeTagEditor);
+  renderBadgeTag(hi = false) {
+    const key = hi ? 'hiBadgeTag' : 'badgeTag';
+    const editable = !hi || this.hiPermission('hifpt-badges').edit;
+    const editor = this.state[key + 'Editor'];
+    if (editor !== undefined && editable) return this.renderBadgeTagEditor(editor, hi);
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const catDefs = this.BADGE_TAG_CATEGORIES();
-    const q = (this.state.badgeTagSearch || '').toLowerCase();
-    const catF = this.state.badgeTagCategoryFilter || 'all';
-    const statusF = this.state.badgeTagStatusFilter || 'all';
-    const data = this.getBadgeTagList().filter(b =>
-      (!q || b.name.toLowerCase().includes(q)) &&
-      (catF === 'all' || (b.categories || []).includes(catF)) &&
-      (statusF === 'all' || b.status === statusF)
-    );
+    const catDefs = this.badgeCategories(hi);
+    const q = this.state[key + 'Search'] || '';
+    const catF = this.state[key + 'CategoryFilter'] || 'all';
+    const statusF = this.state[key + 'StatusFilter'] || 'all';
+    const data = this.filterBadges(this.getBadgeTagList(hi), key);
     const chip = (b) => h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: b.bgColor, color: b.textColor, whiteSpace: 'nowrap' } }, ...this.badgeChipChildren(b));
     const colorCell = (hex) => h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
       h('span', { style: { width: 18, height: 18, borderRadius: 5, background: hex, border: '1px solid var(--color-border-strong)', flexShrink: 0 } }),
@@ -11148,99 +11883,139 @@ class Component extends DCLogic {
         : h('span', { style: { color: 'var(--color-text-subtle)' } }, '—');
     };
     const columns = [
-      { key: 'preview', header: 'Xem trước', width: 130, render: (_, r) => chip(r) },
+      { key: 'preview', header: 'Xem trước', width: 130, render: (_, r) => chip(hi ? { ...r, icon: this.hiMediaUrl(r.icon) } : r) },
       { key: 'name', header: 'Tên Badge/Tag', width: 190, render: (_, r) => h('span', { style: { fontWeight: 600 } }, r.name) },
       { key: 'categories', header: 'Phân loại', width: 240, render: (_, r) => categoryCell(r.categories) },
       { key: 'bgColor', header: 'Màu nền', width: 150, render: (_, r) => colorCell(r.bgColor) },
       { key: 'textColor', header: 'Màu chữ', width: 150, render: (_, r) => colorCell(r.textColor) },
       { key: 'status', header: 'Trạng thái', width: 150, render: (_, r) => this.statusBadge(r.status) },
       ...this.auditCols(),
-      { key: 'act', header: 'Thao tác', width: 90, align: 'right', render: (_, r) => this.rowActions([
-        { icon: 'edit-01-line', label: 'Sửa', onClick: () => this.openBadgeEditor(r) },
-        { icon: 'trash-line', label: 'Xóa', onClick: () => this.confirm('Xóa Badge/Tag?', 'Badge "' + r.name + '" sẽ bị xóa khỏi thư viện. Nơi đang dùng badge này (Card gói / Trang chi tiết / Check out) sẽ không còn hiển thị tag.', () => {
-          this.setState({ badgeTagListData: this.getBadgeTagList().filter(b => b.id !== r.id) });
-          this.closeModal(); this.toast('success', 'Đã xóa', 'Đã xóa Badge/Tag "' + r.name + '".');
-        }, true) },
+      { key: 'act', header: 'Thao tác', width: 90, align: 'right', render: (_, r) => editable && this.rowActions([
+        { icon: 'edit-01-line', label: 'Sửa', onClick: () => this.openBadgeEditor(r, hi) },
+        { icon: 'trash-line', label: 'Xóa', onClick: () => {
+          const impact = hi
+            ? ' Nhãn sẽ ngừng hiển thị ở Card gói và Trang chi tiết trên app Hi FPT.'
+            : ' Nơi đang dùng badge này (Card gói / Trang chi tiết / Check out) sẽ không còn hiển thị tag.';
+          this.confirm('Xóa Badge/Tag?', 'Badge "' + r.name + '" sẽ bị xóa khỏi thư viện.' + impact, async () => {
+            this.closeModal();
+            if (hi && !await this.changeHiBadge(r.id, null)) return;
+            if (!hi) this.setState({ badgeTagListData: this.getBadgeTagList().filter(b => b.id !== r.id) });
+            this.toast('success', 'Đã xóa', 'Đã xóa Badge/Tag "' + r.name + '".');
+          }, true);
+        } },
       ]) },
     ];
     const catFilterOptions = [{ value: 'all', label: 'Tất cả phân loại' }, ...catDefs];
     const statusFilterOptions = [{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'active', label: 'Hoạt động' }, { value: 'inactive', label: 'Ngừng hoạt động' }];
     return this.listCard(
       h('div', { style: { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: 16, borderBottom: '1px solid var(--color-border)' } },
-        h('div', { style: { flex: '2 1 220px', minWidth: 180 } }, h(DS.Input, { placeholder: 'Tìm Badge/Tag…', leadingIcon: 'search-medium-line', value: this.state.badgeTagSearch || '', onChange: e => this.setState({ badgeTagSearch: e && e.target ? e.target.value : e }) })),
-        h('div', { style: { flex: '1 1 160px', minWidth: 160 } }, h(DS.Select, { options: catFilterOptions, value: catF, onChange: v => this.setState({ badgeTagCategoryFilter: v, badgeTag_pg: 1 }) })),
-        h('div', { style: { flex: '1 1 160px', minWidth: 160 } }, h(DS.Select, { options: statusFilterOptions, value: statusF, onChange: v => this.setState({ badgeTagStatusFilter: v, badgeTag_pg: 1 }) })),
-        h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.openBadgeEditor(null), style: { flexShrink: 0 } }, 'Thêm Badge/Tag')
+        h('div', { style: { flex: '2 1 220px', minWidth: 180 } }, h(DS.Input, { placeholder: 'Tìm Badge/Tag…', leadingIcon: 'search-medium-line', value: q, onChange: e => this.setState({ [key + 'Search']: e && e.target ? e.target.value : e, ...(hi && { [key + '_pg']: 1 }) }) })),
+        h('div', { style: { flex: '1 1 160px', minWidth: 160 } }, h(DS.Select, { options: catFilterOptions, value: catF, onChange: v => this.setState({ [key + 'CategoryFilter']: v, [key + '_pg']: 1 }) })),
+        h('div', { style: { flex: '1 1 160px', minWidth: 160 } }, h(DS.Select, { options: statusFilterOptions, value: statusF, onChange: v => this.setState({ [key + 'StatusFilter']: v, [key + '_pg']: 1 }) })),
+        editable && h(DS.Button, { level: 'primary', leadingIcon: 'plus-line', onClick: () => this.openBadgeEditor(null, hi), style: { flexShrink: 0 } }, 'Thêm Badge/Tag')
       ),
       this.filterChipsBar([
-        q && this.filterChip('Tìm: ' + this.state.badgeTagSearch, 'neutral', () => this.setState({ badgeTagSearch: '', badgeTag_pg: 1 })),
-        catF !== 'all' && this.filterChip('Phân loại: ' + (catDefs.find(c => c.value === catF) || {}).label, 'brand', () => this.setState({ badgeTagCategoryFilter: 'all', badgeTag_pg: 1 })),
-        statusF !== 'all' && this.filterChip('Trạng thái: ' + (statusFilterOptions.find(s => s.value === statusF) || {}).label, 'brand', () => this.setState({ badgeTagStatusFilter: 'all', badgeTag_pg: 1 })),
+        q && this.filterChip('Tìm: ' + q, 'neutral', () => this.setState({ [key + 'Search']: '', [key + '_pg']: 1 })),
+        catF !== 'all' && this.filterChip('Phân loại: ' + (catDefs.find(c => c.value === catF) || {}).label, 'brand', () => this.setState({ [key + 'CategoryFilter']: 'all', [key + '_pg']: 1 })),
+        statusF !== 'all' && this.filterChip('Trạng thái: ' + (statusFilterOptions.find(s => s.value === statusF) || {}).label, 'brand', () => this.setState({ [key + 'StatusFilter']: 'all', [key + '_pg']: 1 })),
       ]),
-      data.length ? this.tbl(columns, this.sliceData(data, 'badgeTag'), 'id', r => this.openBadgeTagDetail(r)) : this.empty('Không tìm thấy Badge/Tag phù hợp.'),
-      data.length ? this.renderPagBar(data.length, 'badgeTag', 'badge') : null
+      data.length ? this.tbl(columns, this.sliceData(data, key), 'id', r => this.openBadgeTagDetail(r, hi)) : this.empty('Không tìm thấy Badge/Tag phù hợp.'),
+      data.length ? this.renderPagBar(data.length, key, 'badge') : null
     );
   }
-  openBadgeTagDetail(r) {
+  openBadgeTagDetail(r, hi = false) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const icon = hi ? this.hiMediaUrl(r.icon) : r.icon;
     const labels = this.badgeTagCategoryLabels(r.categories);
     this.openDrawer({
-      title: r.name, subtitle: 'Chi tiết Badge/Tag', width: 420,
+      title: r.name, subtitle: hi ? 'Chi tiết Badge/Tag · App Hi FPT' : 'Chi tiết Badge/Tag', width: 420,
       render: () => h('div', { style: { display: 'flex', flexDirection: 'column' } },
         h('div', { style: { display: 'flex', justifyContent: 'center', padding: '18px 0 22px' } },
-          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '.5px', background: r.bgColor, color: r.textColor } }, ...this.badgeChipChildren(r, 16))
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '.5px', background: r.bgColor, color: r.textColor } }, ...this.badgeChipChildren({ ...r, icon }, 16))
         ),
         this.detailRow('Tên Badge/Tag', r.name),
         this.detailRow('Phân loại', labels.length ? h('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap' } }, labels.map(l => h(DS.Badge, { key: l, theme: 'neutral' }, l))) : '—'),
         this.detailRow('Mã màu nền', r.bgColor.toUpperCase()),
         this.detailRow('Mã màu chữ', r.textColor.toUpperCase()),
-        this.detailRow('Icon', r.icon ? h('img', { src: r.icon, style: { width: 22, height: 22, objectFit: 'contain' } }) : '—'),
+        this.detailRow('Icon', r.icon ? h('img', { src: icon, style: { width: 22, height: 22, objectFit: 'contain' } }) : '—'),
         this.detailRow('Vị trí icon', r.icon ? (r.iconPosition === 'right' ? 'Bên phải' : 'Bên trái') : '—'),
         this.detailRow('Trạng thái', this.statusBadge(r.status)),
         ...this.auditRows(r)
       ),
       footer: () => h('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
         h(DS.Button, { level: 'tertiary', onClick: () => this.closeDrawer() }, 'Đóng'),
-        h(DS.Button, { level: 'primary', leadingIcon: 'edit-01-line', onClick: () => { this.closeDrawer(); this.openBadgeEditor(r); } }, 'Chỉnh sửa')
+        (!hi || this.hiPermission('hifpt-badges').edit) && h(DS.Button, { level: 'primary', leadingIcon: 'edit-01-line', onClick: () => { this.closeDrawer(); this.openBadgeEditor(r, hi); } }, 'Chỉnh sửa')
       )
     });
   }
-  renderBadgeTagEditor(r) {
+  renderBadgeTagEditor(r, hi = false) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r;
-    const back = () => this.setState({ badgeTagEditor: undefined });
+    const key = name => hi ? 'hiB' + name.slice(1) : name;
+    const back = () => {
+      if (!hi) { this.setState({ badgeTagEditor: undefined }); return; }
+      if (this._hiSavingBadge) return;
+      this._hiBadgeEditorSession = null;
+      this.hiEditorEnd('hifpt-badges', { hiBadgeTagEditor: undefined });
+    };
+    const scope = hi ? 'Card gói / Trang chi tiết' : 'Card gói / Trang chi tiết / Check out';
+    const validHex = value => /^#[0-9a-f]{6}$/i.test(value);
     const presets = ['#ef4444', '#f97316', '#10b981', '#3b82f6', '#7c3aed', '#0891b2'];
-    const catDefs = this.BADGE_TAG_CATEGORIES();
-    const name = this.state.badgeFormName !== undefined ? this.state.badgeFormName : (r ? r.name : '');
-    const bg = this.state.badgeFormBg !== undefined ? this.state.badgeFormBg : (r ? r.bgColor : presets[0]);
-    const textColor = this.state.badgeFormText !== undefined ? this.state.badgeFormText : (r ? r.textColor : '#ffffff');
-    const status = this.state.badgeFormStatus !== undefined ? this.state.badgeFormStatus : (r ? r.status : 'active');
-    const categories = this.state.badgeFormCategories !== undefined ? this.state.badgeFormCategories : (r ? (r.categories || []) : []);
+    const catDefs = this.badgeCategories(hi);
+    const name = this.state[key('badgeFormName')] !== undefined ? this.state[key('badgeFormName')] : (r ? r.name : '');
+    const bg = this.state[key('badgeFormBg')] !== undefined ? this.state[key('badgeFormBg')] : (r ? r.bgColor : presets[0]);
+    const textColor = this.state[key('badgeFormText')] !== undefined ? this.state[key('badgeFormText')] : (r ? r.textColor : '#ffffff');
+    const status = this.state[key('badgeFormStatus')] !== undefined ? this.state[key('badgeFormStatus')] : (r ? r.status : 'active');
+    const categories = this.state[key('badgeFormCategories')] !== undefined ? this.state[key('badgeFormCategories')] : (r ? (r.categories || []) : []);
     const toggleCategory = c => {
       const next = categories.includes(c) ? categories.filter(x => x !== c) : [...categories, c];
-      this.setState({ badgeFormCategories: next, badgeCatErr: next.length ? false : this.state.badgeCatErr });
+      this.setState({ [key('badgeFormCategories')]: next, [key('badgeCatErr')]: next.length ? false : this.state[key('badgeCatErr')] });
     };
-    const catErr = !!this.state.badgeCatErr;
-    const icon = this.state.badgeFormIcon !== undefined ? this.state.badgeFormIcon : (r ? (r.icon || null) : null);
-    const iconPos = this.state.badgeFormIconPos !== undefined ? this.state.badgeFormIconPos : (r ? (r.iconPosition || 'left') : 'left');
-    const onIconFile = e => {
+    const catErr = !!this.state[key('badgeCatErr')];
+    const icon = this.state[key('badgeFormIcon')] !== undefined ? this.state[key('badgeFormIcon')] : (r ? (r.icon || null) : null);
+    const iconPos = this.state[key('badgeFormIconPos')] !== undefined ? this.state[key('badgeFormIconPos')] : (r ? (r.iconPosition || 'left') : 'left');
+    const iconUrl = hi ? this.hiMediaUrl(icon) : icon;
+    const onIconFile = async e => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (hi) {
+        e.target.value = '';
+        const session = this._hiBadgeEditorSession;
+        const error = await this.hiImageError(file, 2048);
+        if (session !== this._hiBadgeEditorSession) return;
+        if (error) this.toast('danger', 'Không thể tải icon', error);
+        else this.setState({ [key('badgeFormIcon')]: file });
+        return;
+      }
       if (file.type !== 'image/png' && file.type !== 'image/svg+xml') {
         this.toast('danger', 'Sai định dạng', 'Icon chỉ hỗ trợ định dạng PNG hoặc SVG.');
         return;
       }
       const reader = new FileReader();
-      reader.onload = ev => this.setState({ badgeFormIcon: ev.target.result });
+      reader.onload = ev => this.setState({ [key('badgeFormIcon')]: ev.target.result });
       reader.readAsDataURL(file);
     };
     const isPreset = c => bg === c;
     const secHdr = lbl => h('div', { style: { fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: 'var(--color-text-subtle)', margin: '20px 0 14px', borderBottom: '1px solid var(--color-border)', paddingBottom: 8 } }, lbl);
 
-    const onSave = () => {
+    const onSave = async () => {
+      if (this._hiSavingBadge && hi) return;
       if (!name.trim()) { this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập tên Badge/Tag.'); return; }
-      if (!categories.length) { this.setState({ badgeCatErr: true }); this.toast('danger', 'Thiếu thông tin', 'Vui lòng chọn ít nhất 1 Phân loại.'); return; }
-      if (this.state.badgeCatErr) this.setState({ badgeCatErr: false });
+      if (!categories.length) { this.setState({ [key('badgeCatErr')]: true }); this.toast('danger', 'Thiếu thông tin', 'Vui lòng chọn ít nhất 1 Phân loại.'); return; }
+      if (hi) {
+        if (!validHex(bg) || !validHex(textColor)) {
+          this.toast('danger', 'Mã màu không hợp lệ', 'Nhập mã HEX theo định dạng #RRGGBB.');
+          return;
+        }
+        const id = r?.id || 'bdg-hi-' + Date.now();
+        const record = { id, name: name.trim(), bgColor: bg, textColor, status, categories, icon, iconPosition: iconPos, ...this.hiSaveAudit(r) };
+        if (await this.changeHiBadge(id, record)) {
+          back();
+          this.toast('success', isNew ? 'Đã tạo Badge/Tag' : 'Đã lưu Badge/Tag', record.name);
+        }
+        return;
+      }
+      if (this.state[key('badgeCatErr')]) this.setState({ [key('badgeCatErr')]: false });
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const timeStr = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
@@ -11256,15 +12031,15 @@ class Component extends DCLogic {
     };
 
     return this.editorShell(
-      isNew ? 'Thêm Badge/Tag mới' : 'Chỉnh sửa Badge/Tag: ' + r.name, 'Định nghĩa nhãn hiển thị trên Card gói / Trang chi tiết / Check out', back,
+      isNew ? 'Thêm Badge/Tag mới' : 'Chỉnh sửa Badge/Tag: ' + r.name, hi ? 'Quản lý Badge/Tag · App Hi FPT' : 'Định nghĩa nhãn hiển thị trên ' + scope, back,
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
       // Standing status toggle (§10) — kéo ra khỏi Card, đứng thành thanh riêng trên cùng form
       h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, background: 'var(--color-surface-alt)', borderRadius: 10 } },
         h('div', null,
           h('div', { style: { fontWeight: 600, fontSize: 13.5 } }, 'Trạng thái hoạt động'),
-          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Ngừng hoạt động sẽ ẩn khỏi danh sách chọn ở Card gói / Trang chi tiết / Check out.')
+          h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Ngừng hoạt động sẽ ẩn nhãn khỏi danh sách chọn và ' + scope + '.')
         ),
-        h(DS.Switch, { checked: status === 'active', onChange: () => this.setState({ badgeFormStatus: status === 'active' ? 'inactive' : 'active' }) })
+        h(DS.Switch, { checked: status === 'active', onChange: () => this.setState({ [key('badgeFormStatus')]: status === 'active' ? 'inactive' : 'active' }) })
       ),
       h(DS.Card, { style: { padding: 24 } },
         secHdr('Thông tin cơ bản'),
@@ -11274,8 +12049,8 @@ class Component extends DCLogic {
             const nameAtMax = name.length >= BADGE_NAME_MAX;
             return h('div', null,
               this.field('Tên Badge/Tag', h(DS.Input, {
-                value: name, maxLength: BADGE_NAME_MAX, placeholder: 'VD: HOT, NEW, BÁN CHẠY, SALE…',
-                onChange: e => this.setState({ badgeFormName: ((e && e.target ? e.target.value : e) || '').slice(0, BADGE_NAME_MAX) })
+                value: name, 'aria-label': 'Tên Badge/Tag', maxLength: BADGE_NAME_MAX, placeholder: 'VD: HOT, NEW, BÁN CHẠY, SALE…',
+                onChange: e => this.setState({ [key('badgeFormName')]: ((e && e.target ? e.target.value : e) || '').slice(0, BADGE_NAME_MAX) })
               }), true),
               h('div', { style: { fontSize: 12, color: nameAtMax ? 'var(--color-danger-text)' : 'var(--color-text-muted)', marginTop: 4 } },
                 `Tối đa ${BADGE_NAME_MAX} ký tự, kể cả khoảng cách (${name.length}/${BADGE_NAME_MAX})${nameAtMax ? ' — đã đạt giới hạn' : ''}.`
@@ -11299,7 +12074,7 @@ class Component extends DCLogic {
                 h('div', null,
                   h('div', { style: { fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 6 } }, 'Bộ màu gợi ý'),
                   h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-                    presets.map(c => h('button', { key: c, type: 'button', title: c, onClick: () => this.setState({ badgeFormBg: c }),
+                    presets.map(c => h('button', { key: c, type: 'button', title: c, onClick: () => this.setState({ [key('badgeFormBg')]: c }),
                       style: { width: 26, height: 26, borderRadius: 7, background: c, border: 'none', cursor: 'pointer', boxShadow: isPreset(c) ? '0 0 0 2px var(--color-surface), 0 0 0 4px ' + c : 'none', flexShrink: 0 } }))
                   )
                 ),
@@ -11307,7 +12082,7 @@ class Component extends DCLogic {
                   h('span', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Màu nền'),
                   h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                     h('label', { title: 'Chọn màu nền tùy chỉnh', style: { position: 'relative', width: 24, height: 24, borderRadius: 6, border: '1px solid var(--color-border-strong)', overflow: 'hidden', cursor: 'pointer', background: bg } },
-                      h('input', { type: 'color', value: bg, onChange: e => this.setState({ badgeFormBg: e.target.value }), style: { position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none', padding: 0 } })
+                      h('input', { type: 'color', 'aria-label': 'Chọn màu nền', value: validHex(bg) ? bg : presets[0], onChange: e => this.setState({ [key('badgeFormBg')]: e.target.value }), style: { position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none', padding: 0 } })
                     ),
                     h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12, color: 'var(--color-text-muted)' } }, bg.toUpperCase())
                   )
@@ -11316,7 +12091,7 @@ class Component extends DCLogic {
                   h('span', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Màu chữ'),
                   h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                     h('label', { title: 'Chọn màu chữ tùy chỉnh', style: { position: 'relative', width: 24, height: 24, borderRadius: 6, border: '1px solid var(--color-border-strong)', overflow: 'hidden', cursor: 'pointer', background: textColor } },
-                      h('input', { type: 'color', value: textColor, onChange: e => this.setState({ badgeFormText: e.target.value }), style: { position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none', padding: 0 } })
+                      h('input', { type: 'color', 'aria-label': 'Chọn màu chữ', value: validHex(textColor) ? textColor : '#ffffff', onChange: e => this.setState({ [key('badgeFormText')]: e.target.value }), style: { position: 'absolute', inset: 0, opacity: 0, width: '100%', height: '100%', cursor: 'pointer', border: 'none', padding: 0 } })
                     ),
                     h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 12, color: 'var(--color-text-muted)' } }, textColor.toUpperCase())
                   )
@@ -11324,33 +12099,33 @@ class Component extends DCLogic {
                 h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
                   h('span', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Icon (tuỳ chọn)'),
                   h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-                    h('label', { title: 'Tải icon cho tag (PNG hoặc SVG)', style: { position: 'relative', width: 26, height: 26, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: icon ? '1px solid var(--color-border-strong)' : '1.5px dashed var(--color-border-strong)', background: icon ? bg : 'var(--color-surface-alt)' } },
-                      icon ? h('img', { src: icon, style: { width: '100%', height: '100%', objectFit: 'contain', padding: 3 } }) : h(DS.Icon, { name: 'image-line', size: 12, color: 'var(--color-text-subtle)' }),
-                      h('input', { type: 'file', accept: '.png,.svg,image/png,image/svg+xml', style: { display: 'none' }, onChange: onIconFile })
+                    h('label', { title: hi ? 'Tải icon JPG, JPEG, PNG hoặc WEBP · tối đa 2 MB' : 'Tải icon cho tag (PNG hoặc SVG)', style: { position: 'relative', width: 26, height: 26, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: icon ? '1px solid var(--color-border-strong)' : '1.5px dashed var(--color-border-strong)', background: icon ? bg : 'var(--color-surface-alt)' } },
+                      icon ? h('img', { src: iconUrl, style: { width: '100%', height: '100%', objectFit: 'contain', padding: 3 } }) : h(DS.Icon, { name: 'image-line', size: 12, color: 'var(--color-text-subtle)' }),
+                      h('input', { type: 'file', 'aria-label': 'Tải icon', accept: hi ? '.jpg,.jpeg,.png,.webp' : '.png,.svg,image/png,image/svg+xml', style: { display: 'none' }, onChange: onIconFile })
                     ),
-                    icon && h(DS.IconButton, { icon: 'x-circle-line', label: 'Xóa icon', level: 'tertiary', size: 'sm', onClick: () => this.setState({ badgeFormIcon: null }) })
+                    icon && h(DS.IconButton, { icon: 'x-circle-line', label: 'Xóa icon', level: 'tertiary', size: 'sm', onClick: () => this.setState({ [key('badgeFormIcon')]: null }) })
                   )
                 ),
                 icon
                   ? h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
                       h('span', { style: { fontSize: 12, color: 'var(--color-text-muted)' } }, 'Vị trí icon'),
                       h('div', { style: { display: 'flex', gap: 14 } },
-                        h(DS.Radio, { name: 'badgeIconPos', label: 'Bên trái', checked: iconPos === 'left', onChange: () => this.setState({ badgeFormIconPos: 'left' }) }),
-                        h(DS.Radio, { name: 'badgeIconPos', label: 'Bên phải', checked: iconPos === 'right', onChange: () => this.setState({ badgeFormIconPos: 'right' }) })
+                        h(DS.Radio, { name: 'badgeIconPos', label: 'Bên trái', checked: iconPos === 'left', onChange: () => this.setState({ [key('badgeFormIconPos')]: 'left' }) }),
+                        h(DS.Radio, { name: 'badgeIconPos', label: 'Bên phải', checked: iconPos === 'right', onChange: () => this.setState({ [key('badgeFormIconPos')]: 'right' }) })
                       )
                     )
                   : h('div', { style: { fontSize: 11.5, color: 'var(--color-text-subtle)', fontStyle: 'italic' } }, 'Tải icon để chọn vị trí hiển thị (trái/phải) so với tên tag.')
               ),
               h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-sunken)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 } },
                 h('span', { style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--color-text-subtle)' } }, 'Xem trước'),
-                h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '.5px', background: bg, color: textColor } }, ...this.badgeChipChildren({ name: name.trim(), icon, iconPosition: iconPos }, 16))
+                h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '.5px', background: bg, color: textColor } }, ...this.badgeChipChildren({ name: name.trim(), icon: iconUrl, iconPosition: iconPos }, 16))
               )
             )
           )
         )
       )),
-      onSave,
-      isNew ? 'Tạo Badge/Tag' : 'Lưu Badge/Tag'
+      () => onSave(),
+      isNew ? 'Tạo Badge/Tag' : 'Lưu Badge/Tag', undefined, undefined, hi && this.state.hiSavingBadge, hi
     );
   }
 
@@ -17272,49 +18047,115 @@ class Component extends DCLogic {
       'cc-detail': (() => {
         const mainThis = this;
         const cardBadges = () => mainThis.getBadgeTagList().filter(b => b.status === 'active' && (b.categories || []).includes('card'));
+        const G_COLOR_DETAIL = '#10b981';
         class CcDetailEd extends React.Component {
           constructor(p) { super(p); this.state = { items: [
             { id: 1, code: 'cc-play4', name: 'FPT Camera Play 4', price: '890.000đ', tagOn: true, tagBadgeId: 'bdg-hot', img: '', color: '#ffffff', desc: 'Camera AI xoay 360°, cảnh báo chuyển động thông minh, có thể tuỳ biến 3 màu áo & 9 chiếc charm trang trí theo phong cách riêng.', ctaText: 'Xem chi tiết' },
             { id: 2, code: 'cc-play4-pro', name: 'FPT Camera Play 4 Pro', price: '1.290.000đ', tagOn: true, tagBadgeId: 'bdg-new', img: '', color: '#ffffff', desc: 'Nâng cấp độ phân giải 2K, lưu trữ Cloud 30 ngày miễn phí tháng đầu, đàm thoại 2 chiều rõ nét.', ctaText: 'Xem chi tiết' },
-          ], nextId: 3, confirmIdx: null }; }
+          ], nextId: 3, selIdx: 0, q: '', addOpen: false, addQ: '', addSource: 'ecp', addSel: new Set(), dragFrom: -1, dragOver: -1, confirmIdx: null }; }
           upd(id, patch) { this.setState(s => ({ items: s.items.map(x => x.id === id ? { ...x, ...patch } : x) })); }
           render() {
-            const { items, confirmIdx } = this.state;
+            const { items, selIdx, q, addOpen, addQ, addSource, addSel, dragFrom, dragOver, confirmIdx } = this.state;
             const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
             const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
             const fldD = (l, c, r) => h2('div', { style: { marginBottom: 10 } }, h2('label', { style: lb }, l, r && h2('span', { style: { color: 'var(--color-danger-text)', marginLeft: 2 } }, '*')), c);
             const g2D = (...it) => h2('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' } }, ...it);
-            const opts = CC_PKGS.map(p => ({ value: p.code, label: p.name }));
-            return h2('div', null,
-              items.map((it, i) => h2('div', { key: it.id, style: { border: '1px solid var(--color-border)', borderRadius: 10, padding: 12, background: 'var(--color-surface-alt)', marginBottom: 10 } },
-                h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 } },
-                  h2('span', { style: { fontSize: 12, fontWeight: 700, color: 'var(--color-text-subtle)', textTransform: 'uppercase', letterSpacing: '.05em' } }, 'Card sản phẩm ' + (i + 1)),
-                  items.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmIdx: i }) })
+            // ── Tab nguồn hệ thống ECP / FCP — pill-tab dùng chung cho mọi modal "chọn gói" (CLAUDE.md §11 kiểu danh sách sản phẩm) ──
+            const sourceTabPill = h2('div', {
+              role: 'tablist', title: '2 hệ thống cùng đổ dữ liệu sản phẩm về — nếu 1 sản phẩm trùng ở cả ECP và FCP, chỉ cần chọn ở đúng 1 tab nguồn là đủ.',
+              style: { display: 'flex', gap: 3, padding: 3, background: 'var(--color-surface-sunken)', borderRadius: 'var(--radius-full)' }
+            },
+              [{ id: 'ecp', label: 'ECP' }, { id: 'fcp', label: 'FCP' }].map(f => {
+                const active = f.id === addSource;
+                return h2('button', {
+                  key: f.id, type: 'button', role: 'tab', 'aria-selected': active,
+                  onClick: () => self.setState({ addSource: f.id }),
+                  style: {
+                    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    padding: '7px 10px', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: active ? 700 : 500,
+                    color: active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                    background: active ? 'var(--color-surface)' : 'transparent',
+                    border: 'none', borderRadius: 'var(--radius-full)',
+                    boxShadow: active ? 'var(--shadow-sm)' : 'none',
+                    cursor: 'pointer', transition: 'color var(--dur-fast), background var(--dur-fast)'
+                  }
+                }, f.label);
+              })
+            );
+            const existingCodes = new Set(items.map(p => p.code));
+            const filtered = q ? items.filter(p => (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.code || '').toLowerCase().includes(q.toLowerCase())) : items;
+            const sel = selIdx >= 0 && selIdx < items.length ? items[selIdx] : null;
+            const filtModal = CC_PKGS.filter(p => (p.source || 'ECP').toLowerCase() === addSource && (!addQ || p.code.toLowerCase().includes(addQ.toLowerCase()) || p.name.toLowerCase().includes(addQ.toLowerCase())));
+
+            const leftPanel = h2('div', { style: { width: 220, flexShrink: 0, borderRight: '1px solid var(--color-border)', paddingRight: 14, display: 'flex', flexDirection: 'column', gap: 8 } },
+              h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 } },
+                h2('div', { style: { fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px', color: 'var(--color-text-subtle)' } }, 'Card sản phẩm'),
+                h2(DS2.Button, { level: 'primary', size: 'sm', leadingIcon: 'plus-line', onClick: () => self.setState({ addOpen: true, addQ: '', addSel: new Set(items.map(p => p.code)) }) }, 'Thêm')
+              ),
+              h2(DS2.Input, { placeholder: 'Lọc sản phẩm...', value: q, onChange: e => self.setState({ q: e.target.value }), leadingIcon: 'search-medium-line', size: 'sm' }),
+              h2('div', { style: { flex: 1, overflowY: 'auto', maxHeight: 320 } },
+                filtered.length === 0
+                  ? h2('div', { style: { padding: '20px 0', textAlign: 'center', fontSize: 12, color: 'var(--color-text-subtle)' } }, 'Chưa có card nào · bấm Thêm')
+                  : filtered.map(it => {
+                      const ri = items.indexOf(it);
+                      const isSel = ri === selIdx;
+                      const isDO = dragFrom >= 0 && dragFrom !== ri && dragOver === ri;
+                      return h2('div', { key: it.id, draggable: true,
+                        onDragStart: () => self.setState({ dragFrom: ri }),
+                        onDragOver: e => { e.preventDefault(); self.setState({ dragOver: ri }); },
+                        onDrop: e => { e.preventDefault(); if (dragFrom < 0 || dragFrom === ri) return; const np = [...items]; const [mv] = np.splice(dragFrom, 1); np.splice(ri, 0, mv); let ns = selIdx; if (selIdx === dragFrom) ns = ri; else if (selIdx > dragFrom && selIdx <= ri) ns = selIdx - 1; else if (selIdx < dragFrom && selIdx >= ri) ns = selIdx + 1; self.setState({ items: np, selIdx: ns, dragFrom: -1, dragOver: -1 }); },
+                        onDragEnd: () => self.setState({ dragFrom: -1, dragOver: -1 }),
+                        onClick: () => self.setState({ selIdx: ri }),
+                        style: { display: 'flex', alignItems: 'center', gap: 6, padding: '7px 8px', borderRadius: 8, cursor: 'pointer', marginBottom: 3,
+                          background: isSel ? 'var(--color-accent-bg)' : isDO ? 'var(--color-surface-alt)' : 'transparent',
+                          border: isSel ? '1.5px solid var(--color-accent)' : '1.5px solid transparent',
+                          borderTop: isDO ? '2px solid var(--color-accent)' : undefined,
+                          opacity: dragFrom === ri ? 0.4 : 1, transition: 'all .12s' }
+                      },
+                        h2(DS2.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 } }),
+                        h2('span', { style: { background: G_COLOR_DETAIL, color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 5px', borderRadius: 5, flexShrink: 0, whiteSpace: 'nowrap' } }, 'P' + (ri + 1)),
+                        h2('div', { style: { flex: 1, minWidth: 0 } },
+                          h2('div', { style: { fontSize: 12, fontWeight: isSel ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isSel ? 'var(--color-accent)' : 'var(--color-text)' } }, it.name || 'Chưa đặt tên'),
+                          h2('div', { style: { fontSize: 10, color: 'var(--color-text-subtle)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, it.code || '—')
+                        )
+                      );
+                    })
+              ),
+              h2('div', { style: { fontSize: 11, color: 'var(--color-text-subtle)', fontStyle: 'italic' } }, items.length + ' card · Kéo để sắp xếp')
+            );
+
+            const rightPanel = h2('div', { style: { flex: 1, paddingLeft: 14, minWidth: 0 } },
+              sel ? h2('div', { key: sel.id },
+                h2('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, paddingBottom: 10, borderBottom: '1px solid var(--color-border)' } },
+                  h2('div', { style: { flex: 1, minWidth: 0 } },
+                    h2('div', { style: { fontWeight: 700, fontSize: 14 } }, sel.name || 'Chưa đặt tên'),
+                    h2('div', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, sel.code || '—')
+                  ),
+                  items.length > 1 && h2(DS2.Button, { level: 'tertiary', size: 'sm', leadingIcon: 'trash-line', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmIdx: selIdx }) }, 'Xóa')
                 ),
-                fldD('Chọn sản phẩm', h2(DS2.Select, { options: opts, value: it.code || '', placeholder: 'Chọn sản phẩm…', searchable: true, searchPlaceholder: 'Tìm sản phẩm…', onChange: v => self.upd(it.id, ccFromPkg(v)) }), true),
                 g2D(
-                  fldD('Tên sản phẩm', h2(DS2.Input, { value: it.name || '', disabled: true, placeholder: 'Tự động theo sản phẩm' })),
-                  fldD('Giá bán', h2(DS2.Input, { value: it.price || '', disabled: true, placeholder: 'Tự động theo sản phẩm' }))
+                  fldD('Tên sản phẩm', h2(DS2.Input, { value: sel.name || '', disabled: true, placeholder: 'Tự động theo sản phẩm' })),
+                  fldD('Giá bán', h2(DS2.Input, { value: sel.price || '', disabled: true, placeholder: 'Tự động theo sản phẩm' }))
                 ),
                 (() => {
                   const badges = cardBadges();
-                  const picked = badges.find(b => b.id === it.tagBadgeId);
+                  const picked = badges.find(b => b.id === sel.tagBadgeId);
                   const badgeOpts = badges.map(b => ({ value: b.id, label: h2('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '3px 10px', borderRadius: 5, fontWeight: 700, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '.4px', background: b.bgColor, color: b.textColor } }, b.name) }));
                   return h2('div', { style: { padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 8, marginBottom: 10 } },
-                    h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: it.tagOn ? 10 : 0 } },
+                    h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: sel.tagOn ? 10 : 0 } },
                       h2('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-                        h2(DS2.Switch, { size: 'sm', checked: it.tagOn, onChange: v => self.upd(it.id, { tagOn: v }) }),
+                        h2(DS2.Switch, { size: 'sm', checked: sel.tagOn, onChange: v => self.upd(sel.id, { tagOn: v }) }),
                         h2('span', { style: { fontSize: 12.5, fontWeight: 700 } }, 'Tag nổi bật ', h2('span', { style: { fontWeight: 400, color: 'var(--color-text-muted)', fontSize: 11 } }, '(gắn trên Banner/Card sản phẩm ngoài Web/App)'))
                       ),
-                      it.tagOn && h2('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-text-muted)' } }, 'Xem trước:',
+                      sel.tagOn && h2('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-text-muted)' } }, 'Xem trước:',
                         picked
                           ? h2('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '5px 14px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: picked.bgColor, color: picked.textColor } }, picked.name)
                           : h2('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '5px 14px', borderRadius: 6, fontWeight: 700, fontSize: 11, textTransform: 'uppercase', letterSpacing: '.5px', background: 'var(--color-surface-sunken)', color: 'var(--color-text-subtle)' } }, 'Chưa chọn Badge/Tag')
                       )
                     ),
-                    it.tagOn && h2('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+                    sel.tagOn && h2('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
                       badges.length
-                        ? fldD('Badge/Tag', h2(DS2.Select, { options: badgeOpts, value: it.tagBadgeId || '', placeholder: 'Chọn Badge/Tag…', searchable: true, searchPlaceholder: 'Tìm Badge/Tag…', onChange: v => self.upd(it.id, { tagBadgeId: v }) }), true)
+                        ? fldD('Badge/Tag', h2(DS2.Select, { options: badgeOpts, value: sel.tagBadgeId || '', placeholder: 'Chọn Badge/Tag…', searchable: true, searchPlaceholder: 'Tìm Badge/Tag…', onChange: v => self.upd(sel.id, { tagBadgeId: v }) }), true)
                         : h2('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', fontSize: 12.5 } },
                             h2(DS2.Icon, { name: 'alert-triangle-line', size: 14, style: { flexShrink: 0 } }),
                             'Chưa có Badge/Tag nào thuộc phân loại "Card gói" đang hoạt động. Hãy tạo tại module Quản lý Badge/Tag.'
@@ -17324,17 +18165,66 @@ class Component extends DCLogic {
                   );
                 })(),
                 fldD('Ảnh sản phẩm', h2('div', { style: { display: 'flex', gap: 8 } },
-                  h2(DS2.Input, { placeholder: 'URL ảnh...' }),
+                  h2(DS2.Input, { value: sel.img || '', onChange: e => self.upd(sel.id, { img: e.target.value }), placeholder: 'URL ảnh...' }),
                   h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'image-line', onClick: openMediaPicker }, 'Upload')
                 ), true),
-                fldD('Màu nền Card', ccColorField(it.color, v => self.upd(it.id, { color: v })), true),
-                fldD('Mô tả', h2(DS2.Textarea, { rows: 3, value: it.desc || '', onChange: e => self.upd(it.id, { desc: e.target.value }), placeholder: 'Mô tả sản phẩm nhiều dòng...' }), true),
-                fldD('Nút CTA — Text', h2(DS2.Input, { value: it.ctaText || '', onChange: e => self.upd(it.id, { ctaText: e.target.value }) }), true)
-              )),
-              h2(DS2.Button, { level: 'secondary', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed', marginTop: 4 }, onClick: () => self.setState(s => ({ items: [...s.items, { id: s.nextId, code: '', name: '', price: '', tagOn: false, tagBadgeId: '', img: '', color: '#ffffff', desc: '', ctaText: 'Xem chi tiết' }], nextId: s.nextId + 1 })) }, 'Thêm Card sản phẩm'),
+                fldD('Màu nền Card', ccColorField(sel.color, v => self.upd(sel.id, { color: v })), true),
+                fldD('Mô tả', h2(DS2.Textarea, { rows: 3, value: sel.desc || '', onChange: e => self.upd(sel.id, { desc: e.target.value }), placeholder: 'Mô tả sản phẩm nhiều dòng...' }), true),
+                fldD('Nút CTA — Text', h2(DS2.Input, { value: sel.ctaText || '', onChange: e => self.upd(sel.id, { ctaText: e.target.value }) }), true)
+              ) : h2('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 260, gap: 10, color: 'var(--color-text-subtle)' } },
+                  h2(DS2.Icon, { name: 'star-01-line', size: 32, color: 'var(--color-text-subtle)' }),
+                  h2('div', { style: { fontSize: 14, fontWeight: 600 } }, 'Chưa chọn card'),
+                  h2('div', { style: { fontSize: 12, textAlign: 'center', lineHeight: 1.6 } }, 'Bấm vào card bên trái để chỉnh sửa')
+                )
+            );
+
+            const addModal = h2(DS2.Modal, { open: addOpen, onClose: () => self.setState({ addOpen: false }), title: 'Card hiển thị', description: 'Tích để thêm, bỏ tích để gỡ card khỏi danh sách' },
+              h2('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+                sourceTabPill,
+                h2(DS2.Input, { placeholder: 'Tìm gói theo tên hoặc mã...', value: addQ, onChange: e => self.setState({ addQ: e.target.value }), leadingIcon: 'search-medium-line', size: 'sm' }),
+                (() => {
+                  const selectable = filtModal;
+                  const allSel = selectable.length > 0 && selectable.every(s => addSel.has(s.code));
+                  return h2('div', { style: { display: 'flex', alignItems: 'center', paddingLeft: 2 } },
+                    h2(DS2.Checkbox, { label: 'Chọn tất cả', checked: allSel, onChange: v => { const ns = new Set(addSel); selectable.forEach(s => v ? ns.add(s.code) : ns.delete(s.code)); self.setState({ addSel: ns }); } }));
+                })(),
+                h2('div', { style: { maxHeight: 300, overflowY: 'auto', borderRadius: 8, border: '1px solid var(--color-border)' } },
+                  filtModal.length === 0
+                    ? h2('div', { style: { padding: 24, textAlign: 'center', fontSize: 12, color: 'var(--color-text-subtle)' } }, 'Không tìm thấy gói phù hợp')
+                    : filtModal.map(pkg => {
+                        const chk = addSel.has(pkg.code), already = existingCodes.has(pkg.code);
+                        return h2('div', { key: pkg.code, onClick: () => { const ns = new Set(addSel); chk ? ns.delete(pkg.code) : ns.add(pkg.code); self.setState({ addSel: ns }); },
+                          style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderBottom: '1px solid var(--color-border-pale)', cursor: 'pointer', background: chk ? 'var(--color-accent-bg)' : already ? 'var(--color-surface-sunken)' : 'transparent', transition: 'background .1s' } },
+                          h2('div', { style: { width: 18, height: 18, borderRadius: 4, flexShrink: 0, border: '1.5px solid', borderColor: chk ? 'var(--color-accent)' : 'var(--color-border-strong)', background: chk ? 'var(--color-accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' } }, chk && h2(DS2.Icon, { name: 'check-line', size: 11, color: '#fff' })),
+                          h2('div', { style: { flex: 1, minWidth: 0 } },
+                            h2('div', { style: { fontWeight: 700, fontSize: 13 } }, pkg.name),
+                            h2('div', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, pkg.code + ' · ' + pkg.price)
+                          )
+                        );
+                      })
+                ),
+                h2('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 } },
+                  h2('div', { style: { fontSize: 12, color: 'var(--color-text-subtle)' } }, addSel.size + ' card được chọn'),
+                  h2('div', { style: { display: 'flex', gap: 8 } },
+                    h2(DS2.Button, { level: 'secondary', onClick: () => self.setState({ addOpen: false }) }, 'Hủy'),
+                    h2(DS2.Button, { level: 'primary', onClick: () => {
+                      const kept = items.filter(p => addSel.has(p.code));
+                      const toAdd = CC_PKGS.filter(p => addSel.has(p.code) && !existingCodes.has(p.code));
+                      const newItems = toAdd.map((p, i) => ({ id: self.state.nextId + i, code: p.code, name: p.name, price: p.price, tagOn: false, tagBadgeId: '', img: '', color: '#ffffff', desc: '', ctaText: 'Xem chi tiết' }));
+                      const nc = [...kept, ...newItems];
+                      self.setState(s => ({ items: nc, nextId: s.nextId + newItems.length, selIdx: nc.length ? Math.min(selIdx < 0 ? 0 : selIdx, nc.length - 1) : -1, addOpen: false, addSel: new Set() }));
+                    } }, 'Lưu (' + addSel.size + ' card)')
+                  )
+                )
+              )
+            );
+
+            return h2('div', null,
+              h2('div', { style: { display: 'flex', gap: 0 } }, leftPanel, rightPanel),
+              addModal,
               confirmIdx !== null && h2(DS2.Modal, { open: true, onClose: () => self.setState({ confirmIdx: null }), title: 'Xóa card sản phẩm?', description: 'Card sản phẩm này sẽ bị xóa khỏi danh sách. Hành động này không thể hoàn tác.' },
                 h2('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
-                  h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmIdx; self.setState(s => ({ items: s.items.filter((_, j) => j !== idx), confirmIdx: null })); } }, 'Xóa'),
+                  h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmIdx; self.setState(s => { const ni = s.items.filter((_, j) => j !== idx); return { items: ni, confirmIdx: null, selIdx: ni.length ? Math.min(idx, ni.length - 1) : -1 }; }); } }, 'Xóa'),
                   h2(DS2.Button, { level: 'tertiary', onClick: () => self.setState({ confirmIdx: null }) }, 'Hủy')
                 )
               )
@@ -17890,11 +18780,11 @@ class Component extends DCLogic {
           constructor(p) { super(p); this.state = {
             items: [{ id: 1, text: 'Mua Camera AI Play 4', url: '' }, { id: 2, text: 'Quà tặng đặc biệt từ FPT', url: '' }],
             nextId: 3, confirmIdx: null, dragFrom: -1, dragOver: -1,
-            iconColor: '#f36523', bgColor: '#1d4ed8', textColor: '#ffffff', speed: 'medium', direction: 'ltr'
+            bgColor: '#1d4ed8', textColor: '#ffffff', speed: 'medium', direction: 'ltr'
           }; }
           upd(id, patch) { this.setState(s => ({ items: s.items.map(x => x.id === id ? { ...x, ...patch } : x) })); }
           render() {
-            const { items, confirmIdx, dragFrom, dragOver, iconColor, bgColor, textColor, speed, direction } = this.state;
+            const { items, confirmIdx, dragFrom, dragOver, bgColor, textColor, speed, direction } = this.state;
             const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
             const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
             const fldM = (l, c, r) => h2('div', { style: { marginBottom: 10 } }, h2('label', { style: lb }, l, r && h2('span', { style: { color: 'var(--color-danger-text)', marginLeft: 2 } }, '*')), c);
@@ -17921,10 +18811,7 @@ class Component extends DCLogic {
               }),
               h2(DS2.Button, { level: 'secondary', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed', marginTop: 4 }, onClick: () => self.setState(s => ({ items: [...s.items, { id: s.nextId, text: '', url: '' }], nextId: s.nextId + 1 })) }, 'Thêm cụm nội dung'),
               h2('div', { style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px', color: 'var(--color-text-subtle)', margin: '16px 0 10px', paddingTop: 10, borderTop: '1px dashed var(--color-border)' } }, 'ICON / KÝ TỰ PHÂN CÁCH'),
-              g2M(
-                fldM('Icon phân cách', h2('div', { style: { display: 'flex', gap: 8 } }, h2(DS2.Input, { placeholder: 'URL icon...' }), h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'image-line', onClick: openMediaPicker }, 'Upload')), true),
-                fldM('Màu icon', ccColorField(iconColor, v => self.setState({ iconColor: v })), true)
-              ),
+              fldM('Icon phân cách', h2('div', { style: { display: 'flex', gap: 8 } }, h2(DS2.Input, { placeholder: 'URL icon...' }), h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'image-line', onClick: openMediaPicker }, 'Upload')), true),
               h2('div', { style: { fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.7px', color: 'var(--color-text-subtle)', margin: '16px 0 10px', paddingTop: 10, borderTop: '1px dashed var(--color-border)' } }, 'MÀU SẮC & TỐC ĐỘ'),
               g2M(
                 fldM('Màu nền dải', ccColorField(bgColor, v => self.setState({ bgColor: v })), true),
@@ -20144,6 +21031,7 @@ class Component extends DCLogic {
   // ===== RBAC matrix =====
   RBAC() { return [
     { group: 'NỘI DUNG SẢN PHẨM', modules: ['Nội dung sản phẩm', 'Thông tin checkout'] },
+    { group: 'QUẢN LÝ NỘI DUNG HI FPT', modules: [this.TITLES()['hifpt-products'], this.TITLES()['hifpt-badges']] },
     { group: 'CẤU TRÚC TRANG', modules: ['Quản lý URL', 'Quản lý Trang (Pages)', 'Quản lý Sections', 'Quản lý Blocks', 'Quản lý Menu', 'Landing Page (LDP)'] },
     { group: 'MEDIA & QUẢNG BÁ', modules: ['Quản lý Banner', 'Quản lý Popup', 'Quản lý Quảng cáo'] },
     { group: 'BÀI VIẾT & NỘI DUNG', modules: ['Quản lý Tin tức', 'Quản lý FAQ', 'Cấu hình Thông tin hay'] },
