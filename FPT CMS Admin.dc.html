@@ -250,6 +250,13 @@ function fptIsValidTargetUrl(raw) {
     return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname && (u.hostname === 'localhost' || u.hostname.indexOf('.') > 0);
   } catch (e) { return false; }
 }
+// Định dạng slug hợp lệ cho Route name (Nội dung sản phẩm, Hi FPT): chữ thường không dấu, số, dấu gạch ngang "-", không khoảng trắng/ký tự đặc biệt. Trống = hợp lệ (required do cơ chế riêng quyết định).
+const FPT_SLUG_ERROR = 'Route name không hợp lệ — chỉ dùng chữ thường không dấu, số và dấu gạch ngang "-", không khoảng trắng/ký tự đặc biệt.';
+function fptIsValidSlug(raw) {
+  const v = String(raw == null ? '' : raw).trim();
+  if (!v) return true;
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+}
 // Drop-in thay cho DS.Input ở mọi trường "URL đích": hiện viền đỏ + lỗi ngay dưới ô khi rời ô (và live khi sửa tiếp) nếu giá trị sai định dạng.
 // Gắn hook _fptValidateUrl lên wrapper để this.validateUrlFields() (editorShell) và Save của LDP section editor chặn lưu bằng DOM-read, giống FptRequiredField.
 function FptUrlInput(props) {
@@ -3342,6 +3349,11 @@ class Component extends DCLogic {
           this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Route name.');
           return;
         }
+        if (!fptIsValidSlug(val)) {
+          this.setState({ skuEditorTab: 'attrs' });
+          this.toast('danger', 'Route name không hợp lệ', FPT_SLUG_ERROR);
+          return;
+        }
         const owners = this.PKG_ROUTE_OWNERS(val, r.id);
         if (owners.length) {
           // Trùng route name: phải xác nhận chuyển từ gói cũ sang gói mới mới được lưu.
@@ -3490,12 +3502,12 @@ class Component extends DCLogic {
       )
     });
   }
-  productRouteField({ value, disabled, duplicate, missing, onChange, onCheck }) {
+  productRouteField({ value, disabled, duplicate, missing, invalid, onChange, onCheck }) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     return h('div', { 'data-hi-field': 'routeName' },
       this.field(h(React.Fragment, null, 'Route name ', h('span', { style: { color: 'var(--color-danger)' } }, '*')), h(DS.Input, {
         'aria-label': 'Route name', 'aria-required': true, value, disabled, placeholder: 'VD: internet-giga',
-        error: duplicate ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : (missing ? 'Trường bắt buộc — vui lòng nhập route name.' : undefined),
+        error: missing ? 'Trường bắt buộc — vui lòng nhập route name.' : (invalid ? FPT_SLUG_ERROR : (duplicate ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : undefined)),
         onChange: e => onChange(e.target.value),
         onKeyDown: e => { if (e.key === 'Enter') onCheck(); },
         onBlur: onCheck,
@@ -3514,7 +3526,9 @@ class Component extends DCLogic {
     const open = this.state.pkgQlcsInfoOpen !== false;
     // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
     const routeVal = this.state.pkgRouteInput !== undefined ? this.state.pkgRouteInput : this.PKG_ROUTE_OF(r);
-    const dup = !!r && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const routeValid = fptIsValidSlug(routeVal);
+    const invalid = !!r && !!(routeVal || '').trim() && !routeValid;
+    const dup = !!r && routeValid && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
     const missing = !!r && !!this.state.pkgRouteErr && !(routeVal || '').trim();
     const ask = () => {
       const v = (routeVal || '').trim();
@@ -3523,7 +3537,7 @@ class Component extends DCLogic {
       this.askRouteTransfer(r, v);
     };
     const routeNameField = this.productRouteField({
-      value: routeVal, disabled: !r, duplicate: dup, missing, onCheck: ask,
+      value: routeVal, disabled: !r, duplicate: dup, missing, invalid, onCheck: ask,
       onChange: v => { this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
     });
 
@@ -11512,6 +11526,11 @@ class Component extends DCLogic {
           this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Route name.');
           return;
         }
+        if (!fptIsValidSlug(val)) {
+          this.setState({ hiSkuEditorTab: 'attrs' });
+          this.toast('danger', 'Route name không hợp lệ', FPT_SLUG_ERROR);
+          return;
+        }
         const owners = this.PKG_ROUTE_OWNERS(val, r.id);
         if (owners.length) {
           // Trùng route name: phải xác nhận chuyển từ gói cũ sang gói mới mới được lưu.
@@ -11562,7 +11581,9 @@ class Component extends DCLogic {
     const open = this.state.hiPkgQlcsInfoOpen !== false;
     // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
     const routeVal = this.state.hiPkgRouteInput !== undefined ? this.state.hiPkgRouteInput : this.PKG_ROUTE_OF(r);
-    const dup = !!r && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.hiPkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const routeValid = fptIsValidSlug(routeVal);
+    const invalid = !!r && !!(routeVal || '').trim() && !routeValid;
+    const dup = !!r && routeValid && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.hiPkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
     const missing = !!r && !!this.state.hiPkgRouteErr && !(routeVal || '').trim();
     const ask = () => {
       const v = (routeVal || '').trim();
@@ -11571,7 +11592,7 @@ class Component extends DCLogic {
       this.askRouteTransfer(r, v);
     };
     const routeNameField = this.productRouteField({
-      value: routeVal, disabled: !r, duplicate: dup, missing, onCheck: ask,
+      value: routeVal, disabled: !r, duplicate: dup, missing, invalid, onCheck: ask,
       onChange: v => { this._routeAsked = undefined; this.setState({ hiPkgRouteInput: v, hiPkgRouteErr: false }); },
     });
 
