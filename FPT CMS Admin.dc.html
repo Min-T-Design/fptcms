@@ -37,6 +37,26 @@
   <script src="./docs/tables/guidelines.js"></script>
   <style>
     *{box-sizing:border-box}
+
+    .ldp-lead-service-list {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--gap-sm);
+      margin:var(--space-3) 0 0;padding:0;list-style:none
+    }
+    .ldp-lead-service {
+      display:flex;align-items:center;gap:var(--gap-sm);min-width:0;padding:var(--space-3);
+      border:var(--border-thin) solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface)
+    }
+    .ldp-lead-service-name {
+      flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-body-sm);line-height:var(--lh-snug)
+    }
+    .ldp-lead-service-icon {
+      position:relative;display:grid;place-items:center;flex:none;width:var(--control-h-xs);height:var(--control-h-xs);
+      border:var(--border-thin) dashed var(--color-border-strong);border-radius:var(--radius-xs);overflow:hidden
+    }
+    .ldp-lead-service-icon img {width:100%;height:100%;object-fit:cover}
+    .ldp-lead-service-icon input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    .ldp-lead-service-icon:focus-within,
+    .ldp-lead-service input[role="switch"]:focus-visible + span {box-shadow:var(--shadow-focus)}
     /* Component reference: token-based layout, independent navigation scroll. */
     .fpt-library{display:flex;flex-direction:column;gap:var(--gap-xl)}
     .fpt-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-lg);flex-wrap:wrap}
@@ -251,11 +271,14 @@ function fptIsValidTargetUrl(raw) {
   } catch (e) { return false; }
 }
 // Định dạng slug hợp lệ cho Route name (Nội dung sản phẩm, Hi FPT): chữ thường không dấu, số, dấu gạch ngang "-", không khoảng trắng/ký tự đặc biệt. Trống = hợp lệ (required do cơ chế riêng quyết định).
-const FPT_SLUG_ERROR = 'Route name không hợp lệ — chỉ dùng chữ thường không dấu, số và dấu gạch ngang "-", không khoảng trắng/ký tự đặc biệt.';
-function fptIsValidSlug(raw) {
+const FPT_ROUTE_NAME_MAX_LENGTH = 70;
+const FPT_ROUTE_NAME_LIMIT = 'Route name tối đa ' + FPT_ROUTE_NAME_MAX_LENGTH + ' ký tự.';
+function fptRouteNameError(raw) {
   const v = String(raw == null ? '' : raw).trim();
-  if (!v) return true;
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v);
+  if (v.length > FPT_ROUTE_NAME_MAX_LENGTH) return FPT_ROUTE_NAME_LIMIT;
+  if (v && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v)) {
+    return 'Route name không hợp lệ — chỉ dùng chữ thường không dấu, số và dấu gạch ngang "-", không khoảng trắng/ký tự đặc biệt.';
+  }
 }
 // Drop-in thay cho DS.Input ở mọi trường "URL đích": hiện viền đỏ + lỗi ngay dưới ô khi rời ô (và live khi sửa tiếp) nếu giá trị sai định dạng.
 // Gắn hook _fptValidateUrl lên wrapper để this.validateUrlFields() (editorShell) và Save của LDP section editor chặn lưu bằng DOM-read, giống FptRequiredField.
@@ -1015,6 +1038,103 @@ function FptLottieAnimation({ src, label, size = 96 }) {
     ? h('div', { ref: mountRef, 'aria-hidden': true, style: { width: '100%', height: '100%' } })
     : h(window.ZENKaizenDesignSystem_4069b4.Icon, { name: 'search-medium-line', size: Math.round(size * .42), color: 'var(--color-text-subtle)' })
   );
+}
+
+const LDP_LEAD_SERVICES = [
+  { code: 1, name: 'Internet' },
+  { code: 7, name: 'FPT Play' },
+  { code: 3, name: 'FPT Camera Only' },
+  { code: 4, name: 'FPT Camera Combo' },
+  { code: 5, name: 'FPT Play Stands Alone' },
+  { code: 6, name: 'Sản phẩm khác' },
+  { code: 8, name: 'Tổng đài Oncall' },
+  { code: 10, name: 'Ultra Fast Stand Alone' },
+  { code: 9, name: 'FPT Smart Home' },
+  { code: 11, name: 'FPro' },
+  { code: 12, name: 'FSafe Go' },
+  { code: 13, name: 'VioEdu Stand Alone' },
+  { code: 15, name: 'VIP 247' },
+  { code: 16, name: 'SIM data' },
+  { code: 17, name: 'Pay Wifi' },
+  { code: 18, name: 'Ultra Fast' },
+  { code: 19, name: 'FPT Camera B2B' },
+  { code: 21, name: 'HyperFast' },
+];
+
+class CcLeadFormCustomEd extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = props.savedConfig || {
+      khuVucOn: true,
+      dichVuOn: true,
+      services: Object.fromEntries(LDP_LEAD_SERVICES.slice(3).map(({ code }) => [code, { enabled: false }]))
+    };
+  }
+  updateService(code, patch) {
+    this.setState(({ services }) => ({
+      services: { ...services, [code]: { ...services[code], ...patch } }
+    }));
+  }
+  uploadIcon(code, file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => this.updateService(code, { icon: reader.result });
+    reader.readAsDataURL(file);
+  }
+  render() {
+    const DS = window.ZENKaizenDesignSystem_4069b4;
+    const h = React.createElement;
+    const { khuVucOn, dichVuOn, services } = this.state;
+    const panel = {
+      padding: 'var(--space-3) var(--space-4)', border: 'var(--border-thin) solid var(--color-border)',
+      borderRadius: 'var(--radius-sm)', background: 'var(--color-surface-alt)'
+    };
+    const heading = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--gap-sm)' };
+    const title = { fontSize: 'var(--fs-label)', fontWeight: 'var(--fw-bold)' };
+    const caption = { fontSize: 'var(--fs-caption)', color: 'var(--color-text-subtle)' };
+    const enabledCount = LDP_LEAD_SERVICES.filter(({ code }) => services[code]?.enabled !== false).length;
+
+    return h('div', { style: { display: 'grid', gap: 'var(--gap-sm)' } },
+      h('div', { style: { ...caption, ...panel, border: 0 } },
+        'Mặc định có 2 trường: ', h('b', null, 'Nhập họ và tên'), ' và ', h('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
+      ),
+      h('div', { style: { ...panel, ...heading } },
+        h('span', { style: title }, 'Chọn khu vực'),
+        h(DS.Switch, { size: 'sm', checked: khuVucOn, onChange: value => this.setState({ khuVucOn: value }), label: khuVucOn ? 'Bật' : 'Tắt', 'aria-label': 'Chọn khu vực' })
+      ),
+      h('div', { style: panel },
+        h('div', { style: heading },
+          h('span', { style: title }, 'Dịch vụ tư vấn'),
+          h(DS.Switch, { size: 'sm', checked: dichVuOn, onChange: value => this.setState({ dichVuOn: value }), label: dichVuOn ? 'Bật' : 'Tắt', 'aria-label': 'Dịch vụ tư vấn' })
+        ),
+        dichVuOn && h('div', { style: { marginTop: 'var(--space-3)' } },
+          h('div', { style: { ...caption, ...heading, flexWrap: 'wrap' } },
+            h('span', null, 'Danh sách dịch vụ tư vấn'),
+            h('span', { role: 'status' }, 'Đang bật ' + enabledCount + '/' + LDP_LEAD_SERVICES.length)
+          ),
+          h('ul', { className: 'ldp-lead-service-list', role: 'list', 'aria-label': 'Danh sách dịch vụ tư vấn' },
+            LDP_LEAD_SERVICES.map(({ code, name }) => {
+              const { enabled = true, icon } = services[code] || {};
+              return h('li', { key: code, className: 'ldp-lead-service' },
+                h('label', { className: 'ldp-lead-service-icon', title: 'Tải icon dịch vụ (tỉ lệ 1:1)' },
+                  icon ? h('img', { src: icon, alt: '' }) : h(DS.Icon, { name: 'image-line', size: 16, color: 'var(--color-text-subtle)' }),
+                  h('input', {
+                    type: 'file', accept: 'image/*', 'aria-label': 'Tải icon cho ' + name,
+                    onChange: e => this.uploadIcon(code, e.target.files[0])
+                  })
+                ),
+                h('span', { className: 'ldp-lead-service-name' }, name),
+                h(DS.Switch, {
+                  size: 'sm', checked: enabled, 'aria-label': name, style: { flexShrink: 0 },
+                  onChange: value => this.updateService(code, { enabled: value })
+                })
+              );
+            })
+          )
+        )
+      )
+    );
+  }
 }
 
 class Component extends DCLogic {
@@ -3349,9 +3469,10 @@ class Component extends DCLogic {
           this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Route name.');
           return;
         }
-        if (!fptIsValidSlug(val)) {
+        const routeError = fptRouteNameError(val);
+        if (routeError) {
           this.setState({ skuEditorTab: 'attrs' });
-          this.toast('danger', 'Route name không hợp lệ', FPT_SLUG_ERROR);
+          this.toast('danger', 'Route name không hợp lệ', routeError);
           return;
         }
         const owners = this.PKG_ROUTE_OWNERS(val, r.id);
@@ -3502,17 +3623,24 @@ class Component extends DCLogic {
       )
     });
   }
-  productRouteField({ value, disabled, duplicate, missing, invalid, onChange, onCheck }) {
+  productRouteField({ value, disabled, duplicate, missing, routeError, onChange, onCheck }) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     return h('div', { 'data-hi-field': 'routeName' },
       this.field(h(React.Fragment, null, 'Route name ', h('span', { style: { color: 'var(--color-danger)' } }, '*')), h(DS.Input, {
         'aria-label': 'Route name', 'aria-required': true, value, disabled, placeholder: 'VD: internet-giga',
-        error: missing ? 'Trường bắt buộc — vui lòng nhập route name.' : (invalid ? FPT_SLUG_ERROR : (duplicate ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : undefined)),
-        onChange: e => onChange(e.target.value),
+        maxLength: FPT_ROUTE_NAME_MAX_LENGTH,
+        error: missing ? 'Trường bắt buộc — vui lòng nhập route name.' : routeError || (duplicate ? 'Route name đã tồn tại — vui lòng nhập route name khác.' : undefined),
+        onChange: e => {
+          const next = e.target.value;
+          if (next.length > FPT_ROUTE_NAME_MAX_LENGTH && next.length >= (value || '').length) return;
+          onChange(next);
+        },
         onKeyDown: e => { if (e.key === 'Enter') onCheck(); },
         onBlur: onCheck,
       })),
-      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } }, 'Vui lòng kiểm tra kỹ route name trước khi lưu.')
+      h('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', marginTop: 6 } },
+        routeError !== FPT_ROUTE_NAME_LIMIT && FPT_ROUTE_NAME_LIMIT + ' ',
+        'Vui lòng kiểm tra kỹ route name trước khi lưu.')
     );
   }
   qlcsField(label, value) {
@@ -3526,9 +3654,8 @@ class Component extends DCLogic {
     const open = this.state.pkgQlcsInfoOpen !== false;
     // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
     const routeVal = this.state.pkgRouteInput !== undefined ? this.state.pkgRouteInput : this.PKG_ROUTE_OF(r);
-    const routeValid = fptIsValidSlug(routeVal);
-    const invalid = !!r && !!(routeVal || '').trim() && !routeValid;
-    const dup = !!r && routeValid && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const routeError = r ? fptRouteNameError(routeVal) : undefined;
+    const dup = !!r && !routeError && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.pkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
     const missing = !!r && !!this.state.pkgRouteErr && !(routeVal || '').trim();
     const ask = () => {
       const v = (routeVal || '').trim();
@@ -3537,7 +3664,7 @@ class Component extends DCLogic {
       this.askRouteTransfer(r, v);
     };
     const routeNameField = this.productRouteField({
-      value: routeVal, disabled: !r, duplicate: dup, missing, invalid, onCheck: ask,
+      value: routeVal, disabled: !r, duplicate: dup, missing, routeError, onCheck: ask,
       onChange: v => { this._routeAsked = undefined; this.setState({ pkgRouteInput: v, pkgRouteErr: false }); },
     });
 
@@ -11526,9 +11653,10 @@ class Component extends DCLogic {
           this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Route name.');
           return;
         }
-        if (!fptIsValidSlug(val)) {
+        const routeError = fptRouteNameError(val);
+        if (routeError) {
           this.setState({ hiSkuEditorTab: 'attrs' });
-          this.toast('danger', 'Route name không hợp lệ', FPT_SLUG_ERROR);
+          this.toast('danger', 'Route name không hợp lệ', routeError);
           return;
         }
         const owners = this.PKG_ROUTE_OWNERS(val, r.id);
@@ -11581,9 +11709,8 @@ class Component extends DCLogic {
     const open = this.state.hiPkgQlcsInfoOpen !== false;
     // Route name: trùng route name của gói khác → báo lỗi ngay; Enter / rời ô → modal hỏi chuyển route name từ gói cũ sang gói mới.
     const routeVal = this.state.hiPkgRouteInput !== undefined ? this.state.hiPkgRouteInput : this.PKG_ROUTE_OF(r);
-    const routeValid = fptIsValidSlug(routeVal);
-    const invalid = !!r && !!(routeVal || '').trim() && !routeValid;
-    const dup = !!r && routeValid && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.hiPkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
+    const routeError = r ? fptRouteNameError(routeVal) : undefined;
+    const dup = !!r && !routeError && this.PKG_ROUTE_OWNERS(routeVal, r.id).length > 0 && this.state.hiPkgRouteConfirmed !== (routeVal || '').trim().toLowerCase();
     const missing = !!r && !!this.state.hiPkgRouteErr && !(routeVal || '').trim();
     const ask = () => {
       const v = (routeVal || '').trim();
@@ -11592,7 +11719,7 @@ class Component extends DCLogic {
       this.askRouteTransfer(r, v);
     };
     const routeNameField = this.productRouteField({
-      value: routeVal, disabled: !r, duplicate: dup, missing, invalid, onCheck: ask,
+      value: routeVal, disabled: !r, duplicate: dup, missing, routeError, onCheck: ask,
       onChange: v => { this._routeAsked = undefined; this.setState({ hiPkgRouteInput: v, hiPkgRouteErr: false }); },
     });
 
@@ -14358,6 +14485,7 @@ class Component extends DCLogic {
     const req  = h('span', { style: { color: 'var(--color-danger-text)', marginLeft: 2 } }, '*');
     // ── helpers ──────────────────────────────────────────────────────────────
     const TITLE_LABELS = ['Tiêu đề section', 'Headline lớn', 'Tiêu đề Section chọn camera', 'Tiêu đề dải Countdown / Nhãn ưu đãi'];
+    const leadFormRef = React.createRef();
     const titleRef = { value: this.state.ldpSectionTitles[section.id] || '' };
     const rtKp = 'ldpSecRt_' + (section.uid || section.id); // tiền tố state/ref của vùng soạn thảo (loại TextEditor), riêng từng bản section
     const nameRef = { value: (this.state.ldpSectionNames && this.state.ldpSectionNames[section.id]) || '' };
@@ -19010,87 +19138,23 @@ class Component extends DCLogic {
         )
       ],
       // ── CC-LEADFORM-CUSTOM (FORM THU LEAD - CUSTOM KHU VỰC, DỊCH VỤ) ──
-      // Bản sao đầy đủ của cc-leadform (template 6 - LDP Charm Camera): giữ nguyên nhóm "Cấu hình các trường nhập liệu
-      // form" (Chọn khu vực / Dịch vụ tư vấn, tùy chỉnh được) — khác cc-leadform-simple ở trên. Chỉ có trong Thư viện
-      // (dùng chung), không phải section mặc định của riêng template nào.
-      'cc-leadform-custom': (() => {
-        class CcLeadFormCustomEd extends React.Component {
-          constructor(p) { super(p); this.state = {
-            khuVucOn: true,
-            dichVuOn: true,
-            dichVuItems: [
-              { id: 1, text: 'Internet', icon: '' },
-              { id: 2, text: 'Truyền hình FPT Play', icon: '' },
-              { id: 3, text: 'Combo Internet - FPT Play', icon: '' },
-              { id: 4, text: 'Camera', icon: '' },
-              { id: 5, text: 'Combo Internet - Camera', icon: '' },
-            ],
-            nextDvId: 6, confirmDvIdx: null
-          }; }
-          updDv(id, patch) { this.setState(s => ({ dichVuItems: s.dichVuItems.map(x => x.id === id ? { ...x, ...patch } : x) })); }
-          render() {
-            const { khuVucOn, dichVuOn, dichVuItems, confirmDvIdx } = this.state;
-            const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
-            const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
-            return h2('div', null,
-              h2('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8, marginBottom: 10 } },
-                'Mặc định có 2 trường: ', h2('b', null, 'Nhập họ và tên'), ' và ', h2('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
-              ),
-              h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
-                h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Chọn khu vực'),
-                h2(DS2.Switch, { size: 'sm', checked: khuVucOn, onChange: v => self.setState({ khuVucOn: v }), label: khuVucOn ? 'Bật' : 'Tắt' })
-              ),
-              h2('div', { style: { padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
-                h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: dichVuOn ? 10 : 0 } },
-                  h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Dịch vụ tư vấn'),
-                  h2(DS2.Switch, { size: 'sm', checked: dichVuOn, onChange: v => self.setState({ dichVuOn: v }), label: dichVuOn ? 'Bật' : 'Tắt' })
-                ),
-                dichVuOn && h2('div', null,
-                  h2('label', { style: lb }, 'Danh sách dịch vụ tư vấn'),
-                  dichVuItems.map((it, i) => h2('div', { key: it.id, style: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } },
-                    h2('label', { title: 'Tải icon dịch vụ — Tỉ lệ 1:1', style: { position: 'relative', flexShrink: 0, width: 48, height: 48, borderRadius: 'var(--radius-base)', overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: it.icon ? '1px solid var(--color-border)' : '1.5px dashed var(--color-border-strong)', background: it.icon ? 'transparent' : 'var(--color-surface)' } },
-                      it.icon
-                        ? h2('img', { src: it.icon, style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } })
-                        : h2(DS2.Icon, { name: 'image-line', size: 18, color: 'var(--color-text-subtle)' }),
-                      h2('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onChange: e => {
-                        const file = e.target.files && e.target.files[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = ev => self.updDv(it.id, { icon: ev.target.result });
-                        reader.readAsDataURL(file);
-                      } })
-                    ),
-                    h2('div', { style: { flex: 1, minWidth: 0 } },
-                      h2(DS2.Input, { value: it.text || '', onChange: e => self.updDv(it.id, { text: e.target.value }), placeholder: 'VD: Internet' })
-                    ),
-                    dichVuItems.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmDvIdx: i }) })
-                  )),
-                  h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed' }, onClick: () => self.setState(s => ({ dichVuItems: [...s.dichVuItems, { id: s.nextDvId, text: '', icon: '' }], nextDvId: s.nextDvId + 1 })) }, 'Thêm dịch vụ')
-                )
-              ),
-              confirmDvIdx !== null && h2(DS2.Modal, { open: true, onClose: () => self.setState({ confirmDvIdx: null }), title: 'Xóa dịch vụ?', description: 'Dịch vụ này sẽ bị xóa khỏi danh sách lựa chọn của form.' },
-                h2('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
-                  h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmDvIdx; self.setState(s => ({ dichVuItems: s.dichVuItems.filter((_, j) => j !== idx), confirmDvIdx: null })); } }, 'Xóa'),
-                  h2(DS2.Button, { level: 'tertiary', onClick: () => self.setState({ confirmDvIdx: null }) }, 'Hủy')
-                )
-              )
-            );
-          }
-        }
-        return [
-          fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
-          divr('ẢNH NỀN SAU (BACKGROUND)'),
-          mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
-          mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
-          divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
-          h(CcLeadFormCustomEd, { key: 'cc-leadform-custom-ed' }),
-          divr('NÚT CTA'),
-          g2(
-            fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
-            fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
-          )
-        ];
-      })(),
+      'cc-leadform-custom': [
+        fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
+        divr('ẢNH NỀN SAU (BACKGROUND)'),
+        mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
+        mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
+        divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
+        h(CcLeadFormCustomEd, {
+          key: section.uid || section.id,
+          ref: leadFormRef,
+          savedConfig: (this.state.ldpLeadFormConfigs || {})[section.uid || section.id]
+        }),
+        divr('NÚT CTA'),
+        g2(
+          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
+          fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
+        )
+      ],
       // Nội dung văn bản: chỉ 1 vùng soạn thảo (nằm trong nhóm "Thông tin cơ bản" cùng Tên section). Bắt buộc có nội dung — kiểm tra ở validateLdpSecFields (đọc DOM vùng soạn thảo).
       TextEditor: section.type === 'TextEditor'
         ? [fld('Nội dung', this.richTextEditor((this.state.ldpSecHtml || {})[section.uid || section.id] || '', rtKp))]
@@ -19168,6 +19232,12 @@ class Component extends DCLogic {
       if (section.type === 'TextEditor') {
         const rtRef = this['_' + rtKp + 'HtmlRef'];
         if (rtRef && rtRef.current) { const html = rtRef.current.innerHTML; this.setState(s => ({ ldpSecHtml: { ...(s.ldpSecHtml || {}), [section.uid || section.id]: html } })); }
+      }
+      if (leadFormRef.current) {
+        const config = leadFormRef.current.state;
+        this.setState(s => ({
+          ldpLeadFormConfigs: { ...(s.ldpLeadFormConfigs || {}), [section.uid || section.id]: config }
+        }));
       }
       const savedName = nameRef.value || titleRef.value || section.name;
       back();
