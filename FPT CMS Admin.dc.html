@@ -1061,13 +1061,36 @@ const LDP_LEAD_SERVICES = [
   { code: 21, name: 'HyperFast' },
 ];
 
+// 2 thanh "trường mặc định" (Nhập họ và tên / Nhập số điện thoại) của mọi form thu lead — luôn bật, không thể tắt.
+// Dùng chung cho CcLeadFormCustomEd (cc-leadform, cc-leadform-custom) và cc-leadform-simple (không có Chọn khu vực/Dịch vụ tư vấn).
+function ldpLeadFormDefaultFieldBars() {
+  const DS = window.ZENKaizenDesignSystem_4069b4;
+  const h = React.createElement;
+  const panel = {
+    padding: 'var(--space-3) var(--space-4)', border: 'var(--border-thin) solid var(--color-border)',
+    borderRadius: 'var(--radius-sm)', background: 'var(--color-surface-alt)'
+  };
+  const heading = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--gap-sm)' };
+  const title = { fontSize: 'var(--fs-label)', fontWeight: 'var(--fw-bold)' };
+  return h('div', { key: 'ldp-lead-field-bars', style: { display: 'grid', gap: 'var(--gap-sm)' } },
+    h('div', { key: 'ldp-lead-field-name', style: { ...panel, ...heading } },
+      h('span', { style: title }, 'Nhập họ và tên'),
+      h(DS.Badge, { theme: 'success', dot: true, style: { whiteSpace: 'nowrap' } }, 'Hiển thị mặc định')
+    ),
+    h('div', { key: 'ldp-lead-field-phone', style: { ...panel, ...heading } },
+      h('span', { style: title }, 'Nhập số điện thoại'),
+      h(DS.Badge, { theme: 'success', dot: true, style: { whiteSpace: 'nowrap' } }, 'Hiển thị mặc định')
+    )
+  );
+}
+
 class CcLeadFormCustomEd extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
       khuVucOn: true,
       dichVuOn: true,
-      services: Object.fromEntries(LDP_LEAD_SERVICES.slice(3).map(({ code }) => [code, { enabled: false }])),
+      services: Object.fromEntries(LDP_LEAD_SERVICES.slice(6).map(({ code }) => [code, { enabled: false }])),
       serviceOrder: LDP_LEAD_SERVICES.map(({ code }) => code),
       ...props.savedConfig
     };
@@ -1134,9 +1157,7 @@ class CcLeadFormCustomEd extends React.Component {
     const enabledCount = LDP_LEAD_SERVICES.filter(({ code }) => services[code]?.enabled !== false).length;
 
     return h('div', { style: { display: 'grid', gap: 'var(--gap-sm)' } },
-      h('div', { style: { ...caption, ...panel, border: 0 } },
-        'Mặc định có 2 trường: ', h('b', null, 'Nhập họ và tên'), ' và ', h('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
-      ),
+      ldpLeadFormDefaultFieldBars(),
       h('div', { style: { ...panel, ...heading } },
         h('span', { style: title }, 'Chọn khu vực'),
         h(DS.Switch, { size: 'sm', checked: khuVucOn, onChange: value => this.setState({ khuVucOn: value }), label: khuVucOn ? 'Bật' : 'Tắt', 'aria-label': 'Chọn khu vực' })
@@ -19166,14 +19187,15 @@ class Component extends DCLogic {
         )
       ],
       // ── CC-LEADFORM-SIMPLE (FORM THU LEAD - ĐƠN GIẢN) ──
-      // Giống cc-leadform nhưng bỏ hẳn nhóm "Cấu hình các trường nhập liệu form" (Chọn khu vực / Dịch vụ tư vấn) —
-      // form này chỉ có đúng 2 trường mặc định Họ và tên + Số điện thoại, luôn bắt buộc, không cấu hình
-      // được, nên chỉ cần 1 ghi chú tĩnh báo cho người dùng biết thay vì 1 khối cấu hình.
+      // Giống cc-leadform / cc-leadform-custom nhưng nhóm "Cấu hình các trường nhập liệu form" chỉ còn 2 thanh trường
+      // mặc định (ldpLeadFormDefaultFieldBars) — không có Chọn khu vực / Dịch vụ tư vấn.
       'cc-leadform-simple': [
         fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
         divr('ẢNH NỀN SAU (BACKGROUND)'),
         mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
         mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
+        divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
+        ldpLeadFormDefaultFieldBars(),
         divr('NÚT CTA'),
         g2(
           fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
@@ -19334,10 +19356,6 @@ class Component extends DCLogic {
       section.type !== 'PopupForm' && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 12, background: 'var(--color-surface-alt)', borderRadius: 10 } },
         h('span', { style: { fontWeight: 600, fontSize: 13.5 } }, 'Hiển thị section trên trang'),
         h(DS.Switch, { key: 'ldp-sec-vis-' + (section.uid || section.id), checked: this.state[visKey] !== false, onChange: v => this.setState({ [visKey]: v }) })
-      ),
-      // ── Ghi chú 2 trường mặc định (chỉ Form Thu Lead - Đơn giản) — đứng ngoài mọi card ──
-      section.id === 'cc-leadform-simple' && h(DS.Alert, { theme: 'info', key: 'cc-leadform-simple-note' },
-        'Form có 2 trường mặc định: ', h('b', null, 'Họ và tên'), ' và ', h('b', null, 'Số điện thoại'), ' — đều bắt buộc, luôn hiển thị, không thể tắt hay thêm bớt.'
       ),
       // ── Vị trí (secondary toggle — only for "Danh sách gói Internet" family) ──
       this.isLdpLocationSection(section) && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)' } },
