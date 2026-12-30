@@ -7397,9 +7397,9 @@ class Component extends DCLogic {
       { key: 'path', header: 'Đường dẫn', width: 340, render: (_, r) => h('span', { style: { fontFamily: 'var(--font-dev)', fontSize: 13, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap' } }, 'fpt.vn/' + this.urlFull(r, all)) },
       { key: 'type', header: 'Loại', width: 130, render: (_, r) => this.urlTypeBadge(this.urlTypeOf(r, all)) },
       { key: 'usage', header: 'Đang dùng bởi', width: 250, render: (_, r) => usageCell(r) },
-      ...this.auditCols(),
-      // Cột Trạng thái (theo yêu cầu: đứng sau bộ 4 cột kiểm toán, ngay trước Thao tác). Cùng nguồn urlIsActive với Switch nên luôn khớp nhau.
+      // Cột Trạng thái (đứng trước bộ 4 cột kiểm toán, ngay sau "Đang dùng bởi"). Cùng nguồn urlIsActive với Switch nên luôn khớp nhau.
       { key: 'status', header: 'Trạng thái', width: 150, render: (_, r) => this.statusBadge(this.urlIsActive(r) ? 'active' : 'inactive') },
+      ...this.auditCols(),
       { key: 'active', header: 'Hoạt động', width: 64, align: 'center', render: (_, r) => {
           const isOn = this.urlIsActive(r);
           const locked = this.urlIsLocked(r, all);
