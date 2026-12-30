@@ -38,25 +38,25 @@
   <style>
     *{box-sizing:border-box}
 
-    .ldp-lead-service-list {
-      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--gap-sm);
-      margin:var(--space-3) 0 0;padding:0;list-style:none
+    .ldp-lead-service-table{min-width:0;overflow:auto;overscroll-behavior-x:contain;margin-top:var(--space-3);border:var(--border-thin) solid var(--color-border);border-radius:var(--radius-sm)}
+    .ldp-lead-service-table th{font-size:var(--fs-caption)!important}
+    .ldp-lead-service-table tbody td{transition:background var(--dur-base) var(--ease-standard)}
+    .ldp-lead-service-table tbody tr:hover td{background:var(--color-surface-alt)!important}
+    .ldp-lead-service-table tbody tr{transition:opacity var(--dur-fast) var(--ease-standard)}
+    .ldp-lead-service-table tbody tr:has([data-service-drag="over"]) td{background:var(--color-accent-bg)!important;transition-duration:var(--dur-fast)}
+    .ldp-lead-service-table tbody tr:has([data-service-drag="from"]){opacity:.4}
+    .ldp-lead-service-table [draggable="true"]:not(:focus-visible){box-shadow:none!important}
+    .ldp-lead-service-table.fpt-table-scrolled .fpt-table-sticky-col::before{
+      left:calc(-1 * var(--space-3));width:var(--space-3);background:linear-gradient(to right,transparent,var(--color-border))
     }
-    .ldp-lead-service {
-      display:flex;align-items:center;gap:var(--gap-sm);min-width:0;padding:var(--space-3);
-      border:var(--border-thin) solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface)
-    }
-    .ldp-lead-service-name {
-      flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-body-sm);line-height:var(--lh-snug)
-    }
-    .ldp-lead-service-icon {
+    .ldp-lead-service-table input[role="switch"]:focus-visible + span{box-shadow:var(--shadow-focus)}
+    .fpt-bundled-image {
       position:relative;display:grid;place-items:center;flex:none;width:var(--control-h-xs);height:var(--control-h-xs);
       border:var(--border-thin) dashed var(--color-border-strong);border-radius:var(--radius-xs);overflow:hidden
     }
-    .ldp-lead-service-icon img {width:100%;height:100%;object-fit:cover}
-    .ldp-lead-service-icon input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-    .ldp-lead-service-icon:focus-within,
-    .ldp-lead-service input[role="switch"]:focus-visible + span {box-shadow:var(--shadow-focus)}
+    .fpt-bundled-image img {width:100%;height:100%;object-fit:cover}
+    .fpt-bundled-image input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    .fpt-bundled-image:focus-within {box-shadow:var(--shadow-focus)}
     /* Component reference: token-based layout, independent navigation scroll. */
     .fpt-library{display:flex;flex-direction:column;gap:var(--gap-xl)}
     .fpt-library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-lg);flex-wrap:wrap}
@@ -1064,22 +1064,61 @@ const LDP_LEAD_SERVICES = [
 class CcLeadFormCustomEd extends React.Component {
   constructor(props) {
     super(props);
-    this.state = props.savedConfig || {
+    this.state = {
       khuVucOn: true,
       dichVuOn: true,
-      services: Object.fromEntries(LDP_LEAD_SERVICES.slice(3).map(({ code }) => [code, { enabled: false }]))
+      services: Object.fromEntries(LDP_LEAD_SERVICES.slice(3).map(({ code }) => [code, { enabled: false }])),
+      serviceOrder: LDP_LEAD_SERVICES.map(({ code }) => code),
+      ...props.savedConfig
     };
+  }
+  getConfig() {
+    const { khuVucOn, dichVuOn, services, serviceOrder } = this.state;
+    return { khuVucOn, dichVuOn, services, serviceOrder };
   }
   updateService(code, patch) {
     this.setState(({ services }) => ({
       services: { ...services, [code]: { ...services[code], ...patch } }
     }));
   }
-  uploadIcon(code, file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => this.updateService(code, { icon: reader.result });
-    reader.readAsDataURL(file);
+  renderServiceTable() {
+    const DS = window.ZENKaizenDesignSystem_4069b4;
+    const h = React.createElement;
+    const { services, serviceOrder } = this.state;
+    const serviceByCode = new Map(LDP_LEAD_SERVICES.map(service => [service.code, service]));
+    const columns = [
+      {
+        key: 'index', header: '#', width: 36, align: 'center',
+        render: (_, row, i) => h('span', { style: { fontSize: 'var(--fs-caption)', color: 'var(--color-text-subtle)' } }, i + 1)
+      },
+      {
+        key: 'name', header: 'Tên mặc định', minWidth: 208, noClamp: true,
+        render: name => h(DS.Input, { value: name, disabled: true, title: name, 'aria-label': 'Tên mặc định ' + name })
+      },
+      {
+        key: 'displayName', header: 'Tên hiển thị web/app', minWidth: 240, noClamp: true,
+        render: (_, { code, name }) => h(DS.Input, {
+          value: services[code]?.displayName ?? name, maxLength: 255, placeholder: name,
+          'aria-label': 'Tên hiển thị web/app cho ' + name,
+          onChange: e => this.updateService(code, { displayName: e.target.value })
+        })
+      },
+      {
+        key: 'act', header: 'Bật/Tắt', width: 76, fit: true, sticky: true, align: 'center',
+        render: (_, { code, name }) => h(DS.Switch, {
+          size: 'sm', checked: services[code]?.enabled !== false, 'aria-label': 'Hiển thị ' + name,
+          onChange: value => this.updateService(code, { enabled: value })
+        })
+      }
+    ];
+    return h('div', {
+      className: 'fpt-scroll ldp-lead-service-table',
+      role: 'region', 'aria-label': 'Danh sách dịch vụ tư vấn',
+      onScroll: e => e.currentTarget.classList.toggle('fpt-table-scrolled', e.currentTarget.scrollLeft > 2)
+    }, h(DS.Table, {
+      dense: true, columns, data: serviceOrder.map(code => serviceByCode.get(code)), rowKey: 'code',
+      style: { border: 0, borderRadius: 0, overflow: 'visible' }
+    }));
   }
   render() {
     const DS = window.ZENKaizenDesignSystem_4069b4;
@@ -1102,7 +1141,7 @@ class CcLeadFormCustomEd extends React.Component {
         h('span', { style: title }, 'Chọn khu vực'),
         h(DS.Switch, { size: 'sm', checked: khuVucOn, onChange: value => this.setState({ khuVucOn: value }), label: khuVucOn ? 'Bật' : 'Tắt', 'aria-label': 'Chọn khu vực' })
       ),
-      h('div', { style: panel },
+      h('div', { style: { ...panel, minWidth: 0 } },
         h('div', { style: heading },
           h('span', { style: title }, 'Dịch vụ tư vấn'),
           h(DS.Switch, { size: 'sm', checked: dichVuOn, onChange: value => this.setState({ dichVuOn: value }), label: dichVuOn ? 'Bật' : 'Tắt', 'aria-label': 'Dịch vụ tư vấn' })
@@ -1112,25 +1151,7 @@ class CcLeadFormCustomEd extends React.Component {
             h('span', null, 'Danh sách dịch vụ tư vấn'),
             h('span', { role: 'status' }, 'Đang bật ' + enabledCount + '/' + LDP_LEAD_SERVICES.length)
           ),
-          h('ul', { className: 'ldp-lead-service-list', role: 'list', 'aria-label': 'Danh sách dịch vụ tư vấn' },
-            LDP_LEAD_SERVICES.map(({ code, name }) => {
-              const { enabled = true, icon } = services[code] || {};
-              return h('li', { key: code, className: 'ldp-lead-service' },
-                h('label', { className: 'ldp-lead-service-icon', title: 'Tải icon dịch vụ (tỉ lệ 1:1)' },
-                  icon ? h('img', { src: icon, alt: '' }) : h(DS.Icon, { name: 'image-line', size: 16, color: 'var(--color-text-subtle)' }),
-                  h('input', {
-                    type: 'file', accept: 'image/*', 'aria-label': 'Tải icon cho ' + name,
-                    onChange: e => this.uploadIcon(code, e.target.files[0])
-                  })
-                ),
-                h('span', { className: 'ldp-lead-service-name' }, name),
-                h(DS.Switch, {
-                  size: 'sm', checked: enabled, 'aria-label': name, style: { flexShrink: 0 },
-                  onChange: value => this.updateService(code, { enabled: value })
-                })
-              );
-            })
-          )
+          this.renderServiceTable()
         )
       )
     );
@@ -2833,7 +2854,7 @@ class Component extends DCLogic {
           { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '150 Mbps', featured: false },
           { icon: 'settings-01-line', name: 'Công nghệ', value: 'Cáp quang GPON', featured: false },
         ],
-        bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: '', included: true }],
+        bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: 'Trang bị kèm gói Internet Giga, không phát sinh phí thuê modem.', included: true }],
         privTitle: 'Đặc quyền Internet Giga', privileges: [{ icon: 'zap-line', title: 'Tốc độ vượt trội', content: 'Tốc độ 150Mbps ổn định.' }],
         pkgDesc: '150Mbps ổn định\nModem Wi-Fi 6 miễn phí',
         shortDesc: 'Gói Internet Giga tốc độ 150Mbps.',
@@ -2877,7 +2898,7 @@ class Component extends DCLogic {
           { icon: 'zap-line', name: 'Tốc độ tải xuống', value: '1 Gbps', featured: true },
           { icon: 'globe-01-line', name: 'Tốc độ tải lên', value: '150 Mbps', featured: true },
           { icon: 'star-01-line', name: 'Ưu tiên băng thông', value: 'Có', featured: false },
-        ], bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: '', included: true }],
+        ], bundledProducts: [{ rawName: 'MODEM_WIFI6_AX1800', name: 'Modem Wi-Fi 6', tooltip: 'Tặng modem Wi-Fi 6 khi đăng ký mới gói Internet Sky.', included: true }],
         privTitle: 'Đặc quyền Internet Sky',
         privileges: [
           { icon: 'zap-line', title: 'Tốc độ Gigabit', content: 'Tốc độ tải xuống lên đến 1Gbps.' },
@@ -3745,16 +3766,24 @@ class Component extends DCLogic {
       )
     );
   }
-  renderPkgBundled(r) {
+  renderPkgBundled(formKey = 'pkgForm') {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
-    const bundled = this.state.pkgForm.bundledProducts || [];
-    const updBundled = (i, key, val) => this.setState(s => ({ pkgForm: { ...s.pkgForm, bundledProducts: s.pkgForm.bundledProducts.map((it, j) => j === i ? { ...it, [key]: val } : it) } }));
+    const hi = formKey === 'hiPkgForm';
+    const nameLabel = hi ? 'Tên hiển thị trên App' : 'Tên hiển thị web';
+    const tooltipLabel = hi ? 'Tooltip hiển thị trên App' : 'Tooltip hiển thị web';
+    const bundled = this.state[formKey].bundledProducts || [];
+    const dragKey = formKey + 'BundledDrag';
+    const overKey = dragKey + 'Over';
+    const clearDrag = () => this.setState({ [dragKey]: undefined, [overKey]: undefined });
+    const updBundled = (i, key, val) => this.setState(s => ({ [formKey]: { ...s[formKey], bundledProducts: s[formKey].bundledProducts.map((it, j) => j === i ? { ...it, [key]: val } : it) } }));
     const move = (from, to) => {
       if (to < 0 || to >= bundled.length) return;
       const next = bundled.slice(); const [it] = next.splice(from, 1); next.splice(to, 0, it);
-      this.setState(s => ({ pkgForm: { ...s.pkgForm, bundledProducts: next } }));
+      this.setState(s => ({ [formKey]: { ...s[formKey], bundledProducts: next } }));
     };
-    const gridCols = '20px 24px 48px 1.1fr 1.3fr 1.3fr 96px';
+    const gridCols = hi
+      ? 'var(--space-6) var(--space-7) var(--space-13) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.3fr) var(--space-13)'
+      : '20px 24px 48px 1.1fr 1.3fr 1.3fr 96px';
     const colHead = (title, note) => h('div', null,
       h('span', null, title),
       note && h('div', { style: { fontSize: 9.5, fontWeight: 400, textTransform: 'none', letterSpacing: 'normal', color: 'var(--color-text-subtle)', marginTop: 2 } }, note)
@@ -3763,29 +3792,29 @@ class Component extends DCLogic {
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
         h('span', { style: { fontSize: 13, fontWeight: 700 } }, 'Sản phẩm nhận trong gói này')
       ),
-      h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: 'hidden' } },
+      h('div', { style: { border: '1px solid var(--color-border)', borderRadius: 10, overflow: hi ? 'auto' : 'hidden' } },
         bundled.length === 0
           ? h('div', { style: { padding: '20px 16px', textAlign: 'center', color: 'var(--color-text-subtle)', fontSize: 13, fontStyle: 'italic' } }, 'Chưa có sản phẩm nào trong gói.')
-          : h('div', null,
+          : h('div', { style: hi ? { minWidth: '42rem' } : undefined },
               h('div', { style: { display: 'grid', gridTemplateColumns: gridCols, gap: 10, alignItems: 'center', padding: '7px 14px', borderBottom: '1px solid var(--color-border)', fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--color-text-muted)', background: 'var(--color-surface-alt)' } },
-                h('span', null, ''), h('span', null, '#'), h('span', null, 'Ảnh'), h('span', null, 'Tên mặc định (raw)'), colHead('Tên hiển thị web', 'Tối đa 255 ký tự'), colHead('Tooltip hiển thị web', 'Tối đa 255 ký tự'), h('span', { style: { textAlign: 'center' } }, 'Hiển thị')
+                h('span', null, ''), h('span', null, '#'), h('span', null, 'Ảnh'), h('span', null, 'Tên mặc định (raw)'), colHead(nameLabel, 'Tối đa 255 ký tự'), colHead(tooltipLabel, 'Tối đa 255 ký tự'), h('span', { style: { textAlign: 'center' } }, 'Hiển thị')
               ),
               bundled.map((it, i) => h('div', {
-                key: i, draggable: true,
-                onDragStart: e => { e.dataTransfer.effectAllowed = 'move'; this.setState({ pkgBundledDragIdx: i }); },
-                onDragOver: e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; this.setState({ pkgBundledDragOverIdx: i }); },
-                onDragLeave: () => this.setState({ pkgBundledDragOverIdx: undefined }),
-                onDrop: e => { e.preventDefault(); const from = this.state.pkgBundledDragIdx; if (from !== undefined && from !== i) move(from, i); this.setState({ pkgBundledDragIdx: undefined, pkgBundledDragOverIdx: undefined }); },
-                onDragEnd: () => this.setState({ pkgBundledDragIdx: undefined, pkgBundledDragOverIdx: undefined }),
-                style: { display: 'grid', gridTemplateColumns: gridCols, gap: 10, alignItems: 'center', padding: '8px 14px', borderBottom: i < bundled.length - 1 ? '1px solid var(--color-border-pale)' : 'none', background: this.state.pkgBundledDragOverIdx === i ? 'var(--color-accent-bg)' : 'transparent', opacity: this.state.pkgBundledDragIdx === i ? 0.4 : 1, transition: 'all .12s' }
+                key: hi ? it.id : i, draggable: true,
+                onDragStart: e => { e.dataTransfer.effectAllowed = 'move'; this.setState({ [dragKey]: i }); },
+                onDragOver: e => { if (this.state[dragKey] === undefined) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; this.setState({ [overKey]: i }); },
+                onDragLeave: () => this.setState({ [overKey]: undefined }),
+                onDrop: e => { e.preventDefault(); const from = this.state[dragKey]; if (from !== undefined && from !== i) move(from, i); clearDrag(); },
+                onDragEnd: clearDrag,
+                style: { display: 'grid', gridTemplateColumns: gridCols, gap: 10, alignItems: 'center', padding: '8px 14px', borderBottom: i < bundled.length - 1 ? '1px solid var(--color-border-pale)' : 'none', background: this.state[overKey] === i ? 'var(--color-accent-bg)' : 'transparent', opacity: this.state[dragKey] === i ? 0.4 : 1, transition: 'all .12s' }
               },
                 h(DS.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 }, title: 'Kéo để sắp xếp vị trí' }),
                 h('span', { style: { fontSize: 12, color: 'var(--color-text-subtle)', textAlign: 'center' } }, i + 1),
-                h('div', { onClick: () => this.toast('info', 'Chọn ảnh SKU', 'Chọn ảnh minh hoạ cho sản phẩm.'), style: { width: 38, height: 32, background: 'var(--color-surface-alt)', border: '1px dashed var(--color-border)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } }, h(DS.Icon, { name: 'image-line', size: 14, color: 'var(--color-text-subtle)' })),
-                h(DS.Input, { value: it.rawName || '', disabled: true, title: 'Tên đồng bộ từ hệ thống — không thể chỉnh sửa' }),
-                h(DS.Input, { value: it.name, maxLength: 255, placeholder: 'Tên hiển thị web…', onChange: e => updBundled(i, 'name', e && e.target ? e.target.value : e) }),
-                h(DS.Input, { value: it.tooltip, maxLength: 255, placeholder: 'Tooltip hiển thị web…', onChange: e => updBundled(i, 'tooltip', e && e.target ? e.target.value : e) }),
-                h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(DS.Switch, { size: 'sm', checked: it.included, onChange: v => updBundled(i, 'included', v) }))
+                hi ? this.renderHiBundledImage(it) : h('div', { onClick: () => this.toast('info', 'Chọn ảnh SKU', 'Chọn ảnh minh hoạ cho sản phẩm.'), style: { width: 38, height: 32, background: 'var(--color-surface-alt)', border: '1px dashed var(--color-border)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } }, h(DS.Icon, { name: 'image-line', size: 14, color: 'var(--color-text-subtle)' })),
+                h(DS.Input, { value: it.rawName || '', disabled: true, 'aria-label': 'Tên mặc định', title: it.rawName || 'Tên đồng bộ từ hệ thống' }),
+                h(DS.Input, { value: it.name || '', maxLength: 255, 'aria-label': nameLabel, placeholder: nameLabel + '…', onChange: e => updBundled(i, 'name', e.target.value) }),
+                h(DS.Input, { value: it.tooltip || '', maxLength: 255, 'aria-label': tooltipLabel, placeholder: tooltipLabel + '…', onChange: e => updBundled(i, 'tooltip', e.target.value) }),
+                h('div', { style: { display: 'flex', justifyContent: 'center' } }, h(DS.Switch, { size: 'sm', checked: !!it.included, 'aria-label': 'Hiển thị ' + (it.name || it.rawName || 'sản phẩm'), onChange: v => updBundled(i, 'included', v) }))
               ))
             )
       )
@@ -4140,7 +4169,7 @@ class Component extends DCLogic {
       this.renderSkuEditorInfo(r),
       h(DS.Divider, null),
       this.renderPkgAttributes(r),
-      showBundled && h(DS.Divider, null), showBundled && this.renderPkgBundled(r)
+      showBundled && h(DS.Divider, null), showBundled && this.renderPkgBundled()
     );
   }
 
@@ -11427,6 +11456,7 @@ class Component extends DCLogic {
       }
       this.setState({
         hiBadgeTagListData: records.filter(r => r.kind === 'badge').map(r => r.value).reverse(),
+        hiBundledProducts: Object.fromEntries(records.filter(r => r.kind === 'bundled-products').map(r => [r.id, r.value])),
       });
     } catch {
       this.setState({ hiStorageError: true });
@@ -11501,7 +11531,11 @@ class Component extends DCLogic {
   // ===== Nội dung sản phẩm Hi FPT (bản sao UI/behavior y hệt module "Nội dung sản phẩm" chính — xem renderSku/renderSkuEditor) =====
   openHiProductEditor(r) {
     if (!this.hiPermission('hifpt-products').edit) return;
-    this.setState({ hiSkuEditor: r, hiSkuEditorTab: 'attrs', hiPkgForm: this.seedPkgForm(r), hiPkgTagEnabled: undefined, hiPkgTagBadgeId: undefined, hiPkgPriceFromEnabled: undefined, hiPkgPriceFromPages: undefined, hiPkgPriceFromAttempted: false, hiPkgRouteErr: false, hiPkgDisplayErr: false, hiPkgRouteConfirmed: undefined, hiPkgRouteInput: this.PKG_ROUTE_OF(r), hiPkgRouteDetailOpen: false });
+    this.hiEditorStart('hifpt-products');
+    this._hiBundledImageRequests = new Map();
+    const hiPkgForm = this.seedPkgForm(r);
+    hiPkgForm.bundledProducts = hiPkgForm.bundledProducts.map((it, i) => ({ ...it, id: it.id ?? i }));
+    this.setState({ hiSkuEditor: r, hiSkuEditorTab: 'attrs', hiPkgForm, hiPkgTagEnabled: undefined, hiPkgTagBadgeId: undefined, hiPkgPriceFromEnabled: undefined, hiPkgPriceFromPages: undefined, hiPkgPriceFromAttempted: false, hiPkgRouteErr: false, hiPkgDisplayErr: false, hiPkgRouteConfirmed: undefined, hiPkgRouteInput: this.PKG_ROUTE_OF(r), hiPkgRouteDetailOpen: false });
   }
 
   renderHiProducts() {
@@ -11512,7 +11546,9 @@ class Component extends DCLogic {
     const sourceF = this.state.hiSkuSourceFilter || 'all';
     const routeQ = (this.state.hiSkuRouteSearch || '').trim().toLowerCase();
     const skuByCode = new Map(this.SKUS().map(s => [s.code, s]));
-    const all = this.PKG_CONTENTS().filter(r => r.channel === 'hifpt');
+    const all = this.PKG_CONTENTS().filter(r => r.channel === 'hifpt').map(r => ({
+      ...r, bundledProducts: this.state.hiBundledProducts?.[r.id] ?? r.bundledProducts
+    }));
     const data = all.filter(r => {
       const sku = skuByCode.get(r.skuCode);
       const matchQ = !q || (r.displayName + ' ' + this.PKG_CHANNEL_NAME_OF(r) + ' ' + r.skuCode + ' ' + (sku ? sku.name : '')).toLowerCase().includes(q);
@@ -11604,6 +11640,15 @@ class Component extends DCLogic {
         this.detailRow('Tên hiển thị trên kênh', this.PKG_CHANNEL_NAME_OF(r)),
         this.detailRow('Tag nổi bật', r.tagText || '—'),
         this.detailRow('Đặc tính nổi bật', (r.attributes || []).length ? r.attributes.length + ' đặc tính' : '—'),
+        this.PKG_SHOW_BUNDLED(r) && this.detailRow('Sản phẩm nhận trong gói này', r.bundledProducts?.length
+          ? h('ul', { style: { margin: 0, paddingInlineStart: 'var(--space-5)' } }, r.bundledProducts.map((it, i) =>
+              h('li', { key: it.id ?? i, style: { paddingBlock: 'var(--space-1)' } },
+                it.image && h('img', { src: this.hiMediaUrl(it.image), alt: '', style: { width: 'var(--control-h-xs)', height: 'var(--control-h-xs)', objectFit: 'contain', verticalAlign: 'middle', marginInlineEnd: 'var(--space-2)' } }),
+                h('strong', null, it.name || it.rawName),
+                ' ', h(DS.Badge, { theme: it.included ? 'success' : 'neutral' }, it.included ? 'Đang hiển thị' : 'Đang ẩn'),
+                it.tooltip && h('div', null, it.tooltip)
+              )))
+          : 'Chưa có sản phẩm nào trong gói.'),
         this.detailRow('Đặc quyền', (r.privileges || []).length ? r.privileges.length + ' đặc quyền' : '—'),
         this.detailRow('Danh mục FAQ', r.faqCat || '—'),
         this.detailRow('FAQ đính kèm', (r.faqList || []).length ? r.faqList.length + ' câu hỏi (' + (r.faqList || []).filter(x => !x.hidden).length + ' đang hiển thị)' : '—'),
@@ -11619,7 +11664,10 @@ class Component extends DCLogic {
   renderHiProductEditor(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     const isNew = !r;
-    const back = () => this.setState({ hiSkuEditor: undefined });
+    const back = () => {
+      this._hiBundledImageRequests.clear();
+      this.hiEditorEnd('hifpt-products', { hiSkuEditor: undefined });
+    };
     const ch = r ? this.PKG_CHANNELS().find(c => c.id === r.channel) : null;
     const tab = this.state.hiSkuEditorTab || 'attrs';
     const tabs = this.productEditorTabs('attrs');
@@ -11634,6 +11682,7 @@ class Component extends DCLogic {
       this.toast('success', isNew ? 'Đã tạo nội dung sản phẩm' : 'Đã lưu nội dung sản phẩm', label + ' đã được cập nhật.');
     };
     const onSave = () => {
+      if (this.state.hiPkgSaving) return;
       if (!((this.state.hiPkgForm.channelDisplayName || '').trim())) {
         this.setState({ hiSkuEditorTab: 'content', hiPkgDisplayErr: true, hiPkgSecWebOpen: true });
         this.toast('danger', 'Thiếu thông tin', 'Vui lòng nhập Tên hiển thị trên kênh.');
@@ -11669,7 +11718,25 @@ class Component extends DCLogic {
           }
         }
         // Lưu: luôn hỏi xác nhận lại route name có dùng cho gói này không (Xác nhận trái, Hủy phải).
-        const commit = () => {
+        const commit = async () => {
+          if (this._hiPkgSaving) return;
+          if (this.PKG_SHOW_BUNDLED(r)) {
+            if (this._hiBundledImageRequests.size) {
+              this.closeModal();
+              this.toast('info', 'Đang kiểm tra ảnh', 'Vui lòng lưu lại sau khi ảnh hiển thị.');
+              return;
+            }
+            this._hiPkgSaving = true;
+            const bundledProducts = this.state.hiPkgForm.bundledProducts;
+            this.setState({ hiPkgSaving: true, modal: null });
+            const saved = await this.writeHiContent('bundled-products', r.id, bundledProducts);
+            this._hiPkgSaving = false;
+            this.setState(s => ({
+              hiPkgSaving: false,
+              ...(saved ? { hiBundledProducts: { ...s.hiBundledProducts, [r.id]: bundledProducts } } : {})
+            }));
+            if (!saved) return;
+          }
           this.setState(s => {
             const m = { ...(s.pkgRouteSaved || {}) };
             owners.forEach(o => { m[o.id] = ''; });
@@ -11687,14 +11754,14 @@ class Component extends DCLogic {
 
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, animation: 'fptContentIn .22s cubic-bezier(.2,0,0,1)' } },
       h('div', { style: { position: 'sticky', top: -24, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '12px 28px', background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)', margin: '-24px -28px 0', boxShadow: '0 2px 8px rgba(0,0,0,0.10)' } },
-        h(DS.Button, { level: 'tertiary', leadingIcon: 'arrow-left-line', size: 'sm', onClick: back }, 'Quay lại'),
+        h(DS.Button, { level: 'tertiary', leadingIcon: 'arrow-left-line', size: 'sm', onClick: back, disabled: this.state.hiPkgSaving }, 'Quay lại'),
         h('div', { style: { width: 1, height: 18, background: 'var(--color-border)', margin: '0 2px' } }),
         h('div', { style: { minWidth: 0 } },
           h('div', { style: { fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, isNew ? 'Tạo nội dung sản phẩm mới' : (r.displayName || r.skuCode))
         ),
         h('div', { style: { flex: 1 } }),
-        h(DS.Button, { level: 'tertiary', size: 'sm', onClick: back }, 'Hủy'),
-        h(DS.Button, { level: 'primary', size: 'sm', leadingIcon: 'check-line', onClick: onSave }, isNew ? 'Tạo nội dung' : 'Lưu nội dung')
+        h(DS.Button, { level: 'tertiary', size: 'sm', onClick: back, disabled: this.state.hiPkgSaving }, 'Hủy'),
+        h(DS.Button, { level: 'primary', size: 'sm', leadingIcon: 'check-line', onClick: onSave, disabled: this.state.hiPkgSaving }, isNew ? 'Tạo nội dung' : 'Lưu nội dung')
       ),
       h(DS.Card, { style: { padding: 0 } },
         h(DS.Tabs, { value: tab, onChange: v => this.setState({ hiSkuEditorTab: v }), items: tabs }),
@@ -11924,12 +11991,47 @@ class Component extends DCLogic {
           )
         );
   }
+  renderHiBundledImage(it) {
+    const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
+    const maxKB = 150;
+    const label = 'Ảnh của ' + (it.name || it.rawName || 'sản phẩm');
+    const setImage = image => this.setState(s => ({
+      hiPkgForm: { ...s.hiPkgForm, bundledProducts: s.hiPkgForm.bundledProducts.map(item => item.id === it.id ? { ...item, image } : item) }
+    }));
+    const pick = async e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const requests = this._hiBundledImageRequests;
+      requests.set(it.id, file);
+      const error = await this.hiImageError(file, maxKB);
+      if (requests !== this._hiBundledImageRequests || requests.get(it.id) !== file) return;
+      requests.delete(it.id);
+      if (error) this.toast('danger', 'Không thể tải ảnh', error);
+      else setImage(file);
+    };
+    return h('div', { style: { display: 'flex', alignItems: 'center' } },
+      h('label', { className: 'fpt-bundled-image', title: label + ' · JPG, PNG, WEBP · ≤' + maxKB + 'KB' },
+        it.image
+          ? h('img', { src: this.hiMediaUrl(it.image), alt: '', draggable: false })
+          : h(DS.Icon, { name: 'image-line', size: 16, color: 'var(--color-text-subtle)' }),
+        h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': label, onChange: pick })
+      ),
+      it.image && h(DS.IconButton, { icon: 'trash-line', level: 'tertiary', size: 'xs', label: 'Xóa ảnh ' + (it.name || it.rawName || 'sản phẩm'),
+        onClick: () => { this._hiBundledImageRequests.delete(it.id); setImage(null); }
+      })
+    );
+  }
   renderHiProductEditorAttrs(r) {
     const DS = window.ZENKaizenDesignSystem_4069b4; const h = React.createElement;
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
       this.renderHiProductEditorInfo(r),
       h(DS.Divider, null),
-      this.renderHiPkgAttributes(r)
+      this.renderHiPkgAttributes(r),
+      this.PKG_SHOW_BUNDLED(r) && h(React.Fragment, null,
+        h(DS.Divider, null),
+        this.renderPkgBundled('hiPkgForm')
+      )
     );
   }
 
@@ -19044,87 +19146,28 @@ class Component extends DCLogic {
         ];
       })(),
       // ── CC-LEADFORM (FORM THU LEAD - NHẬN TƯ VẤN MIỄN PHÍ) ──
-      'cc-leadform': (() => {
-        class CcLeadFormEd extends React.Component {
-          constructor(p) { super(p); this.state = {
-            khuVucOn: true,
-            dichVuOn: true,
-            dichVuItems: [
-              { id: 1, text: 'Internet', icon: '' },
-              { id: 2, text: 'Truyền hình FPT Play', icon: '' },
-              { id: 3, text: 'Combo Internet - FPT Play', icon: '' },
-              { id: 4, text: 'Camera', icon: '' },
-              { id: 5, text: 'Combo Internet - Camera', icon: '' },
-            ],
-            nextDvId: 6, confirmDvIdx: null
-          }; }
-          updDv(id, patch) { this.setState(s => ({ dichVuItems: s.dichVuItems.map(x => x.id === id ? { ...x, ...patch } : x) })); }
-          render() {
-            const { khuVucOn, dichVuOn, dichVuItems, confirmDvIdx } = this.state;
-            const DS2 = window.ZENKaizenDesignSystem_4069b4; const h2 = React.createElement; const self = this;
-            const lb = { fontSize: 12, fontWeight: 600, color: 'var(--color-text-subtle)', marginBottom: 4, display: 'block' };
-            return h2('div', null,
-              h2('div', { style: { fontSize: 12.5, color: 'var(--color-text-subtle)', padding: '8px 12px', background: 'var(--color-surface-alt)', borderRadius: 8, marginBottom: 10 } },
-                'Mặc định có 2 trường: ', h2('b', null, 'Nhập họ và tên'), ' và ', h2('b', null, 'Nhập số điện thoại'), ' (luôn hiển thị, không thể tắt).'
-              ),
-              h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
-                h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Chọn khu vực'),
-                h2(DS2.Switch, { size: 'sm', checked: khuVucOn, onChange: v => self.setState({ khuVucOn: v }), label: khuVucOn ? 'Bật' : 'Tắt' })
-              ),
-              h2('div', { style: { padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10, background: 'var(--color-surface-alt)', marginBottom: 10 } },
-                h2('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: dichVuOn ? 10 : 0 } },
-                  h2('span', { style: { fontSize: 13, fontWeight: 600 } }, 'Dịch vụ tư vấn'),
-                  h2(DS2.Switch, { size: 'sm', checked: dichVuOn, onChange: v => self.setState({ dichVuOn: v }), label: dichVuOn ? 'Bật' : 'Tắt' })
-                ),
-                dichVuOn && h2('div', null,
-                  h2('label', { style: lb }, 'Danh sách dịch vụ tư vấn'),
-                  dichVuItems.map((it, i) => h2('div', { key: it.id, style: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } },
-                    h2('label', { title: 'Tải icon dịch vụ — Tỉ lệ 1:1', style: { position: 'relative', flexShrink: 0, width: 48, height: 48, borderRadius: 'var(--radius-base)', overflow: 'hidden', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', border: it.icon ? '1px solid var(--color-border)' : '1.5px dashed var(--color-border-strong)', background: it.icon ? 'transparent' : 'var(--color-surface)' } },
-                      it.icon
-                        ? h2('img', { src: it.icon, style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } })
-                        : h2(DS2.Icon, { name: 'image-line', size: 18, color: 'var(--color-text-subtle)' }),
-                      h2('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onChange: e => {
-                        const file = e.target.files && e.target.files[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = ev => self.updDv(it.id, { icon: ev.target.result });
-                        reader.readAsDataURL(file);
-                      } })
-                    ),
-                    h2('div', { style: { flex: 1, minWidth: 0 } },
-                      h2(DS2.Input, { value: it.text || '', onChange: e => self.updDv(it.id, { text: e.target.value }), placeholder: 'VD: Internet' })
-                    ),
-                    dichVuItems.length > 1 && h2(DS2.IconButton, { icon: 'trash-line', label: 'Xóa', level: 'tertiary', size: 'sm', style: { color: 'var(--color-danger-text)' }, onClick: () => self.setState({ confirmDvIdx: i }) })
-                  )),
-                  h2(DS2.Button, { level: 'secondary', size: 'sm', leadingIcon: 'plus-line', style: { width: '100%', borderStyle: 'dashed' }, onClick: () => self.setState(s => ({ dichVuItems: [...s.dichVuItems, { id: s.nextDvId, text: '', icon: '' }], nextDvId: s.nextDvId + 1 })) }, 'Thêm dịch vụ')
-                )
-              ),
-              confirmDvIdx !== null && h2(DS2.Modal, { open: true, onClose: () => self.setState({ confirmDvIdx: null }), title: 'Xóa dịch vụ?', description: 'Dịch vụ này sẽ bị xóa khỏi danh sách lựa chọn của form.' },
-                h2('div', { style: { display: 'flex', gap: 10, justifyContent: 'flex-end' } },
-                  h2(DS2.Button, { level: 'primary', style: { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' }, onClick: () => { const idx = confirmDvIdx; self.setState(s => ({ dichVuItems: s.dichVuItems.filter((_, j) => j !== idx), confirmDvIdx: null })); } }, 'Xóa'),
-                  h2(DS2.Button, { level: 'tertiary', onClick: () => self.setState({ confirmDvIdx: null }) }, 'Hủy')
-                )
-              )
-            );
-          }
-        }
-        return [
-          fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
-          divr('ẢNH NỀN SAU (BACKGROUND)'),
-          mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
-          mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
-          divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
-          h(CcLeadFormEd, { key: 'cc-leadform-ed' }),
-          divr('NÚT CTA'),
-          g2(
-            fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
-            fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
-          )
-        ];
-      })(),
+      // Dùng chung CcLeadFormCustomEd (bảng Dịch vụ tư vấn 18 dịch vụ cố định, đồng bộ với cc-leadform-custom)
+      // thay vì class CcLeadFormEd riêng (danh sách tự do + icon) đã bị bỏ.
+      'cc-leadform': [
+        fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
+        divr('ẢNH NỀN SAU (BACKGROUND)'),
+        mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
+        mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
+        divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
+        h(CcLeadFormCustomEd, {
+          key: section.uid || section.id,
+          ref: leadFormRef,
+          savedConfig: (this.state.ldpLeadFormConfigs || {})[section.uid || section.id]
+        }),
+        divr('NÚT CTA'),
+        g2(
+          fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
+          fld('URL nút', h(FptUrlInput, { placeholder: '/tu-van/...' }), false)
+        )
+      ],
       // ── CC-LEADFORM-SIMPLE (FORM THU LEAD - ĐƠN GIẢN) ──
-      // Giống cc-leadform nhưng bỏ hẳn nhóm "Cấu hình các trường nhập liệu form" (Chọn khu vực / Dịch vụ tư vấn, class
-      // CcLeadFormEd) — form này chỉ có đúng 2 trường mặc định Họ và tên + Số điện thoại, luôn bắt buộc, không cấu hình
+      // Giống cc-leadform nhưng bỏ hẳn nhóm "Cấu hình các trường nhập liệu form" (Chọn khu vực / Dịch vụ tư vấn) —
+      // form này chỉ có đúng 2 trường mặc định Họ và tên + Số điện thoại, luôn bắt buộc, không cấu hình
       // được, nên chỉ cần 1 ghi chú tĩnh báo cho người dùng biết thay vì 1 khối cấu hình.
       'cc-leadform-simple': [
         fld('Tiêu đề Form (Headline)', h(DS.Input, { placeholder: 'VD: Nhận tư vấn miễn phí' })),
@@ -19234,7 +19277,7 @@ class Component extends DCLogic {
         if (rtRef && rtRef.current) { const html = rtRef.current.innerHTML; this.setState(s => ({ ldpSecHtml: { ...(s.ldpSecHtml || {}), [section.uid || section.id]: html } })); }
       }
       if (leadFormRef.current) {
-        const config = leadFormRef.current.state;
+        const config = leadFormRef.current.getConfig();
         this.setState(s => ({
           ldpLeadFormConfigs: { ...(s.ldpLeadFormConfigs || {}), [section.uid || section.id]: config }
         }));
