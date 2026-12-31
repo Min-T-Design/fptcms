@@ -1061,9 +1061,9 @@ const LDP_LEAD_SERVICES = [
   { code: 21, name: 'HyperFast' },
 ];
 
-// 2 thanh "trường mặc định" (Nhập họ và tên / Nhập số điện thoại) của mọi form thu lead — luôn bật, không thể tắt.
+// 2 trường mặc định của mọi form thu lead — luôn bật, không thể tắt.
 // Dùng chung cho CcLeadFormCustomEd (cc-leadform, cc-leadform-custom) và cc-leadform-simple (không có Chọn khu vực/Dịch vụ tư vấn).
-function ldpLeadFormDefaultFieldBars() {
+function ldpLeadFormDefaultFieldBars({ nameLabel = 'Nhập họ và tên', phoneLabel = 'Nhập số điện thoại' } = {}) {
   const DS = window.ZENKaizenDesignSystem_4069b4;
   const h = React.createElement;
   const panel = {
@@ -1074,11 +1074,11 @@ function ldpLeadFormDefaultFieldBars() {
   const title = { fontSize: 'var(--fs-label)', fontWeight: 'var(--fw-bold)' };
   return h('div', { key: 'ldp-lead-field-bars', style: { display: 'grid', gap: 'var(--gap-sm)' } },
     h('div', { key: 'ldp-lead-field-name', style: { ...panel, ...heading } },
-      h('span', { style: title }, 'Nhập họ và tên'),
+      h('span', { style: title }, nameLabel),
       h(DS.Badge, { theme: 'success', dot: true, style: { whiteSpace: 'nowrap' } }, 'Hiển thị mặc định')
     ),
     h('div', { key: 'ldp-lead-field-phone', style: { ...panel, ...heading } },
-      h('span', { style: title }, 'Nhập số điện thoại'),
+      h('span', { style: title }, phoneLabel),
       h(DS.Badge, { theme: 'success', dot: true, style: { whiteSpace: 'nowrap' } }, 'Hiển thị mặc định')
     )
   );
@@ -2898,7 +2898,7 @@ class Component extends DCLogic {
           { icon: 'bar-chart-square-02-line', title: 'Ưu tiên băng thông', content: 'Ưu tiên băng thông giờ cao điểm.' },
         ],
         pkgDesc: 'Tốc độ Gigabit 1Gbps\nƯu tiên băng thông giờ cao điểm',
-        shortDesc: 'Internet Sky mang tốc độ Gigabit cho trải nghiệm mượt mà.',
+        shortDesc: 'Internet Sky mang tốc độ Gigabit ho trải nghiệm mượt mà.',
         longDesc: 'Tốc độ Gigabit 1Gbps: Tốc độ tải xuống lên đến 1Gbps, đáp ứng nhu cầu streaming 4K, chơi game và làm việc trực tuyến không giật lag.\nƯu tiên băng thông giờ cao điểm: Luôn duy trì tốc độ ổn định ngay cả vào khung giờ sử dụng cao điểm trong ngày.',
         promoIcon: 'zap-line', promoList: [], videos: [], faqCat: '', faqList: [], midBanners: [],
         createdAt: '28/04/2026 08:30', createdBy: 'Trần Minh Khoa', updatedAt: '20/05/2026 14:00', updatedBy: 'Nguyễn Thị Thùy' },
@@ -15490,7 +15490,6 @@ class Component extends DCLogic {
                             opacity:dragFrom===ri?0.4:1,transition:'all .12s'}
                         },
                           h(DS.Icon,{name:'dots-grid-line',size:16,color:'var(--color-text-subtle)',style:{cursor:'grab',flexShrink:0}}),
-                          h('span',{style:{background:col.color,color:'#fff',fontSize:10,fontWeight:700,padding:'2px 5px',borderRadius:5,flexShrink:0,whiteSpace:'nowrap'}},'C'+(ri+1)),
                           h('div',{style:{flex:1,minWidth:0}},
                             h('div',{style:{fontSize:12,fontWeight:isSel?600:400,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:isSel?'var(--color-accent)':'var(--color-text)'}},combo.name),
                             h('div',{style:{fontSize:10,color:'var(--color-text-subtle)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},combo.code)
@@ -16009,7 +16008,6 @@ class Component extends DCLogic {
                             opacity:dragFrom===ri?0.4:1,transition:'all .12s'}
                         },
                           h(DS.Icon,{name:'dots-grid-line',size:16,color:'var(--color-text-subtle)',style:{cursor:'grab',flexShrink:0}}),
-                          h('span',{style:{background:col.color,color:'#fff',fontSize:10,fontWeight:700,padding:'2px 5px',borderRadius:5,flexShrink:0,whiteSpace:'nowrap'}},'G'+(ri+1)),
                           h('div',{style:{flex:1,minWidth:0}},
                             h('div',{style:{fontSize:12,fontWeight:isSel?600:400,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:isSel?'var(--color-accent)':'var(--color-text)'}},pkg.name),
                             h('div',{style:{fontSize:10,color:'var(--color-text-subtle)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},pkg.code)
@@ -17903,7 +17901,6 @@ class Component extends DCLogic {
                             style:{display:'flex',alignItems:'center',gap:6,padding:'7px 8px',borderRadius:8,cursor:'pointer',marginBottom:3,background:isSel?'var(--color-accent-bg)':isDO?'var(--color-surface-alt)':'transparent',border:isSel?'1.5px solid var(--color-accent)':'1.5px solid transparent',borderTop:isDO?'2px solid var(--color-accent)':undefined,opacity:dragFrom===ri?0.4:1,transition:'all .12s'}
                           },
                             h(DS.Icon,{name:'dots-grid-line',size:16,color:'var(--color-text-subtle)',style:{cursor:'grab',flexShrink:0}}),
-                            h('span',{style:{background:col.color,color:'#fff',fontSize:10,fontWeight:700,padding:'2px 5px',borderRadius:5,flexShrink:0,whiteSpace:'nowrap'}},'G'+(ri+1)),
                             h('div',{style:{flex:1,minWidth:0}},
                               h('div',{style:{fontSize:12,fontWeight:isSel?600:400,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:isSel?'var(--color-accent)':'var(--color-text)'}},pkg.name),
                               h('div',{style:{fontSize:10,color:'var(--color-text-subtle)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},pkg.code)
@@ -18147,7 +18144,6 @@ class Component extends DCLogic {
                           opacity: dragFrom === ri ? 0.4 : (it.visible === false ? 0.5 : 1), transition: 'all .12s' }
                       },
                         h2(DS2.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 } }),
-                        h2('span', { style: { background: G_COLOR_COMBO, color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 5px', borderRadius: 5, flexShrink: 0, whiteSpace: 'nowrap' } }, 'C' + (ri + 1)),
                         h2('div', { style: { flex: 1, minWidth: 0 } },
                           h2('div', { style: { fontSize: 12, fontWeight: isSel ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isSel ? 'var(--color-accent)' : 'var(--color-text)' } }, it.name || 'Chưa đặt tên'),
                           h2('div', { style: { fontSize: 10, color: 'var(--color-text-subtle)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, it.code || '—')
@@ -18444,7 +18440,6 @@ class Component extends DCLogic {
                           opacity: dragFrom === ri ? 0.4 : 1, transition: 'all .12s' }
                       },
                         h2(DS2.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 } }),
-                        h2('span', { style: { background: G_COLOR_DETAIL, color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 5px', borderRadius: 5, flexShrink: 0, whiteSpace: 'nowrap' } }, 'P' + (ri + 1)),
                         h2('div', { style: { flex: 1, minWidth: 0 } },
                           h2('div', { style: { fontSize: 12, fontWeight: isSel ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isSel ? 'var(--color-accent)' : 'var(--color-text)' } }, it.name || 'Chưa đặt tên'),
                           h2('div', { style: { fontSize: 10, color: 'var(--color-text-subtle)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, it.code || '—')
@@ -18740,7 +18735,6 @@ class Component extends DCLogic {
                           opacity: dragFrom === ri ? 0.4 : 1, transition: 'all .12s' }
                       },
                         h2(DS2.Icon, { name: 'dots-grid-line', size: 16, color: 'var(--color-text-subtle)', style: { cursor: 'grab', flexShrink: 0 } }),
-                        h2('span', { style: { background: G_COLOR, color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 5px', borderRadius: 5, flexShrink: 0, whiteSpace: 'nowrap' } }, 'G' + (ri + 1)),
                         h2('div', { style: { flex: 1, minWidth: 0 } },
                           h2('div', { style: { fontSize: 12, fontWeight: isSel ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: isSel ? 'var(--color-accent)' : 'var(--color-text)' } }, it.name || 'Chưa đặt tên'),
                           h2('div', { style: { fontSize: 10, color: 'var(--color-text-subtle)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, it.code || '—')
@@ -19195,7 +19189,7 @@ class Component extends DCLogic {
         mFld('Ảnh nền sau - Desktop (size chuẩn 1440x583px)', 'URL ảnh nền desktop...'),
         mFld('Ảnh nền sau - Mobile', 'URL ảnh nền mobile...'),
         divr('CẤU HÌNH CÁC TRƯỜNG NHẬP LIỆU FORM'),
-        ldpLeadFormDefaultFieldBars(),
+        ldpLeadFormDefaultFieldBars({ nameLabel: 'Họ tên *', phoneLabel: 'Số điện thoại *' }),
         divr('NÚT CTA'),
         g2(
           fld('Text nút', h(DS.Input, { placeholder: 'VD: Đăng ký tư vấn' })),
